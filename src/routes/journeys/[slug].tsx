@@ -1,7 +1,8 @@
 import { useInRouter, useParams } from "@solidjs/router";
-import { Show, createMemo } from "solid-js";
+import { isServer } from "@solidjs/web";
+import { Show, createEffect, createMemo, createSignal } from "solid-js";
 import { JourneyDetail } from "../../components/JourneyDetail";
-import { getJourneyBySlug, getLocalizedText } from "../../content/journeys";
+import { JOURNEYS, getLocalizedText, type Journey } from "../../content/journeys";
 import { useI18n } from "../../i18n";
 import { SeoHead } from "../../lib/SeoHead";
 import { buildCanonicalUrl, createTouristTripJsonLd } from "../../lib/seo";
@@ -15,10 +16,46 @@ export default function JourneyDetailPage(props: JourneyDetailPageProps) {
   const { locale, t, localizePath } = useI18n();
   const inRouter = useInRouter();
   const params = inRouter ? useParams<{ slug?: string }>() : undefined;
+  const [journeys, setJourneys] = createSignal<readonly Journey[]>(JOURNEYS);
+
+  createEffect(
+    () => (isServer ? null : true),
+    (ready) => {
+      if (!ready || typeof window === "undefined" || typeof fetch !== "function") {
+        return;
+      }
+
+      const controller = new AbortController();
+      void (async () => {
+        try {
+          const response = await fetch("/api/journeys", {
+            headers: { Accept: "application/json" },
+            signal: controller.signal,
+          });
+          if (!response.ok || controller.signal.aborted) {
+            return;
+          }
+          const payload = (await response.json()) as { journeys?: Journey[] };
+          if (Array.isArray(payload.journeys) && payload.journeys.length > 0) {
+            setJourneys(payload.journeys);
+          }
+        } catch {
+          // Keep static fallback journeys when offline or in unit tests.
+        }
+      })();
+
+      return () => {
+        controller.abort();
+      };
+    },
+  );
 
   const journey = createMemo(() => {
     const slug = props.slug ?? params?.slug;
-    return slug ? getJourneyBySlug(slug) : undefined;
+    if (!slug) {
+      return undefined;
+    }
+    return journeys().find((item) => item.slug === slug);
   });
 
   return (

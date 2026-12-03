@@ -1,8 +1,9 @@
 import type { APIEvent, APIHandler } from "filesystem-routing/api";
-import { getPublishedJourneySlugs } from "../content/journeys";
+import { createDb } from "../db/client.ts";
 import { SUPPORTED_LOCALES, localizePath } from "../i18n";
 import { buildAlternateLinks, buildCanonicalUrl } from "../lib/seo";
-import { getSiteUrl, type RuntimeEnvInput } from "../server/env";
+import { extractD1Binding, getSiteUrl, type RuntimeEnvInput } from "../server/env";
+import { listPublishedJourneySlugsFromDb } from "../server/journeys.ts";
 
 const STATIC_ROUTES: readonly string[] = ["/", "/journeys", "/experiences", "/about", "/inquire"];
 
@@ -32,12 +33,13 @@ function extractRuntimeEnv(event: APIEvent): RuntimeEnvInput | undefined {
   return undefined;
 }
 
-export const GET: APIHandler = (event) => {
-  const baseUrl = getSiteUrl(extractRuntimeEnv(event));
-  const allRoutes = [
-    ...STATIC_ROUTES,
-    ...getPublishedJourneySlugs().map((slug) => `/journeys/${slug}`),
-  ];
+export const GET: APIHandler = async (event) => {
+  const runtimeEnv = extractRuntimeEnv(event);
+  const baseUrl = getSiteUrl(runtimeEnv);
+  const d1 = extractD1Binding(runtimeEnv);
+  const db = d1 ? createDb(d1) : undefined;
+  const publishedSlugs = await listPublishedJourneySlugsFromDb(db);
+  const allRoutes = [...STATIC_ROUTES, ...publishedSlugs.map((slug) => `/journeys/${slug}`)];
   const urlEntries = allRoutes
     .flatMap((routePath) => {
       const alternates = buildAlternateLinks(routePath, baseUrl);

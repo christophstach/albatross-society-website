@@ -1,17 +1,54 @@
-import { For, createMemo } from "solid-js";
+import { isServer } from "@solidjs/web";
+import { For, createEffect, createMemo, createSignal } from "solid-js";
 import { JourneyCard } from "../../components/JourneyCard";
-import { getLocalizedText, getPublishedJourneys } from "../../content/journeys";
+import { getLocalizedText, getPublishedJourneys, type Journey } from "../../content/journeys";
 import { useI18n } from "../../i18n";
 import { SeoHead } from "../../lib/SeoHead";
 import { buildCanonicalUrl, createTouristTripJsonLd } from "../../lib/seo";
 
 export default function JourneysPage() {
   const { locale, t, localizePath } = useI18n();
-  const publishedJourneys = getPublishedJourneys();
+  const [publishedJourneys, setPublishedJourneys] =
+    createSignal<readonly Journey[]>(getPublishedJourneys());
+
+  createEffect(
+    () => (isServer ? null : true),
+    (ready) => {
+      if (!ready || typeof window === "undefined" || typeof fetch !== "function") {
+        return;
+      }
+
+      const controller = new AbortController();
+      void (async () => {
+        try {
+          const response = await fetch("/api/journeys", {
+            headers: { Accept: "application/json" },
+            signal: controller.signal,
+          });
+          if (!response.ok || controller.signal.aborted) {
+            return;
+          }
+          const payload = (await response.json()) as { journeys?: Journey[] };
+          if (Array.isArray(payload.journeys) && payload.journeys.length > 0) {
+            const livePublished = payload.journeys.filter((item) => item.status === "published");
+            if (livePublished.length > 0) {
+              setPublishedJourneys(livePublished);
+            }
+          }
+        } catch {
+          // Keep static fallback journeys when offline or in unit tests.
+        }
+      })();
+
+      return () => {
+        controller.abort();
+      };
+    },
+  );
 
   const jsonLd = createMemo(() => {
     const currentLocale = locale();
-    const trips = publishedJourneys.map((journey) =>
+    const trips = publishedJourneys().map((journey) =>
       createTouristTripJsonLd({
         name: getLocalizedText(journey.title, currentLocale),
         description: getLocalizedText(journey.summary, currentLocale),
@@ -55,12 +92,12 @@ export default function JourneysPage() {
         <div class="container">
           <div
             class={
-              publishedJourneys.length === 1
+              publishedJourneys().length === 1
                 ? "journey-catalog journey-catalog--single"
                 : "journey-catalog"
             }
           >
-            <For each={publishedJourneys}>{(journey) => <JourneyCard journey={journey} />}</For>
+            <For each={publishedJourneys()}>{(journey) => <JourneyCard journey={journey} />}</For>
           </div>
         </div>
       </section>

@@ -196,9 +196,11 @@ export const zhHans = {
     messageLabel: "旅途构想与寄语",
     messagePlaceholder: "欢迎分享您向往的球场、美食探索偏好、同行伴侣的兴趣，或期望的旅行节奏…",
     submitCta: "提交私人垂询",
+    submittingCta: "正在提交垂询…",
     privacyNote: "您的所有信息均将严格保密，仅用于为您筹备此次私人旅行咨询。",
     errorNameRequired: "请留下您的姓名，以便我们妥善称呼。",
     errorEmailInvalid: "请填写有效的电子邮箱地址，以便顾问与您联系。",
+    errorSubmitFailed: "暂时无法提交您的垂询，请稍后重试。",
     successTitle: "感谢垂询，我们已收到您的来信。",
     successBody:
       "我们的伊比利亚旅行总监将仔细阅读您的构想，并于四十八小时内亲自与您联系，安排一对一交流。",

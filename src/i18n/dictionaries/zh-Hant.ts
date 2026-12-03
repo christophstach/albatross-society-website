@@ -196,9 +196,11 @@ export const zhHant = {
     messageLabel: "旅途構想與備註",
     messagePlaceholder: "歡迎分享您嚮往的球場、美食探索偏好、同行旅伴的興趣，或期望的旅行節奏…",
     submitCta: "送出私人洽詢",
+    submittingCta: "正在送出洽詢…",
     privacyNote: "您的所有資料皆嚴格保密，僅用於為您籌備此次私人旅行諮詢。",
     errorNameRequired: "請留下您的姓名，以便我們妥善稱呼。",
     errorEmailInvalid: "請填寫有效的電子郵件地址，以便顧問與您聯繫。",
+    errorSubmitFailed: "目前無法送出您的洽詢，請稍後再試。",
     successTitle: "感謝洽詢，我們已收到您的來信。",
     successBody:
       "我們的伊比利旅行總監將細心閱讀您的構想，並於四十八小時內親自與您聯繫，安排一對一交流。",

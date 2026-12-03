@@ -1,11 +1,12 @@
 import { cleanup, fireEvent, render, waitFor } from "@solidjs/testing-library";
 import { flush, type Component } from "solid-js";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { IberiaRouteMap } from "../components/IberiaRouteMap";
 import { InquiryForm } from "../components/InquiryForm";
 import { I18nProvider, type Locale } from "../i18n";
 import NotFoundPage from "./[...404]";
 import AboutPage from "./about";
+import AdminLoginPage from "./admin/login";
 import ExperiencesPage from "./experiences";
 import HomePage from "./index";
 import InquirePage from "./inquire";
@@ -28,6 +29,7 @@ import ZhHantJourneysPage from "./zh-hant/journeys/index";
 afterEach(() => {
   cleanup();
   flush();
+  vi.restoreAllMocks();
   document.documentElement.lang = "";
   document.documentElement.dir = "";
 });
@@ -187,7 +189,15 @@ describe("IberiaRouteMap", () => {
 });
 
 describe("InquiryForm", () => {
-  it("validates required fields, submits valid inquiries, and resets cleanly", () => {
+  it("validates required fields, submits valid inquiries via POST /api/inquiries, and resets cleanly", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes("/api/inquiries")) {
+        return Response.json({ ok: true, id: "inq-test-1" }, { status: 201 });
+      }
+      return Response.json({ journeys: [] }, { status: 200 });
+    });
+
     const { getByRole, getByLabelText, getAllByRole, queryAllByRole } = render(() => (
       <I18nProvider locale="en">
         <InquiryForm idPrefix="test-inquiry" />
@@ -215,9 +225,24 @@ describe("InquiryForm", () => {
     fireEvent.click(submitButton);
     flush();
 
-    expect(
-      getByRole("heading", { level: 3, name: "Thank you—your inquiry has been received." }),
-    ).toBeTruthy();
+    await waitFor(() => {
+      expect(
+        getByRole("heading", { level: 3, name: "Thank you—your inquiry has been received." }),
+      ).toBeTruthy();
+    });
+
+    const postCall = fetchMock.mock.calls.find(
+      ([url, init]) => String(url) === "/api/inquiries" && init?.method === "POST",
+    );
+    expect(postCall).toBeTruthy();
+    expect(JSON.parse(String(postCall?.[1]?.body))).toMatchObject({
+      name: "Claire Lin",
+      email: "claire@example.com",
+      journeySlug: "across-iberia",
+      groupSize: "couple",
+      preferredSeason: "spring",
+      locale: "en",
+    });
 
     fireEvent.click(getByRole("button", { name: "Submit Another Inquiry" }));
     flush();
@@ -523,5 +548,30 @@ describe("sitemap.xml route", () => {
       );
       expect(xml).toContain(`<xhtml:link rel="alternate" hreflang="x-default" href="${enLoc}" />`);
     }
+  });
+});
+
+describe("AdminLoginPage", () => {
+  it("renders a single h1, Google OAuth sign-in link, and noindex/nofollow metadata", async () => {
+    const { getAllByRole, getByRole } = render(() => (
+      <I18nProvider locale="en">
+        <AdminLoginPage />
+      </I18nProvider>
+    ));
+
+    expect(getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(getByRole("heading", { level: 1, name: "Admin Sign In" })).toBeTruthy();
+
+    const signInLink = getByRole("link", { name: "Sign in with Google" });
+    expect(signInLink.getAttribute("href")).toBe("/api/auth/google");
+
+    const backLink = getByRole("link", { name: "Return to Albatross Society" });
+    expect(backLink.getAttribute("href")).toBe("/");
+
+    await waitFor(() => {
+      expect(document.title).toBe("Admin Sign In | Albatross Society");
+      const robots = document.head.querySelector('meta[name="robots"]');
+      expect(robots?.getAttribute("content")).toBe("noindex, nofollow");
+    });
   });
 });

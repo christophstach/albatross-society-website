@@ -205,10 +205,12 @@ export const en = {
     messagePlaceholder:
       "Tell us about your favorite courses, culinary curiosities, non-golfing companions, or desired pace…",
     submitCta: "Send Private Inquiry",
+    submittingCta: "Sending Inquiry…",
     privacyNote:
       "Your details are held in strict confidence and used solely to prepare your private consultation.",
     errorNameRequired: "Please share your name so we know how to address you.",
     errorEmailInvalid: "Please enter a valid email address so our concierge can reply.",
+    errorSubmitFailed: "We could not send your inquiry right now. Please try again in a moment.",
     successTitle: "Thank you—your inquiry has been received.",
     successBody:
       "Our Iberian travel director will review your notes and reach out personally within forty-eight hours to arrange a conversation.",

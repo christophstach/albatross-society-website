@@ -4,4 +4,5 @@
 @import "./tokens.semantic.css";
 @import "./base.css";
 @import "./components.css";
+@import "./admin.css";
 @import "./a11y.css";

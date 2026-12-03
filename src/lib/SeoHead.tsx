@@ -22,6 +22,7 @@ export interface SeoHeadProps {
   readonly ogImage?: string;
   readonly ogImageAlt?: string;
   readonly twitterCard?: "summary" | "summary_large_image";
+  readonly noindex?: boolean;
   readonly noIndex?: boolean;
   readonly noFollow?: boolean;
   readonly jsonLd?: JsonLdObject | readonly JsonLdObject[];
@@ -33,6 +34,8 @@ export function SeoHead(props: SeoHeadProps) {
   const resolvedSiteName = createMemo(() => props.siteName?.trim() || SITE_DEFAULTS.name);
   const fullTitle = createMemo(() => buildPageTitle(props.title, resolvedSiteName()));
   const description = createMemo(() => props.description?.trim() || undefined);
+  const isNoIndex = createMemo(() => Boolean(props.noindex || props.noIndex));
+  const isNoFollow = createMemo(() => Boolean(props.noindex || props.noFollow));
   const canonicalUrl = createMemo(() => {
     const explicit = props.canonicalUrl?.trim();
     if (explicit) return explicit;
@@ -40,7 +43,7 @@ export function SeoHead(props: SeoHeadProps) {
     return buildCanonicalUrl(localizePath(props.pathname, activeLocale()), props.siteUrl);
   });
   const alternateLinks = createMemo(() => {
-    if (!props.pathname || props.noIndex) return [];
+    if (!props.pathname || isNoIndex()) return [];
     return buildAlternateLinks(props.pathname, props.siteUrl);
   });
   const ogLocale = createMemo(() => LOCALE_METADATA[activeLocale()].ogLocale);
@@ -48,16 +51,16 @@ export function SeoHead(props: SeoHeadProps) {
     SUPPORTED_LOCALES.filter((candidate) => candidate !== activeLocale()),
   );
   const robots = createMemo(() => {
-    if (!props.noIndex && !props.noFollow) return undefined;
-    const indexDirective = props.noIndex ? "noindex" : "index";
-    const followDirective = props.noFollow ? "nofollow" : "follow";
+    if (!isNoIndex() && !isNoFollow()) return undefined;
+    const indexDirective = isNoIndex() ? "noindex" : "index";
+    const followDirective = isNoFollow() ? "nofollow" : "follow";
     return `${indexDirective}, ${followDirective}`;
   });
   const ogType = createMemo(() => props.ogType ?? SITE_DEFAULTS.ogType);
   const resolvedOgImage = createMemo(() => {
     const explicit = props.ogImage?.trim();
     if (explicit) return explicit;
-    if (props.noIndex) return undefined;
+    if (isNoIndex()) return undefined;
     return buildCanonicalUrl("/images/hero-iberia-golf.jpg", props.siteUrl);
   });
   const twitterCard = createMemo(() => {

@@ -1,12 +1,13 @@
-import { For, Show, createMemo } from "solid-js";
+import { isServer } from "@solidjs/web";
+import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 import { JourneyCard } from "../components/JourneyCard";
 import { InquiryForm } from "../components/InquiryForm";
 import { RouteMap } from "../components/RouteMap";
 import {
   ACROSS_IBERIA_JOURNEY,
-  getFeaturedJourneys,
+  JOURNEYS,
   getLocalizedText,
-  getPublishedJourneys,
+  type Journey,
 } from "../content/journeys";
 import { useI18n, type TranslationKey } from "../i18n";
 import { SeoHead } from "../lib/SeoHead";
@@ -72,11 +73,50 @@ const EXPERIENCE_CARDS: readonly ExperienceCardData[] = [
 
 export default function HomePage() {
   const { locale, t, localizePath } = useI18n();
-  const featured = getFeaturedJourneys();
-  const published = getPublishedJourneys();
-  const featuredJourneys =
-    featured.length > 0 ? featured : published.length > 0 ? published : [ACROSS_IBERIA_JOURNEY];
-  const singleJourney = featuredJourneys[0] ?? ACROSS_IBERIA_JOURNEY;
+  const [journeys, setJourneys] = createSignal<readonly Journey[]>(JOURNEYS);
+
+  createEffect(
+    () => (isServer ? null : true),
+    (ready) => {
+      if (!ready || typeof window === "undefined" || typeof fetch !== "function") {
+        return;
+      }
+
+      const controller = new AbortController();
+      void (async () => {
+        try {
+          const response = await fetch("/api/journeys", {
+            headers: { Accept: "application/json" },
+            signal: controller.signal,
+          });
+          if (!response.ok || controller.signal.aborted) {
+            return;
+          }
+          const payload = (await response.json()) as { journeys?: Journey[] };
+          if (Array.isArray(payload.journeys) && payload.journeys.length > 0) {
+            setJourneys(payload.journeys);
+          }
+        } catch {
+          // Keep static fallback journeys when offline or in unit tests.
+        }
+      })();
+
+      return () => {
+        controller.abort();
+      };
+    },
+  );
+
+  const featuredJourneys = createMemo(() => {
+    const all = journeys();
+    const published = all.filter((item) => item.status === "published");
+    const featured = published.filter((item) => item.featured);
+    if (featured.length > 0) return featured;
+    if (published.length > 0) return published;
+    return [ACROSS_IBERIA_JOURNEY];
+  });
+
+  const singleJourney = createMemo(() => featuredJourneys()[0] ?? ACROSS_IBERIA_JOURNEY);
 
   const jsonLd = createMemo(() => {
     const currentLocale = locale();
@@ -91,7 +131,7 @@ export default function HomePage() {
         description: t("meta.homeDescription"),
         inLanguage: currentLocale,
       }),
-      ...featuredJourneys.map((journey) =>
+      ...featuredJourneys().map((journey) =>
         createTouristTripJsonLd({
           name: getLocalizedText(journey.title, currentLocale),
           description: getLocalizedText(journey.summary, currentLocale),
@@ -233,7 +273,7 @@ export default function HomePage() {
       <section class="section" aria-labelledby="home-route-heading">
         <div class="container" data-reveal="">
           <Show
-            when={featuredJourneys.length === 1}
+            when={featuredJourneys().length === 1}
             fallback={
               <>
                 <span class="eyebrow">{t("journeysPage.collectionEyebrow")}</span>
@@ -243,7 +283,7 @@ export default function HomePage() {
                 <p class="section-lead">{t("journeysPage.collectionLead")}</p>
                 <hr class="divider-ornament" aria-hidden="true" />
                 <div class="journey-catalog">
-                  <For each={featuredJourneys}>
+                  <For each={featuredJourneys()}>
                     {(journey) => <JourneyCard journey={journey} />}
                   </For>
                 </div>
@@ -255,15 +295,18 @@ export default function HomePage() {
               </>
             }
           >
-            <span class="eyebrow">{getLocalizedText(singleJourney.mapEyebrow, locale())}</span>
+            <span class="eyebrow">{getLocalizedText(singleJourney().mapEyebrow, locale())}</span>
             <h2 id="home-route-heading" class="section-heading">
-              {getLocalizedText(singleJourney.mapHeading, locale())}
+              {getLocalizedText(singleJourney().mapHeading, locale())}
             </h2>
-            <p class="section-lead">{getLocalizedText(singleJourney.mapIntro, locale())}</p>
+            <p class="section-lead">{getLocalizedText(singleJourney().mapIntro, locale())}</p>
             <hr class="divider-ornament" aria-hidden="true" />
-            <RouteMap journey={singleJourney} />
+            <RouteMap journey={singleJourney()} />
             <div class="experience-grid__cta">
-              <a class="btn btn--secondary" href={localizePath(`/journeys/${singleJourney.slug}`)}>
+              <a
+                class="btn btn--secondary"
+                href={localizePath(`/journeys/${singleJourney().slug}`)}
+              >
                 {t("journeysPage.viewJourneyCta")}
               </a>
             </div>

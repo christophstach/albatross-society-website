@@ -1,6 +1,7 @@
 import { useInRouter, useLocation } from "@solidjs/router";
-import { For, Show, createMemo, createSignal } from "solid-js";
-import { getLocalizedText, getPublishedJourneys } from "../content/journeys";
+import { isServer } from "@solidjs/web";
+import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
+import { getLocalizedText, getPublishedJourneys, type Journey } from "../content/journeys";
 import { useI18n } from "../i18n";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -29,8 +30,45 @@ export function InquiryForm(props: InquiryFormProps) {
   const inRouter = useInRouter();
   const location = inRouter ? useLocation() : undefined;
 
-  const publishedJourneys = getPublishedJourneys();
-  const publishedSlugs = publishedJourneys.map((item) => item.slug);
+  const [publishedJourneys, setPublishedJourneys] =
+    createSignal<readonly Journey[]>(getPublishedJourneys());
+
+  createEffect(
+    () => (isServer ? null : true),
+    (ready) => {
+      if (!ready || typeof window === "undefined" || typeof fetch !== "function") {
+        return;
+      }
+
+      const controller = new AbortController();
+      void (async () => {
+        try {
+          const response = await fetch("/api/journeys", {
+            headers: { Accept: "application/json" },
+            signal: controller.signal,
+          });
+          if (!response.ok || controller.signal.aborted) {
+            return;
+          }
+          const payload = (await response.json()) as { journeys?: Journey[] };
+          if (Array.isArray(payload.journeys) && payload.journeys.length > 0) {
+            const livePublished = payload.journeys.filter((item) => item.status === "published");
+            if (livePublished.length > 0) {
+              setPublishedJourneys(livePublished);
+            }
+          }
+        } catch {
+          // Keep static fallback journeys when offline or in tests.
+        }
+      })();
+
+      return () => {
+        controller.abort();
+      };
+    },
+  );
+
+  const publishedSlugs = createMemo(() => publishedJourneys().map((item) => item.slug));
 
   const queryJourney = createMemo(() => {
     if (!location) {
@@ -41,7 +79,7 @@ export function InquiryForm(props: InquiryFormProps) {
   });
 
   const defaultJourney = createMemo(() =>
-    resolveJourneySelection(props.initialJourney ?? queryJourney(), publishedSlugs),
+    resolveJourneySelection(props.initialJourney ?? queryJourney(), publishedSlugs()),
   );
 
   const [name, setName] = createSignal("");
@@ -54,6 +92,8 @@ export function InquiryForm(props: InquiryFormProps) {
 
   const [nameError, setNameError] = createSignal(false);
   const [emailError, setEmailError] = createSignal(false);
+  const [submitting, setSubmitting] = createSignal(false);
+  const [submitError, setSubmitError] = createSignal<string | null>(null);
   const [submitted, setSubmitted] = createSignal(false);
 
   const journey = createMemo(() => selectedJourney() ?? defaultJourney());
@@ -62,6 +102,7 @@ export function InquiryForm(props: InquiryFormProps) {
 
   const handleNameInput = (value: string) => {
     setName(value);
+    setSubmitError(null);
     if (nameError() && value.trim().length > 0) {
       setNameError(false);
     }
@@ -69,25 +110,66 @@ export function InquiryForm(props: InquiryFormProps) {
 
   const handleEmailInput = (value: string) => {
     setEmail(value);
+    setSubmitError(null);
     if (emailError() && EMAIL_PATTERN.test(value.trim())) {
       setEmailError(false);
     }
   };
 
-  const handleSubmit = (event: SubmitEvent) => {
+  const handleSubmit = async (event: SubmitEvent) => {
     event.preventDefault();
 
-    const isNameInvalid = name().trim().length === 0;
-    const isEmailInvalid = !EMAIL_PATTERN.test(email().trim());
+    if (submitting()) {
+      return;
+    }
+
+    const trimmedName = name().trim();
+    const trimmedEmail = email().trim();
+    const isNameInvalid = trimmedName.length === 0;
+    const isEmailInvalid = !EMAIL_PATTERN.test(trimmedEmail);
 
     setNameError(isNameInvalid);
     setEmailError(isEmailInvalid);
+    setSubmitError(null);
 
     if (isNameInvalid || isEmailInvalid) {
       return;
     }
 
-    setSubmitted(true);
+    const activeJourney = journey();
+    const journeySlug = activeJourney === BESPOKE_JOURNEY_VALUE ? null : activeJourney;
+
+    setSubmitting(true);
+
+    try {
+      const response = await fetch("/api/inquiries", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          name: trimmedName,
+          email: trimmedEmail,
+          journeySlug,
+          groupSize: party(),
+          preferredSeason: season(),
+          message: message().trim(),
+          locale: locale(),
+        }),
+      });
+
+      if (!response.ok) {
+        setSubmitError(t("inquiry.errorSubmitFailed"));
+        return;
+      }
+
+      setSubmitted(true);
+    } catch {
+      setSubmitError(t("inquiry.errorSubmitFailed"));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleReset = () => {
@@ -100,6 +182,7 @@ export function InquiryForm(props: InquiryFormProps) {
     setMessage("");
     setNameError(false);
     setEmailError(false);
+    setSubmitError(null);
     setSubmitted(false);
   };
 
@@ -118,7 +201,7 @@ export function InquiryForm(props: InquiryFormProps) {
         </output>
       }
     >
-      <form class="inquiry-form" novalidate onSubmit={handleSubmit}>
+      <form class="inquiry-form" novalidate onSubmit={(event) => void handleSubmit(event)}>
         <div class="inquiry-form__grid">
           <div class="form-field">
             <label class="form-label" for={fieldId("name")}>
@@ -179,7 +262,7 @@ export function InquiryForm(props: InquiryFormProps) {
               value={journey()}
               onChange={(event) => setSelectedJourney(event.currentTarget.value)}
             >
-              <For each={publishedJourneys}>
+              <For each={publishedJourneys()}>
                 {(item) => (
                   <option value={item.slug}>{getLocalizedText(item.title, locale())}</option>
                 )}
@@ -255,10 +338,18 @@ export function InquiryForm(props: InquiryFormProps) {
           </div>
         </div>
 
+        <Show when={submitError()}>
+          {(errorMessage) => (
+            <p class="form-error" role="alert">
+              {errorMessage()}
+            </p>
+          )}
+        </Show>
+
         <div class="form-actions">
           <p class="form-note">{t("inquiry.privacyNote")}</p>
-          <button type="submit" class="btn btn--primary">
-            {t("inquiry.submitCta")}
+          <button type="submit" class="btn btn--primary" disabled={submitting()}>
+            {submitting() ? t("inquiry.submittingCta") : t("inquiry.submitCta")}
           </button>
         </div>
       </form>

@@ -47,6 +47,107 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/admin/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/admin/index"), Extract<"default", keyof typeof import("./src/routes/admin/index")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/admin/inquiries";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/admin/inquiries"), Extract<"default", keyof typeof import("./src/routes/admin/inquiries")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/admin/journeys/:slug";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/admin/journeys/[slug]"), Extract<"default", keyof typeof import("./src/routes/admin/journeys/[slug]")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/admin/journeys/new";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/admin/journeys/new"), Extract<"default", keyof typeof import("./src/routes/admin/journeys/new")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/admin/login";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/admin/login"), Extract<"default", keyof typeof import("./src/routes/admin/login")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/api/admin/inquiries/:id";
+      page: false;
+      $DELETE: FileRouteLazyRef<Pick<typeof import("./src/routes/api/admin/inquiries/[id]"), Extract<"DELETE", keyof typeof import("./src/routes/api/admin/inquiries/[id]")>>>;
+      $PATCH: FileRouteLazyRef<Pick<typeof import("./src/routes/api/admin/inquiries/[id]"), Extract<"PATCH", keyof typeof import("./src/routes/api/admin/inquiries/[id]")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/api/admin/inquiries/";
+      page: false;
+      $GET: FileRouteLazyRef<Pick<typeof import("./src/routes/api/admin/inquiries/index"), Extract<"GET", keyof typeof import("./src/routes/api/admin/inquiries/index")>>>;
+      $HEAD: FileRouteLazyRef<Pick<typeof import("./src/routes/api/admin/inquiries/index"), Extract<"GET", keyof typeof import("./src/routes/api/admin/inquiries/index")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/api/admin/journeys/:slug";
+      page: false;
+      $GET: FileRouteLazyRef<Pick<typeof import("./src/routes/api/admin/journeys/[slug]"), Extract<"GET", keyof typeof import("./src/routes/api/admin/journeys/[slug]")>>>;
+      $PUT: FileRouteLazyRef<Pick<typeof import("./src/routes/api/admin/journeys/[slug]"), Extract<"PUT", keyof typeof import("./src/routes/api/admin/journeys/[slug]")>>>;
+      $DELETE: FileRouteLazyRef<Pick<typeof import("./src/routes/api/admin/journeys/[slug]"), Extract<"DELETE", keyof typeof import("./src/routes/api/admin/journeys/[slug]")>>>;
+      $HEAD: FileRouteLazyRef<Pick<typeof import("./src/routes/api/admin/journeys/[slug]"), Extract<"GET", keyof typeof import("./src/routes/api/admin/journeys/[slug]")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/api/admin/journeys/";
+      page: false;
+      $GET: FileRouteLazyRef<Pick<typeof import("./src/routes/api/admin/journeys/index"), Extract<"GET", keyof typeof import("./src/routes/api/admin/journeys/index")>>>;
+      $POST: FileRouteLazyRef<Pick<typeof import("./src/routes/api/admin/journeys/index"), Extract<"POST", keyof typeof import("./src/routes/api/admin/journeys/index")>>>;
+      $HEAD: FileRouteLazyRef<Pick<typeof import("./src/routes/api/admin/journeys/index"), Extract<"GET", keyof typeof import("./src/routes/api/admin/journeys/index")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/api/auth/callback";
+      page: false;
+      $GET: FileRouteLazyRef<Pick<typeof import("./src/routes/api/auth/callback"), Extract<"GET", keyof typeof import("./src/routes/api/auth/callback")>>>;
+      $HEAD: FileRouteLazyRef<Pick<typeof import("./src/routes/api/auth/callback"), Extract<"GET", keyof typeof import("./src/routes/api/auth/callback")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/api/auth/google";
+      page: false;
+      $GET: FileRouteLazyRef<Pick<typeof import("./src/routes/api/auth/google"), Extract<"GET", keyof typeof import("./src/routes/api/auth/google")>>>;
+      $HEAD: FileRouteLazyRef<Pick<typeof import("./src/routes/api/auth/google"), Extract<"GET", keyof typeof import("./src/routes/api/auth/google")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/api/auth/logout";
+      page: false;
+      $POST: FileRouteLazyRef<Pick<typeof import("./src/routes/api/auth/logout"), Extract<"POST", keyof typeof import("./src/routes/api/auth/logout")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/api/auth/me";
+      page: false;
+      $GET: FileRouteLazyRef<Pick<typeof import("./src/routes/api/auth/me"), Extract<"GET", keyof typeof import("./src/routes/api/auth/me")>>>;
+      $HEAD: FileRouteLazyRef<Pick<typeof import("./src/routes/api/auth/me"), Extract<"GET", keyof typeof import("./src/routes/api/auth/me")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/api/inquiries";
+      page: false;
+      $POST: FileRouteLazyRef<Pick<typeof import("./src/routes/api/inquiries"), Extract<"POST", keyof typeof import("./src/routes/api/inquiries")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/api/journeys";
+      page: false;
+      $GET: FileRouteLazyRef<Pick<typeof import("./src/routes/api/journeys"), Extract<"GET", keyof typeof import("./src/routes/api/journeys")>>>;
+      $HEAD: FileRouteLazyRef<Pick<typeof import("./src/routes/api/journeys"), Extract<"GET", keyof typeof import("./src/routes/api/journeys")>>>;
+      $$route?: undefined;
+    },
+    {
       path: "/experiences";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/experiences"), Extract<"default", keyof typeof import("./src/routes/experiences")>>>;
@@ -185,6 +286,14 @@ declare module "virtual:file-routes" {
       children?: undefined;
     },
     {
+      path: "/admin/";
+      id: "/admin/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/admin/index"), Extract<"default", keyof typeof import("./src/routes/admin/index")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
       path: "/inquire";
       id: "/inquire";
       page: true;
@@ -213,6 +322,14 @@ declare module "virtual:file-routes" {
       id: "/journeys/";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/journeys/index"), Extract<"default", keyof typeof import("./src/routes/journeys/index")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/admin/login";
+      id: "/admin/login";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/admin/login"), Extract<"default", keyof typeof import("./src/routes/admin/login")>>>;
       $$route?: undefined;
       children?: undefined;
     },
@@ -249,6 +366,14 @@ declare module "virtual:file-routes" {
       children?: undefined;
     },
     {
+      path: "/admin/inquiries";
+      id: "/admin/inquiries";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/admin/inquiries"), Extract<"default", keyof typeof import("./src/routes/admin/inquiries")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
       path: "/zh-hans/inquire";
       id: "/zh-hans/inquire";
       page: true;
@@ -281,6 +406,14 @@ declare module "virtual:file-routes" {
       children?: undefined;
     },
     {
+      path: "/admin/journeys/new";
+      id: "/admin/journeys/new";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/admin/journeys/new"), Extract<"default", keyof typeof import("./src/routes/admin/journeys/new")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
       path: "/zh-hans/experiences";
       id: "/zh-hans/experiences";
       page: true;
@@ -293,6 +426,14 @@ declare module "virtual:file-routes" {
       id: "/zh-hant/experiences";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hant/experiences"), Extract<"default", keyof typeof import("./src/routes/zh-hant/experiences")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/admin/journeys/:slug";
+      id: "/admin/journeys/:slug";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/admin/journeys/[slug]"), Extract<"default", keyof typeof import("./src/routes/admin/journeys/[slug]")>>>;
       $$route?: undefined;
       children?: undefined;
     },
