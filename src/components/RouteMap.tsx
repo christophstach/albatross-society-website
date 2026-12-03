@@ -334,11 +334,12 @@ export function RouteMap(props: RouteMapProps) {
 
           <div class="route-explorer__map-footer">
             <span class="route-explorer__step-counter" aria-live="polite">
-              <Show when={activeEntry()}>
-                {(entry) =>
-                  `${getLocalizedText(entry().stop.number, locale())} / ${totalStopsFormatted()}`
-                }
-              </Show>
+              {(() => {
+                const entry = activeEntry();
+                return entry
+                  ? `${getLocalizedText(entry.stop.number, locale())} / ${totalStopsFormatted()}`
+                  : "";
+              })()}
             </span>
 
             <button

@@ -1,7 +1,13 @@
-import { For, createMemo } from "solid-js";
-import { IberiaRouteMap } from "../components/IberiaRouteMap";
+import { For, Show, createMemo } from "solid-js";
+import { JourneyCard } from "../components/JourneyCard";
 import { InquiryForm } from "../components/InquiryForm";
-import { ACROSS_IBERIA_JOURNEY, getFeaturedJourneys, getLocalizedText } from "../content/journeys";
+import { RouteMap } from "../components/RouteMap";
+import {
+  ACROSS_IBERIA_JOURNEY,
+  getFeaturedJourneys,
+  getLocalizedText,
+  getPublishedJourneys,
+} from "../content/journeys";
 import { useI18n, type TranslationKey } from "../i18n";
 import { SeoHead } from "../lib/SeoHead";
 import {
@@ -66,7 +72,11 @@ const EXPERIENCE_CARDS: readonly ExperienceCardData[] = [
 
 export default function HomePage() {
   const { locale, t, localizePath } = useI18n();
-  const featuredJourney = getFeaturedJourneys()[0] ?? ACROSS_IBERIA_JOURNEY;
+  const featured = getFeaturedJourneys();
+  const published = getPublishedJourneys();
+  const featuredJourneys =
+    featured.length > 0 ? featured : published.length > 0 ? published : [ACROSS_IBERIA_JOURNEY];
+  const singleJourney = featuredJourneys[0] ?? ACROSS_IBERIA_JOURNEY;
 
   const jsonLd = createMemo(() => {
     const currentLocale = locale();
@@ -81,21 +91,23 @@ export default function HomePage() {
         description: t("meta.homeDescription"),
         inLanguage: currentLocale,
       }),
-      createTouristTripJsonLd({
-        name: getLocalizedText(featuredJourney.title, currentLocale),
-        description: getLocalizedText(featuredJourney.summary, currentLocale),
-        url: buildCanonicalUrl(localizePath(`/journeys/${featuredJourney.slug}`)),
-        inLanguage: currentLocale,
-        touristType: featuredJourney.touristTypes,
-        itinerary: featuredJourney.stops.map((stop) => ({
-          name: getLocalizedText(stop.title, currentLocale),
-          description: getLocalizedText(stop.summary, currentLocale),
-        })),
-        provider: {
-          type: "TravelAgency",
-          name: t("meta.siteName"),
-        },
-      }),
+      ...featuredJourneys.map((journey) =>
+        createTouristTripJsonLd({
+          name: getLocalizedText(journey.title, currentLocale),
+          description: getLocalizedText(journey.summary, currentLocale),
+          url: buildCanonicalUrl(localizePath(`/journeys/${journey.slug}`)),
+          inLanguage: currentLocale,
+          touristType: journey.touristTypes,
+          itinerary: journey.stops.map((stop) => ({
+            name: getLocalizedText(stop.title, currentLocale),
+            description: getLocalizedText(stop.summary, currentLocale),
+          })),
+          provider: {
+            type: "TravelAgency",
+            name: t("meta.siteName"),
+          },
+        }),
+      ),
     ];
   });
 
@@ -217,21 +229,45 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Section 4: Across Iberia */}
+      {/* Section 4: Featured Journey(s) */}
       <section class="section" aria-labelledby="home-route-heading">
         <div class="container" data-reveal="">
-          <span class="eyebrow">{t("acrossIberia.eyebrow")}</span>
-          <h2 id="home-route-heading" class="section-heading">
-            {t("acrossIberia.heading")}
-          </h2>
-          <p class="section-lead">{t("acrossIberia.intro")}</p>
-          <hr class="divider-ornament" aria-hidden="true" />
-          <IberiaRouteMap />
-          <div class="experience-grid__cta">
-            <a class="btn btn--secondary" href={localizePath(`/journeys/${featuredJourney.slug}`)}>
-              {t("journeysPage.viewJourneyCta")}
-            </a>
-          </div>
+          <Show
+            when={featuredJourneys.length === 1}
+            fallback={
+              <>
+                <span class="eyebrow">{t("journeysPage.collectionEyebrow")}</span>
+                <h2 id="home-route-heading" class="section-heading">
+                  {t("journeysPage.collectionHeading")}
+                </h2>
+                <p class="section-lead">{t("journeysPage.collectionLead")}</p>
+                <hr class="divider-ornament" aria-hidden="true" />
+                <div class="journey-catalog">
+                  <For each={featuredJourneys}>
+                    {(journey) => <JourneyCard journey={journey} />}
+                  </For>
+                </div>
+                <div class="experience-grid__cta">
+                  <a class="btn btn--secondary" href={localizePath("/journeys")}>
+                    {t("journeysPage.backToJourneys")}
+                  </a>
+                </div>
+              </>
+            }
+          >
+            <span class="eyebrow">{getLocalizedText(singleJourney.mapEyebrow, locale())}</span>
+            <h2 id="home-route-heading" class="section-heading">
+              {getLocalizedText(singleJourney.mapHeading, locale())}
+            </h2>
+            <p class="section-lead">{getLocalizedText(singleJourney.mapIntro, locale())}</p>
+            <hr class="divider-ornament" aria-hidden="true" />
+            <RouteMap journey={singleJourney} />
+            <div class="experience-grid__cta">
+              <a class="btn btn--secondary" href={localizePath(`/journeys/${singleJourney.slug}`)}>
+                {t("journeysPage.viewJourneyCta")}
+              </a>
+            </div>
+          </Show>
         </div>
       </section>
 
