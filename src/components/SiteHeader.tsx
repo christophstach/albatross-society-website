@@ -134,7 +134,7 @@ export function SiteHeader() {
               </For>
             </nav>
 
-            <a class="btn btn--primary" href={localizePath("/journeys")}>
+            <a class="btn btn--primary" href={localizePath("/inquire")}>
               {t("nav.exploreCta")}
             </a>
 
@@ -258,7 +258,7 @@ export function SiteHeader() {
               </For>
             </nav>
 
-            <a class="btn btn--primary" href={localizePath("/journeys")} onClick={closeMenu}>
+            <a class="btn btn--primary" href={localizePath("/inquire")} onClick={closeMenu}>
               {t("nav.exploreCta")}
             </a>
           </div>
