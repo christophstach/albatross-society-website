@@ -1,3 +1,4 @@
+import type { D1Database } from "@cloudflare/workers-types";
 import { Config, ConfigProvider, Context, Effect, Layer, Option } from "effect";
 
 export const DEFAULT_SITE_URL = "https://albatross-society.org";
@@ -9,6 +10,12 @@ export interface SiteConfigShape {
   readonly customDomain: string | undefined;
 }
 
+export interface AuthEnvConfig {
+  readonly googleClientId: string | undefined;
+  readonly googleClientSecret: string | undefined;
+  readonly adminEmails: readonly string[];
+}
+
 export class SiteConfig extends Context.Service<SiteConfig, SiteConfigShape>()(
   "@albatross/SiteConfig",
 ) {}
@@ -16,6 +23,19 @@ export class SiteConfig extends Context.Service<SiteConfig, SiteConfigShape>()(
 export type RuntimeEnvInput = Readonly<Record<string, unknown>>;
 
 const normalizeSiteUrl = (url: string): string => url.trim().replace(/\/+$/, "");
+
+const parseAdminEmails = (raw: string | undefined): readonly string[] => {
+  if (!raw) {
+    return [];
+  }
+
+  const normalized = raw
+    .split(",")
+    .map((entry) => entry.trim().toLowerCase())
+    .filter((entry) => entry.length > 0);
+
+  return Array.from(new Set(normalized));
+};
 
 const extractStringEnv = (env: RuntimeEnvInput): Record<string, string | undefined> => {
   const record: Record<string, string | undefined> = {};
@@ -55,6 +75,20 @@ const siteConfigProgram: Effect.Effect<SiteConfigShape, Config.ConfigError> = Ef
   },
 );
 
+const authConfigProgram: Effect.Effect<AuthEnvConfig, Config.ConfigError> = Effect.gen(
+  function* () {
+    const rawClientId = yield* Config.option(Config.NonEmptyString("GOOGLE_CLIENT_ID"));
+    const rawClientSecret = yield* Config.option(Config.NonEmptyString("GOOGLE_CLIENT_SECRET"));
+    const rawAdminEmails = yield* Config.option(Config.NonEmptyString("ADMIN_EMAILS"));
+
+    return {
+      googleClientId: Option.getOrUndefined(rawClientId)?.trim() || undefined,
+      googleClientSecret: Option.getOrUndefined(rawClientSecret)?.trim() || undefined,
+      adminEmails: parseAdminEmails(Option.getOrUndefined(rawAdminEmails)),
+    };
+  },
+);
+
 export const getSiteConfigEffect = (
   env?: RuntimeEnvInput,
 ): Effect.Effect<SiteConfigShape, Config.ConfigError> => {
@@ -64,6 +98,17 @@ export const getSiteConfigEffect = (
 
   const provider = ConfigProvider.fromEnvRecord(extractStringEnv(env));
   return siteConfigProgram.pipe(Effect.provide(ConfigProvider.layer(provider)));
+};
+
+export const getAuthConfigEffect = (
+  env?: RuntimeEnvInput,
+): Effect.Effect<AuthEnvConfig, Config.ConfigError> => {
+  if (!env) {
+    return authConfigProgram;
+  }
+
+  const provider = ConfigProvider.fromEnvRecord(extractStringEnv(env));
+  return authConfigProgram.pipe(Effect.provide(ConfigProvider.layer(provider)));
 };
 
 export const SiteConfigLive = (
@@ -78,3 +123,33 @@ export const getSiteUrl = (env?: RuntimeEnvInput): string =>
       Effect.orElseSucceed(() => DEFAULT_SITE_URL),
     ),
   );
+
+export function extractD1Binding(env?: RuntimeEnvInput): D1Database | undefined {
+  if (!env) {
+    return undefined;
+  }
+
+  const candidate = env.DB;
+  if (
+    typeof candidate === "object" &&
+    candidate !== null &&
+    "prepare" in candidate &&
+    typeof candidate.prepare === "function"
+  ) {
+    return candidate as D1Database;
+  }
+
+  return undefined;
+}
+
+export function getAuthConfig(env?: RuntimeEnvInput): AuthEnvConfig {
+  return Effect.runSync(
+    getAuthConfigEffect(env).pipe(
+      Effect.orElseSucceed((): AuthEnvConfig => ({
+        googleClientId: undefined,
+        googleClientSecret: undefined,
+        adminEmails: [],
+      })),
+    ),
+  );
+}

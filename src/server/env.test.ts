@@ -1,5 +1,6 @@
 // @vitest-environment node
 
+import type { D1Database } from "@cloudflare/workers-types";
 import { ConfigProvider, Effect } from "effect";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { WebsiteEnv } from "../../alchemy.run.ts";
@@ -8,6 +9,8 @@ import {
   DEFAULT_STAGE,
   SiteConfig,
   SiteConfigLive,
+  extractD1Binding,
+  getAuthConfig,
   getSiteConfigEffect,
   getSiteUrl,
 } from "./env.ts";
@@ -127,8 +130,48 @@ describe("src/server/env", () => {
     expect(getSiteUrl({})).toBe(DEFAULT_SITE_URL);
   });
 
-  it("infers typed SITE_URL and VITE_SITE_URL bindings from WebsiteEnv", () => {
+  it("extracts a D1Database binding when DB has a prepare method", () => {
+    const fakeD1 = { prepare: () => ({}) } as unknown as D1Database;
+
+    expect(extractD1Binding({ DB: fakeD1 })).toBe(fakeD1);
+    expect(extractD1Binding({ DB: "not-a-d1-binding" })).toBeUndefined();
+    expect(extractD1Binding({ DB: null })).toBeUndefined();
+    expect(extractD1Binding({})).toBeUndefined();
+    expect(extractD1Binding(undefined)).toBeUndefined();
+  });
+
+  it("parses and normalizes auth configuration from env", () => {
+    expect(
+      getAuthConfig({
+        GOOGLE_CLIENT_ID: "  client-id-123  ",
+        GOOGLE_CLIENT_SECRET: "  secret-xyz  ",
+        ADMIN_EMAILS: " Alice@Example.com , , BOB@example.com, alice@example.com ",
+      }),
+    ).toEqual({
+      googleClientId: "client-id-123",
+      googleClientSecret: "secret-xyz",
+      adminEmails: ["alice@example.com", "bob@example.com"],
+    });
+  });
+
+  it("returns empty auth configuration when auth env values are absent or blank", () => {
+    expect(
+      getAuthConfig({
+        GOOGLE_CLIENT_ID: "   ",
+        GOOGLE_CLIENT_SECRET: "",
+        ADMIN_EMAILS: " ,  , ",
+      }),
+    ).toEqual({
+      googleClientId: undefined,
+      googleClientSecret: undefined,
+      adminEmails: [],
+    });
+  });
+
+  it("infers typed SITE_URL, VITE_SITE_URL, GOOGLE_CLIENT_ID, and ADMIN_EMAILS bindings from WebsiteEnv", () => {
     expectTypeOf<WebsiteEnv["SITE_URL"]>().toEqualTypeOf<string>();
     expectTypeOf<WebsiteEnv["VITE_SITE_URL"]>().toEqualTypeOf<string>();
+    expectTypeOf<WebsiteEnv["GOOGLE_CLIENT_ID"]>().toEqualTypeOf<string>();
+    expectTypeOf<WebsiteEnv["ADMIN_EMAILS"]>().toEqualTypeOf<string>();
   });
 });

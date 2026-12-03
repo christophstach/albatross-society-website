@@ -2,7 +2,7 @@ import type { Locale } from "../../i18n";
 
 export type LocalizedText = Readonly<Record<Locale, string>>;
 
-export type JourneyStatus = "published" | "coming-soon";
+export type JourneyStatus = "draft" | "published" | "coming-soon";
 
 export interface JourneyStop {
   readonly id: string;
