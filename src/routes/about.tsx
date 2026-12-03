@@ -1,0 +1,118 @@
+import { For, createMemo } from "solid-js";
+import { useI18n, type TranslationKey } from "../i18n";
+import { SeoHead } from "../lib/SeoHead";
+import { createOrganizationJsonLd } from "../lib/seo";
+
+interface ValueCardData {
+  readonly id: string;
+  readonly titleKey: TranslationKey;
+  readonly bodyKey: TranslationKey;
+}
+
+const SOCIETY_VALUES: readonly ValueCardData[] = [
+  {
+    id: "unhurried",
+    titleKey: "aboutPage.values.unhurried.title",
+    bodyKey: "aboutPage.values.unhurried.body",
+  },
+  {
+    id: "intimate",
+    titleKey: "aboutPage.values.intimate.title",
+    bodyKey: "aboutPage.values.intimate.body",
+  },
+  {
+    id: "authentic",
+    titleKey: "aboutPage.values.authentic.title",
+    bodyKey: "aboutPage.values.authentic.body",
+  },
+];
+
+export default function AboutPage() {
+  const { t } = useI18n();
+
+  const jsonLd = createMemo(() =>
+    createOrganizationJsonLd({
+      type: "TravelAgency",
+      name: t("meta.siteName"),
+      description: t("meta.aboutDescription"),
+    }),
+  );
+
+  return (
+    <>
+      <SeoHead
+        title={t("meta.aboutTitle")}
+        description={t("meta.aboutDescription")}
+        pathname="/about"
+        jsonLd={jsonLd()}
+      />
+
+      <section class="page-hero" aria-labelledby="about-page-heading">
+        <div class="container">
+          <span class="page-hero__eyebrow">{t("aboutPage.eyebrow")}</span>
+          <h1 id="about-page-heading" class="page-hero__title">
+            {t("aboutPage.heading")}
+          </h1>
+          <p class="page-hero__lead">{t("aboutPage.lead")}</p>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="about-story-heading">
+        <div class="container">
+          <div class="split-feature">
+            <figure class="split-feature__media">
+              <img
+                class="split-feature__image"
+                src="/images/iberia-boutique-estate.jpg"
+                alt={t("experiences.items.stays.imageAlt")}
+                loading="lazy"
+                decoding="async"
+              />
+            </figure>
+
+            <div class="split-feature__content">
+              <h2 id="about-story-heading" class="section-heading">
+                {t("aboutPage.storyHeading")}
+              </h2>
+              <div class="split-feature__body">
+                <p>{t("aboutPage.storyP1")}</p>
+                <p>{t("aboutPage.storyP2")}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--subtle" aria-labelledby="about-values-heading">
+        <div class="container">
+          <h2 id="about-values-heading" class="section-heading">
+            {t("aboutPage.valuesHeading")}
+          </h2>
+
+          <div class="values-grid">
+            <For each={SOCIETY_VALUES}>
+              {(item) => (
+                <article class="value-card">
+                  <h3>{t(item.titleKey)}</h3>
+                  <p class="experience-card__desc">{t(item.bodyKey)}</p>
+                </article>
+              )}
+            </For>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--stone" aria-label={t("quote.attribution")}>
+        <div class="container">
+          <figure class="quote-band">
+            <hr class="divider-ornament" aria-hidden="true" />
+            <blockquote class="quote-band__text">
+              <p>{t("quote.statement")}</p>
+            </blockquote>
+            <figcaption class="quote-band__sub">{t("quote.attribution")}</figcaption>
+          </figure>
+        </div>
+      </section>
+    </>
+  );
+}

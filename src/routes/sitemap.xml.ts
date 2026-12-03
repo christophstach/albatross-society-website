@@ -3,7 +3,7 @@ import { SUPPORTED_LOCALES, localizePath } from "../i18n";
 import { buildAlternateLinks, buildCanonicalUrl } from "../lib/seo";
 import { getSiteUrl, type RuntimeEnvInput } from "../server/env";
 
-const STATIC_ROUTES: readonly string[] = ["/"];
+const STATIC_ROUTES: readonly string[] = ["/", "/journeys", "/experiences", "/about", "/inquire"];
 
 function escapeXml(value: string): string {
   return value

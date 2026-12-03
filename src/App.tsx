@@ -1,5 +1,7 @@
 import { useLocation } from "@solidjs/router";
 import { Loading, createMemo, type ParentProps } from "solid-js";
+import { SiteFooter } from "./components/SiteFooter";
+import { SiteHeader } from "./components/SiteHeader";
 import { I18nProvider, getLocaleFromPathname, useI18n } from "./i18n";
 import { SeoHead } from "./lib/SeoHead";
 import { Router } from "./router";
@@ -14,11 +16,13 @@ function AppLayout(props: ParentProps) {
       <a class="skip-link" href="#main-content">
         {t("a11y.skipToContent")}
       </a>
+      <SiteHeader />
       <main id="main-content" tabindex={-1}>
         <Loading fallback={<output aria-live="polite">{t("a11y.loading")}</output>}>
           {props.children}
         </Loading>
       </main>
+      <SiteFooter />
     </>
   );
 }

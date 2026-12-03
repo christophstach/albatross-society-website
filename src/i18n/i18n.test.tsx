@@ -210,19 +210,30 @@ describe("dictionaries, translation, interpolation, and Intl formatters", () => 
   it("maintains exact key parity across all supported locales", () => {
     const canonicalKeys = collectLeafKeys(DICTIONARIES[DEFAULT_LOCALE]);
 
-    expect(canonicalKeys).toEqual([
-      "a11y.loading",
-      "a11y.skipToContent",
-      "home.greeting",
-      "meta.homeTitle",
-      "meta.notFoundTitle",
-      "meta.siteName",
-      "notFound.heading",
-    ]);
+    expect(canonicalKeys.length).toBeGreaterThanOrEqual(7);
+    expect(canonicalKeys).toEqual(
+      expect.arrayContaining([
+        "a11y.loading",
+        "a11y.skipToContent",
+        "home.greeting",
+        "meta.homeTitle",
+        "meta.notFoundTitle",
+        "meta.siteName",
+        "notFound.heading",
+        "hero.title",
+        "acrossIberia.stops.lisbon.title",
+        "inquiry.submitCta",
+        "footer.copyright",
+      ]),
+    );
 
     for (const locale of SUPPORTED_LOCALES) {
       expect(collectLeafKeys(DICTIONARIES[locale])).toEqual(canonicalKeys);
       expect(getDictionary(locale)).toBe(DICTIONARIES[locale]);
+
+      for (const key of canonicalKeys) {
+        expect(translate(locale, key as TranslationKey).trim().length).toBeGreaterThan(0);
+      }
     }
   });
 

@@ -41,9 +41,33 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/about";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/about"), Extract<"default", keyof typeof import("./src/routes/about")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/experiences";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/experiences"), Extract<"default", keyof typeof import("./src/routes/experiences")>>>;
+      $$route?: undefined;
+    },
+    {
       path: "/";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/index"), Extract<"default", keyof typeof import("./src/routes/index")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/inquire";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/inquire"), Extract<"default", keyof typeof import("./src/routes/inquire")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/journeys";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/journeys"), Extract<"default", keyof typeof import("./src/routes/journeys")>>>;
       $$route?: undefined;
     },
     {
@@ -54,15 +78,63 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/zh-hans/about";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hans/about"), Extract<"default", keyof typeof import("./src/routes/zh-hans/about")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/zh-hans/experiences";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hans/experiences"), Extract<"default", keyof typeof import("./src/routes/zh-hans/experiences")>>>;
+      $$route?: undefined;
+    },
+    {
       path: "/zh-hans/";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hans/index"), Extract<"default", keyof typeof import("./src/routes/zh-hans/index")>>>;
       $$route?: undefined;
     },
     {
+      path: "/zh-hans/inquire";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hans/inquire"), Extract<"default", keyof typeof import("./src/routes/zh-hans/inquire")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/zh-hans/journeys";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hans/journeys"), Extract<"default", keyof typeof import("./src/routes/zh-hans/journeys")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/zh-hant/about";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hant/about"), Extract<"default", keyof typeof import("./src/routes/zh-hant/about")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/zh-hant/experiences";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hant/experiences"), Extract<"default", keyof typeof import("./src/routes/zh-hant/experiences")>>>;
+      $$route?: undefined;
+    },
+    {
       path: "/zh-hant/";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hant/index"), Extract<"default", keyof typeof import("./src/routes/zh-hant/index")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/zh-hant/inquire";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hant/inquire"), Extract<"default", keyof typeof import("./src/routes/zh-hant/inquire")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/zh-hant/journeys";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hant/journeys"), Extract<"default", keyof typeof import("./src/routes/zh-hant/journeys")>>>;
       $$route?: undefined;
     }
   ];
@@ -87,6 +159,30 @@ declare module "virtual:file-routes" {
       children?: undefined;
     },
     {
+      path: "/about";
+      id: "/about";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/about"), Extract<"default", keyof typeof import("./src/routes/about")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/inquire";
+      id: "/inquire";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/inquire"), Extract<"default", keyof typeof import("./src/routes/inquire")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/journeys";
+      id: "/journeys";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/journeys"), Extract<"default", keyof typeof import("./src/routes/journeys")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
       path: "/zh-hans/";
       id: "/zh-hans/";
       page: true;
@@ -99,6 +195,78 @@ declare module "virtual:file-routes" {
       id: "/zh-hant/";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hant/index"), Extract<"default", keyof typeof import("./src/routes/zh-hant/index")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/experiences";
+      id: "/experiences";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/experiences"), Extract<"default", keyof typeof import("./src/routes/experiences")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/zh-hans/about";
+      id: "/zh-hans/about";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hans/about"), Extract<"default", keyof typeof import("./src/routes/zh-hans/about")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/zh-hant/about";
+      id: "/zh-hant/about";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hant/about"), Extract<"default", keyof typeof import("./src/routes/zh-hant/about")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/zh-hans/inquire";
+      id: "/zh-hans/inquire";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hans/inquire"), Extract<"default", keyof typeof import("./src/routes/zh-hans/inquire")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/zh-hant/inquire";
+      id: "/zh-hant/inquire";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hant/inquire"), Extract<"default", keyof typeof import("./src/routes/zh-hant/inquire")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/zh-hans/journeys";
+      id: "/zh-hans/journeys";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hans/journeys"), Extract<"default", keyof typeof import("./src/routes/zh-hans/journeys")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/zh-hant/journeys";
+      id: "/zh-hant/journeys";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hant/journeys"), Extract<"default", keyof typeof import("./src/routes/zh-hant/journeys")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/zh-hans/experiences";
+      id: "/zh-hans/experiences";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hans/experiences"), Extract<"default", keyof typeof import("./src/routes/zh-hans/experiences")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/zh-hant/experiences";
+      id: "/zh-hant/experiences";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hant/experiences"), Extract<"default", keyof typeof import("./src/routes/zh-hant/experiences")>>>;
       $$route?: undefined;
       children?: undefined;
     }
