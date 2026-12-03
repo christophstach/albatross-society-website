@@ -1,4 +1,5 @@
-import { createMemo, createSignal } from "solid-js";
+import { isServer } from "@solidjs/web";
+import { Show, createEffect, createMemo, createSignal } from "solid-js";
 import { useI18n, type TranslationKey } from "../i18n";
 
 type StopId = "lisbon" | "algarve" | "andalusia" | "valencia";
@@ -10,6 +11,7 @@ interface RouteStop {
   readonly labelX: number;
   readonly labelY: number;
   readonly labelAnchor: "start" | "middle" | "end";
+  readonly progress: number;
   readonly numberKey: TranslationKey;
   readonly regionKey: TranslationKey;
   readonly titleKey: TranslationKey;
@@ -27,6 +29,7 @@ const ROUTE_STOPS: readonly RouteStop[] = [
     labelX: 124,
     labelY: 244,
     labelAnchor: "start",
+    progress: 0,
     numberKey: "acrossIberia.stops.lisbon.number",
     regionKey: "acrossIberia.stops.lisbon.region",
     titleKey: "acrossIberia.stops.lisbon.title",
@@ -42,6 +45,7 @@ const ROUTE_STOPS: readonly RouteStop[] = [
     labelX: 132,
     labelY: 382,
     labelAnchor: "middle",
+    progress: 23,
     numberKey: "acrossIberia.stops.algarve.number",
     regionKey: "acrossIberia.stops.algarve.region",
     titleKey: "acrossIberia.stops.algarve.title",
@@ -57,6 +61,7 @@ const ROUTE_STOPS: readonly RouteStop[] = [
     labelX: 274,
     labelY: 418,
     labelAnchor: "middle",
+    progress: 51,
     numberKey: "acrossIberia.stops.andalusia.number",
     regionKey: "acrossIberia.stops.andalusia.region",
     titleKey: "acrossIberia.stops.andalusia.title",
@@ -72,6 +77,7 @@ const ROUTE_STOPS: readonly RouteStop[] = [
     labelX: 428,
     labelY: 240,
     labelAnchor: "end",
+    progress: 100,
     numberKey: "acrossIberia.stops.valencia.number",
     regionKey: "acrossIberia.stops.valencia.region",
     titleKey: "acrossIberia.stops.valencia.title",
@@ -90,6 +96,8 @@ const PORTUGAL_BORDER_PATH =
 
 const ROUTE_CURVE_PATH = "M 104 248 Q 98 304 132 348 Q 192 384 256 380 Q 378 364 446 254";
 
+const AUTO_TOUR_INTERVAL_MS = 4200;
+
 const ROUTE_STOPS_BY_ID: Record<StopId, RouteStop> = {
   lisbon: ROUTE_STOPS[0]!,
   algarve: ROUTE_STOPS[1]!,
@@ -100,17 +108,55 @@ const ROUTE_STOPS_BY_ID: Record<StopId, RouteStop> = {
 export function IberiaRouteMap() {
   const { t } = useI18n();
   const [activeId, setActiveId] = createSignal<StopId>("lisbon");
+  const [isPlaying, setIsPlaying] = createSignal(false);
   const tabRefs: Array<HTMLButtonElement | undefined> = [];
 
   const activeStop = createMemo(() => ROUTE_STOPS_BY_ID[activeId()]);
+  const activeIndex = createMemo(() => ROUTE_STOPS.findIndex((stop) => stop.id === activeId()));
 
   const selectStop = (id: StopId, focusTab = false) => {
+    setIsPlaying(false);
     setActiveId(id);
     if (focusTab) {
       const idx = ROUTE_STOPS.findIndex((stop) => stop.id === id);
       tabRefs[idx]?.focus();
     }
   };
+
+  const togglePlayback = () => {
+    setIsPlaying((prev) => {
+      const next = !prev;
+      if (next) {
+        const nextIdx = (activeIndex() + 1) % ROUTE_STOPS.length;
+        const target = ROUTE_STOPS[nextIdx];
+        if (target) {
+          setActiveId(target.id);
+        }
+      }
+      return next;
+    });
+  };
+
+  createEffect(
+    () => isPlaying(),
+    (playing) => {
+      if (isServer || !playing || typeof window === "undefined") {
+        return;
+      }
+
+      const timer = window.setInterval(() => {
+        setActiveId((current) => {
+          const currentIdx = ROUTE_STOPS.findIndex((stop) => stop.id === current);
+          const nextIdx = (currentIdx + 1) % ROUTE_STOPS.length;
+          return ROUTE_STOPS[nextIdx]?.id ?? "lisbon";
+        });
+      }, AUTO_TOUR_INTERVAL_MS);
+
+      return () => {
+        window.clearInterval(timer);
+      };
+    },
+  );
 
   const handleTabKeyDown = (index: number, event: KeyboardEvent) => {
     let nextIndex: number | undefined;
@@ -245,20 +291,36 @@ export function IberiaRouteMap() {
               stroke-dasharray="3 4"
             />
 
-            {/* Curved dashed journey arc */}
+            {/* Base curved dashed journey arc */}
             <path
               aria-hidden="true"
               d={ROUTE_CURVE_PATH}
               fill="none"
               stroke="var(--color-gold)"
-              stroke-width="2"
+              stroke-opacity="0.45"
+              stroke-width="1.75"
               stroke-dasharray="5 5"
               stroke-linecap="round"
             />
 
+            {/* Animated route progress trace up to the active stop */}
+            <path
+              aria-hidden="true"
+              class="route-explorer__progress-path"
+              d={ROUTE_CURVE_PATH}
+              pathLength={100}
+              fill="none"
+              stroke="var(--color-accent)"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-dasharray="100"
+              stroke-dashoffset={100 - activeStop().progress}
+            />
+
             {/* Interactive stop markers */}
-            {ROUTE_STOPS.map((stop) => {
+            {ROUTE_STOPS.map((stop, index) => {
               const isActive = () => activeId() === stop.id;
+              const isVisited = () => index <= activeIndex();
               return (
                 <a
                   href={`#route-panel-${stop.id}`}
@@ -272,29 +334,51 @@ export function IberiaRouteMap() {
                   {/* Enlarged invisible hit area for comfortable pointer interaction */}
                   <circle cx={stop.x} cy={stop.y} r="22" fill="transparent" />
 
-                  {/* Active halo ring */}
+                  {/* Gentle animated pulse ring on the active stop */}
+                  <Show when={isActive()}>
+                    <circle
+                      class="route-explorer__pulse"
+                      cx={stop.x}
+                      cy={stop.y}
+                      r="14"
+                      fill="none"
+                      stroke="var(--color-accent)"
+                      stroke-width="1.5"
+                    />
+                  </Show>
+
+                  {/* Halo ring */}
                   <circle
+                    class="route-explorer__halo"
                     cx={stop.x}
                     cy={stop.y}
                     r={isActive() ? 16 : 11}
                     fill="none"
-                    stroke="var(--color-gold)"
-                    stroke-opacity={isActive() ? 0.85 : 0.25}
+                    stroke={isActive() ? "var(--color-accent)" : "var(--color-gold)"}
+                    stroke-opacity={isActive() ? 0.85 : isVisited() ? 0.45 : 0.25}
                     stroke-width={isActive() ? 1.5 : 1}
                   />
 
                   {/* Marker core */}
                   <circle
+                    class="route-explorer__marker"
                     cx={stop.x}
                     cy={stop.y}
                     r={isActive() ? 9 : 6}
-                    fill={isActive() ? "var(--color-accent)" : "var(--color-surface)"}
-                    stroke="var(--color-gold)"
+                    fill={
+                      isActive()
+                        ? "var(--color-accent)"
+                        : isVisited()
+                          ? "var(--color-gold)"
+                          : "var(--color-surface)"
+                    }
+                    stroke={isActive() ? "var(--color-gold)" : "var(--color-gold)"}
                     stroke-width="2"
                   />
 
                   {/* Stop chapter label */}
                   <text
+                    class="route-explorer__label"
                     x={stop.labelX}
                     y={stop.labelY}
                     text-anchor={stop.labelAnchor}
@@ -311,6 +395,52 @@ export function IberiaRouteMap() {
               );
             })}
           </svg>
+
+          <div class="route-explorer__map-footer">
+            <span class="route-explorer__step-counter" aria-live="polite">
+              {`${t(activeStop().numberKey)} / 0${ROUTE_STOPS.length}`}
+            </span>
+
+            <button
+              type="button"
+              class={
+                isPlaying()
+                  ? "route-explorer__playback route-explorer__playback--active"
+                  : "route-explorer__playback"
+              }
+              aria-pressed={isPlaying() ? "true" : "false"}
+              onClick={togglePlayback}
+            >
+              <Show
+                when={isPlaying()}
+                fallback={
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="12"
+                    height="12"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <polygon points="3,2 14,8 3,14" />
+                  </svg>
+                }
+              >
+                <svg
+                  viewBox="0 0 16 16"
+                  width="12"
+                  height="12"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="2" width="3.5" height="12" rx="0.75" />
+                  <rect x="9.5" y="2" width="3.5" height="12" rx="0.75" />
+                </svg>
+              </Show>
+              <span>
+                {isPlaying() ? t("acrossIberia.pauseRoute") : t("acrossIberia.playRoute")}
+              </span>
+            </button>
+          </div>
         </div>
 
         <div class="route-explorer__chapters">
@@ -349,25 +479,33 @@ export function IberiaRouteMap() {
             role="tabpanel"
             aria-labelledby={`route-tab-${activeStop().id}`}
           >
-            <div class="route-explorer__chapter-num">{t(activeStop().numberKey)}</div>
-            <div class="route-explorer__chapter-region">{t(activeStop().regionKey)}</div>
-            <h3 class="route-explorer__chapter-title">{t(activeStop().titleKey)}</h3>
-            <p class="route-explorer__chapter-desc">{t(activeStop().summaryKey)}</p>
+            <Show when={activeStop()} keyed>
+              {(stop) => (
+                <div class="route-explorer__panel-body">
+                  <div class="route-explorer__chapter-num">{t(stop.numberKey)}</div>
+                  <div class="route-explorer__chapter-region">{t(stop.regionKey)}</div>
+                  <h3 class="route-explorer__chapter-title">{t(stop.titleKey)}</h3>
+                  <p class="route-explorer__chapter-desc">{t(stop.summaryKey)}</p>
 
-            <dl class="route-explorer__highlights">
-              <div class="route-explorer__highlight">
-                <dt class="route-explorer__highlight-label">{t("acrossIberia.golfLabel")}</dt>
-                <dd class="route-explorer__highlight-value">{t(activeStop().golfKey)}</dd>
-              </div>
-              <div class="route-explorer__highlight">
-                <dt class="route-explorer__highlight-label">{t("acrossIberia.cultureLabel")}</dt>
-                <dd class="route-explorer__highlight-value">{t(activeStop().cultureKey)}</dd>
-              </div>
-              <div class="route-explorer__highlight">
-                <dt class="route-explorer__highlight-label">{t("acrossIberia.stayLabel")}</dt>
-                <dd class="route-explorer__highlight-value">{t(activeStop().stayKey)}</dd>
-              </div>
-            </dl>
+                  <dl class="route-explorer__highlights">
+                    <div class="route-explorer__highlight">
+                      <dt class="route-explorer__highlight-label">{t("acrossIberia.golfLabel")}</dt>
+                      <dd class="route-explorer__highlight-value">{t(stop.golfKey)}</dd>
+                    </div>
+                    <div class="route-explorer__highlight">
+                      <dt class="route-explorer__highlight-label">
+                        {t("acrossIberia.cultureLabel")}
+                      </dt>
+                      <dd class="route-explorer__highlight-value">{t(stop.cultureKey)}</dd>
+                    </div>
+                    <div class="route-explorer__highlight">
+                      <dt class="route-explorer__highlight-label">{t("acrossIberia.stayLabel")}</dt>
+                      <dd class="route-explorer__highlight-value">{t(stop.stayKey)}</dd>
+                    </div>
+                  </dl>
+                </div>
+              )}
+            </Show>
           </div>
         </div>
       </div>

@@ -79,6 +79,8 @@ export const zhHans = {
     golfLabel: "高尔夫",
     cultureLabel: "人文与餐桌",
     stayLabel: "下榻之选",
+    playRoute: "自动播放路线",
+    pauseRoute: "暂停播放",
     stops: {
       lisbon: {
         number: "01",

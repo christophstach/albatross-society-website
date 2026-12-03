@@ -79,6 +79,8 @@ export const en = {
     golfLabel: "Golf",
     cultureLabel: "Culture & Table",
     stayLabel: "Stay",
+    playRoute: "Play Journey",
+    pauseRoute: "Pause Journey",
     stops: {
       lisbon: {
         number: "01",
