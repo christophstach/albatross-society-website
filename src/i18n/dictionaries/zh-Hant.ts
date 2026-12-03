@@ -179,6 +179,8 @@ export const zhHant = {
     namePlaceholder: "例如：林小姐 / 林先生",
     emailLabel: "電子郵件",
     emailPlaceholder: "claire@example.com",
+    journeyLabel: "意向旅程",
+    journeyBespokeOption: "私人訂製 / 專屬委託行程",
     seasonLabel: "期望出行季節",
     seasonSpring: "春季（3–5 月，含瓦倫西亞法雅節）",
     seasonAutumn: "秋季（9–11 月）",
@@ -230,6 +232,22 @@ export const zhHant = {
     ctaBody:
       "無論是十日縱貫海岸的深度慢旅，或是圍繞法雅節展開的區域私享之旅，每一條路線皆為您的圈層量身訂製。",
     ctaButton: "預約私人旅行諮詢",
+    collectionEyebrow: "典藏旅程系列",
+    collectionHeading: "甄選高爾夫旅程",
+    collectionLead:
+      "每一條 Albatross Society 路線皆以私謐、從容的節奏譜寫——將錦標賽球場、在地星級美饌、歷史莊園與同行旅伴平行日程自然相融。誠邀探索我們的首發典藏路線，更多歐洲與全球篇章亦正靜心籌備之中。",
+    viewJourneyCta: "探索完整行程",
+    inquireJourneyCta: "洽詢此段旅程",
+    durationLabel: "建議天數",
+    seasonLabel: "理想時節",
+    groupSizeLabel: "同行規模",
+    stopsLabel: "行經風土",
+    backToJourneys: "全部旅程",
+    bespokeEyebrow: "私人專屬委託",
+    bespokeHeading: "未來路線與私人訂製",
+    bespokeBody:
+      "在首發伊比利篇章之外，更多橫跨歐洲與世界經典高爾夫勝地的路線正悉心籌備中。若您的同行圈層已有心儀的目的地、出行時節或私謐莊園，我們的旅行顧問亦可依需求為您量身譜寫專屬行程。",
+    bespokeCta: "委託私人訂製行程",
   },
   experiencesPage: {
     eyebrow: "沿途豐盈生活",

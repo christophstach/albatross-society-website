@@ -179,6 +179,8 @@ export const zhHans = {
     namePlaceholder: "例如：林女士 / 林先生",
     emailLabel: "电子邮箱",
     emailPlaceholder: "claire@example.com",
+    journeyLabel: "意向旅程",
+    journeyBespokeOption: "私人定制 / 专属委托行程",
     seasonLabel: "期望出行季节",
     seasonSpring: "春季（3–5 月，含瓦伦西亚法雅节）",
     seasonAutumn: "秋季（9–11 月）",
@@ -230,6 +232,22 @@ export const zhHans = {
     ctaBody:
       "无论是十日纵贯海岸的深度慢游，还是围绕法雅节展开的区域私享之旅，每一条路线皆为您的圈层量身定制。",
     ctaButton: "预约私人旅行咨询",
+    collectionEyebrow: "典藏旅程系列",
+    collectionHeading: "甄选高尔夫旅程",
+    collectionLead:
+      "每一条 Albatross Society 路线皆以私密、从容的节奏谱写——将锦标赛球场、在地星级美馔、历史庄园与同行伴侣平行日程自然相融。诚邀探索我们的首发典藏路线，更多欧洲与全球篇章亦正在静心筹备之中。",
+    viewJourneyCta: "探索完整行程",
+    inquireJourneyCta: "垂询此段旅程",
+    durationLabel: "建议天数",
+    seasonLabel: "理想时节",
+    groupSizeLabel: "同行规模",
+    stopsLabel: "行经风土",
+    backToJourneys: "全部旅程",
+    bespokeEyebrow: "私人专属委托",
+    bespokeHeading: "未来路线与私人定制",
+    bespokeBody:
+      "在首发伊比利亚篇章之外，更多横跨欧洲与世界经典高尔夫胜地的路线正在悉心筹备中。若您的同行圈层已有心仪的目的地、出行时节或私密庄园，我们的旅行顾问亦可按需为您从零谱写专属行程。",
+    bespokeCta: "委托私人定制行程",
   },
   experiencesPage: {
     eyebrow: "沿途丰盈生活",
