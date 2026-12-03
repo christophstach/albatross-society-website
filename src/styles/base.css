@@ -9,6 +9,22 @@
     background-color: var(--color-bg);
   }
 
+  :root:lang(zh-Hans) {
+    --font-body: var(--font-sans-zh-hans);
+    --font-heading: var(--font-sans-zh-hans);
+    --leading-body: var(--leading-cjk);
+    font-family: var(--font-sans-zh-hans);
+    line-height: var(--leading-cjk);
+  }
+
+  :root:lang(zh-Hant) {
+    --font-body: var(--font-sans-zh-hant);
+    --font-heading: var(--font-sans-zh-hant);
+    --leading-body: var(--leading-cjk);
+    font-family: var(--font-sans-zh-hant);
+    line-height: var(--leading-cjk);
+  }
+
   body {
     color: var(--color-text);
     background-color: var(--color-bg);
