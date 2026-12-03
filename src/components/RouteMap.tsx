@@ -169,6 +169,26 @@ export function RouteMap(props: RouteMapProps) {
               <rect x="24" y="24" width="552" height="412" stroke-opacity="0.18" />
             </g>
 
+            {/* Subtle cartographic coordinate labels */}
+            <Show when={(props.journey.map.coordinateLabels?.length ?? 0) > 0}>
+              <g
+                aria-hidden="true"
+                fill="currentColor"
+                fill-opacity="0.35"
+                font-family="var(--font-body)"
+                font-size="9"
+                letter-spacing="0.08em"
+              >
+                <For each={props.journey.map.coordinateLabels ?? []}>
+                  {(coord) => (
+                    <text x={coord.x} y={coord.y} text-anchor={coord.anchor}>
+                      {coord.text}
+                    </text>
+                  )}
+                </For>
+              </g>
+            </Show>
+
             {/* Minimal compass accent */}
             <g aria-hidden="true" transform="translate(54, 54)">
               <line
@@ -204,6 +224,22 @@ export function RouteMap(props: RouteMapProps) {
               stroke-width="1.5"
               stroke-linejoin="round"
             />
+
+            {/* Optional islands silhouette */}
+            <Show when={(props.journey.map.islandPaths?.length ?? 0) > 0}>
+              <g
+                aria-hidden="true"
+                fill="currentColor"
+                fill-opacity="0.06"
+                stroke="currentColor"
+                stroke-opacity="0.28"
+                stroke-width="1.25"
+              >
+                <For each={props.journey.map.islandPaths ?? []}>
+                  {(islandPath) => <path d={islandPath} />}
+                </For>
+              </g>
+            </Show>
 
             {/* Subtle internal borders */}
             <For each={props.journey.map.borderPaths}>
@@ -248,7 +284,7 @@ export function RouteMap(props: RouteMapProps) {
               }
             />
 
-            {/* Interactive stop markers */}
+            {/* Interactive stop markers (wrapped in <g> so Solid compiles inside SVG namespace) */}
             <For each={resolvedStops()}>
               {(entry, index) => {
                 const isActive = () => activeId() === entry.stop.id;
@@ -257,76 +293,78 @@ export function RouteMap(props: RouteMapProps) {
                 const stopTitle = () => getLocalizedText(entry.stop.title, locale());
 
                 return (
-                  <a
-                    href={`#route-panel-${entry.stop.id}`}
-                    aria-current={isActive() ? "step" : undefined}
-                    aria-label={`${stopNumber()} — ${stopTitle()}`}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      selectStop(entry.stop.id);
-                    }}
-                  >
-                    {/* Enlarged invisible hit area for comfortable pointer interaction */}
-                    <circle cx={entry.mapStop.x} cy={entry.mapStop.y} r="22" fill="transparent" />
+                  <g>
+                    <a
+                      href={`#route-panel-${entry.stop.id}`}
+                      aria-current={isActive() ? "step" : undefined}
+                      aria-label={`${stopNumber()} — ${stopTitle()}`}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        selectStop(entry.stop.id);
+                      }}
+                    >
+                      {/* Enlarged invisible hit area for comfortable pointer interaction */}
+                      <circle cx={entry.mapStop.x} cy={entry.mapStop.y} r="22" fill="transparent" />
 
-                    {/* Gentle animated pulse ring on the active stop */}
-                    <Show when={isActive()}>
+                      {/* Gentle animated pulse ring on the active stop */}
+                      <Show when={isActive()}>
+                        <circle
+                          class="route-explorer__pulse"
+                          cx={entry.mapStop.x}
+                          cy={entry.mapStop.y}
+                          r="14"
+                          fill="none"
+                          stroke="var(--color-accent)"
+                          stroke-width="1.5"
+                        />
+                      </Show>
+
+                      {/* Halo ring */}
                       <circle
-                        class="route-explorer__pulse"
+                        class="route-explorer__halo"
                         cx={entry.mapStop.x}
                         cy={entry.mapStop.y}
-                        r="14"
+                        r={isActive() ? 16 : 11}
                         fill="none"
-                        stroke="var(--color-accent)"
-                        stroke-width="1.5"
+                        stroke={isActive() ? "var(--color-accent)" : "var(--color-gold)"}
+                        stroke-opacity={isActive() ? 0.85 : isVisited() ? 0.45 : 0.25}
+                        stroke-width={isActive() ? 1.5 : 1}
                       />
-                    </Show>
 
-                    {/* Halo ring */}
-                    <circle
-                      class="route-explorer__halo"
-                      cx={entry.mapStop.x}
-                      cy={entry.mapStop.y}
-                      r={isActive() ? 16 : 11}
-                      fill="none"
-                      stroke={isActive() ? "var(--color-accent)" : "var(--color-gold)"}
-                      stroke-opacity={isActive() ? 0.85 : isVisited() ? 0.45 : 0.25}
-                      stroke-width={isActive() ? 1.5 : 1}
-                    />
+                      {/* Marker core */}
+                      <circle
+                        class="route-explorer__marker"
+                        cx={entry.mapStop.x}
+                        cy={entry.mapStop.y}
+                        r={isActive() ? 9 : 6}
+                        fill={
+                          isActive()
+                            ? "var(--color-accent)"
+                            : isVisited()
+                              ? "var(--color-gold)"
+                              : "var(--color-surface)"
+                        }
+                        stroke="var(--color-gold)"
+                        stroke-width="2"
+                      />
 
-                    {/* Marker core */}
-                    <circle
-                      class="route-explorer__marker"
-                      cx={entry.mapStop.x}
-                      cy={entry.mapStop.y}
-                      r={isActive() ? 9 : 6}
-                      fill={
-                        isActive()
-                          ? "var(--color-accent)"
-                          : isVisited()
-                            ? "var(--color-gold)"
-                            : "var(--color-surface)"
-                      }
-                      stroke="var(--color-gold)"
-                      stroke-width="2"
-                    />
-
-                    {/* Stop chapter label */}
-                    <text
-                      class="route-explorer__label"
-                      x={entry.mapStop.labelX}
-                      y={entry.mapStop.labelY}
-                      text-anchor={entry.mapStop.labelAnchor}
-                      fill="currentColor"
-                      fill-opacity={isActive() ? 1 : 0.72}
-                      font-family="var(--font-body)"
-                      font-size={isActive() ? "12" : "11"}
-                      font-weight={isActive() ? "600" : "500"}
-                      letter-spacing="0.04em"
-                    >
-                      {`${stopNumber()} · ${stopTitle()}`}
-                    </text>
-                  </a>
+                      {/* Stop chapter label */}
+                      <text
+                        class="route-explorer__label"
+                        x={entry.mapStop.labelX}
+                        y={entry.mapStop.labelY}
+                        text-anchor={entry.mapStop.labelAnchor}
+                        fill="currentColor"
+                        fill-opacity={isActive() ? 1 : 0.72}
+                        font-family="var(--font-body)"
+                        font-size={isActive() ? "12" : "11"}
+                        font-weight={isActive() ? "600" : "500"}
+                        letter-spacing="0.04em"
+                      >
+                        {`${stopNumber()} · ${stopTitle()}`}
+                      </text>
+                    </a>
+                  </g>
                 );
               }}
             </For>

@@ -31,10 +31,19 @@ export interface JourneyMapStop {
   readonly progress: number;
 }
 
+export interface JourneyMapCoordinateLabel {
+  readonly x: number;
+  readonly y: number;
+  readonly text: string;
+  readonly anchor?: "start" | "middle" | "end";
+}
+
 export interface JourneyMapConfig {
   readonly viewBox: string;
   readonly landmassPath: string;
+  readonly islandPaths?: readonly string[];
   readonly borderPaths: readonly string[];
+  readonly coordinateLabels?: readonly JourneyMapCoordinateLabel[];
   readonly routeCurvePath: string;
   readonly routeLength: number;
   readonly stops: readonly JourneyMapStop[];

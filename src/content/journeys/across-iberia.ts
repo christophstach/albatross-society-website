@@ -307,7 +307,17 @@ export const ACROSS_IBERIA_JOURNEY: Journey = {
   map: {
     viewBox: "0 0 600 460",
     landmassPath: IBERIA_LANDMASS_PATH,
+    islandPaths: [
+      "M 520 238 C 530 232 542 236 544 246 C 542 254 530 256 520 250 Z",
+      "M 494 270 C 500 266 508 270 506 278 C 502 282 494 278 494 270 Z",
+    ],
     borderPaths: [PORTUGAL_BORDER_PATH],
+    coordinateLabels: [
+      { x: 32, y: 88, text: "42°N" },
+      { x: 32, y: 272, text: "39°N" },
+      { x: 32, y: 364, text: "37°N" },
+      { x: 568, y: 428, text: "0°E", anchor: "end" },
+    ],
     routeCurvePath: ROUTE_CURVE_PATH,
     routeLength: 100,
     stops: [
