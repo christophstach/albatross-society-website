@@ -141,10 +141,9 @@ export function IberiaRouteMap() {
           <svg
             class="route-explorer__svg"
             viewBox="0 0 600 460"
-            aria-labelledby="iberia-route-map-title"
+            role="img"
+            aria-label={t("a11y.routeMapLabel")}
           >
-            <title id="iberia-route-map-title">{t("a11y.routeMapLabel")}</title>
-
             {/* Subtle cartographic graticule */}
             <g
               aria-hidden="true"
