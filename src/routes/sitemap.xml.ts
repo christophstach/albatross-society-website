@@ -1,5 +1,6 @@
-import type { APIHandler } from "filesystem-routing/api";
-import { SITE_DEFAULTS, buildCanonicalUrl } from "../lib/seo";
+import type { APIEvent, APIHandler } from "filesystem-routing/api";
+import { buildCanonicalUrl } from "../lib/seo";
+import { getSiteUrl, type RuntimeEnvInput } from "../server/env";
 
 const STATIC_ROUTES: readonly string[] = ["/"];
 
@@ -12,20 +13,25 @@ function escapeXml(value: string): string {
     .replaceAll("'", "&apos;");
 }
 
-function resolveBaseUrl(requestUrl: string): string {
-  if (SITE_DEFAULTS.url) {
-    return SITE_DEFAULTS.url;
+function isRecord(value: unknown): value is RuntimeEnvInput {
+  return typeof value === "object" && value !== null;
+}
+
+function extractRuntimeEnv(event: APIEvent): RuntimeEnvInput | undefined {
+  if (isRecord(event.env)) {
+    return event.env;
   }
 
-  try {
-    return new URL(requestUrl).origin;
-  } catch {
-    return "";
+  const context = event.context;
+  if (isRecord(context) && isRecord(context.cloudflare) && isRecord(context.cloudflare.env)) {
+    return context.cloudflare.env;
   }
+
+  return undefined;
 }
 
 export const GET: APIHandler = (event) => {
-  const baseUrl = resolveBaseUrl(event.request.url);
+  const baseUrl = getSiteUrl(extractRuntimeEnv(event));
   const urlEntries = STATIC_ROUTES.map((routePath) => {
     const loc = buildCanonicalUrl(routePath, baseUrl);
     if (!loc) return "";

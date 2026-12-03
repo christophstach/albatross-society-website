@@ -13,9 +13,11 @@ export interface SiteDefaults {
   readonly twitterCard: "summary" | "summary_large_image";
 }
 
+export const DEFAULT_SITE_URL = "https://albatross-society.org";
+
 export const SITE_DEFAULTS: SiteDefaults = {
   name: readEnvString("VITE_SITE_NAME") ?? "Albatross Society",
-  url: readEnvString("VITE_SITE_URL") ?? "",
+  url: (readEnvString("VITE_SITE_URL") ?? DEFAULT_SITE_URL).replace(/\/+$/, ""),
   locale: "en_US",
   ogType: "website",
   twitterCard: "summary_large_image",

@@ -32,13 +32,17 @@ const extractStringEnv = (env: RuntimeEnvInput): Record<string, string | undefin
 const siteConfigProgram: Effect.Effect<SiteConfigShape, Config.ConfigError> = Effect.gen(
   function* () {
     const rawSiteUrl = yield* Config.option(Config.NonEmptyString("SITE_URL"));
+    const rawViteSiteUrl = yield* Config.option(Config.NonEmptyString("VITE_SITE_URL"));
     const rawCustomDomain = yield* Config.option(Config.NonEmptyString("CUSTOM_DOMAIN"));
     const stage = yield* Config.NonEmptyString("ALCHEMY_STAGE").pipe(
       Config.withDefault(DEFAULT_STAGE),
     );
 
     const customDomain = Option.getOrUndefined(rawCustomDomain)?.trim() || undefined;
-    const configuredSiteUrl = Option.getOrUndefined(rawSiteUrl)?.trim() || undefined;
+    const configuredSiteUrl =
+      Option.getOrUndefined(rawSiteUrl)?.trim() ||
+      Option.getOrUndefined(rawViteSiteUrl)?.trim() ||
+      undefined;
     const siteUrl = normalizeSiteUrl(
       configuredSiteUrl ?? (customDomain ? `https://${customDomain}` : DEFAULT_SITE_URL),
     );

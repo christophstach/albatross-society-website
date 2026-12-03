@@ -39,6 +39,10 @@ describe("buildCanonicalUrl", () => {
     );
   });
 
+  it("falls back to SITE_DEFAULTS.url when siteUrl is omitted", () => {
+    expect(buildCanonicalUrl("/")).toBe(`${SITE_DEFAULTS.url}/`);
+  });
+
   it("returns undefined when site URL is empty or invalid", () => {
     expect(buildCanonicalUrl("/about", "")).toBeUndefined();
     expect(buildCanonicalUrl("/about", "   ")).toBeUndefined();

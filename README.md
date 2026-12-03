@@ -21,7 +21,7 @@ Web application boilerplate for **Albatross Society**, a travel consulting compa
     pnpm exec alchemy profile edit
     ```
 
-  - Or copy `.env.example` to `.env` and set `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and optional stage/domain variables (`ALCHEMY_STAGE`, `SITE_URL`, `CUSTOM_DOMAIN`). Never commit `.env`.
+  - Or copy `.env.example` to `.env` and set `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and optional stage/site/domain variables (`ALCHEMY_STAGE`, `SITE_URL`, `VITE_SITE_URL`, `CUSTOM_DOMAIN`). Never commit `.env`.
 
 ## Getting Started
 
@@ -45,13 +45,14 @@ pnpm build
 ├── alchemy.run.ts          # Effect-TS + Alchemy Cloudflare infrastructure
 ├── vite.config.ts          # Vite 8 + SolidJS 2 Start + Nitro v3 (cloudflare-module)
 ├── vitest.config.ts        # Vitest + SolidJS testing setup
+├── file-routes.d.ts        # Generated virtual:file-routes types (tracked so fresh clones pass pnpm typecheck)
 ├── .oxlintrc.json          # Oxlint rules (including jsx-a11y)
 ├── .oxfmtrc.json           # Oxfmt formatting configuration
 ├── public/
-│   └── robots.txt          # Crawler directives and sitemap link
+│   └── robots.txt          # Crawler directives including the Sitemap: directive
 └── src/
-    ├── Document.tsx        # Root HTML shell and skip-to-content link
-    ├── App.tsx             # Root router, meta provider, and loading boundary
+    ├── Document.tsx        # Root HTML shell (lang, metadata, hydration script, body)
+    ├── App.tsx             # Root router, default <SeoHead />, skip-to-content link, <main>, and <Loading>
     ├── router.ts           # Filesystem router setup
     ├── middleware.ts       # Server middleware
     ├── env.d.ts            # Ambient TypeScript declarations
@@ -60,21 +61,24 @@ pnpm build
     │   ├── SeoHead.tsx     # Page-level <SeoHead> component
     │   └── seo.test.ts     # SEO unit tests
     ├── server/
-    │   └── env.ts          # Typed server environment configuration
+    │   ├── env.ts          # Typed server environment configuration
+    │   └── env.test.ts     # Server environment unit and type tests
     ├── styles/
     │   ├── index.css       # Entry stylesheet importing all layers
     │   ├── layers.css      # @layer reset, tokens, base, components, utilities
-    │   ├── reset.css       # Baseline reset
+    │   ├── reset.css       # Baseline reset and prefers-reduced-motion defaults
     │   ├── tokens.primitives.css
-    │   ├── tokens.semantic.css
-    │   ├── base.css        # Base element styles
-    │   └── a11y.css        # Focus, reduced-motion, and forced-colors styles
+    │   ├── tokens.semantic.css # Semantic tokens (light/dark, forced-colors, reduced-motion)
+    │   ├── base.css        # Base element, typography, and :focus-visible styles
+    │   └── a11y.css        # Accessibility utilities (.sr-only, .sr-only-focusable, .skip-link)
     └── routes/
         ├── index.tsx       # Home route
         ├── index.test.tsx  # Home route tests
         ├── [...404].tsx    # 404 fallback route
         └── sitemap.xml.ts  # Dynamic XML sitemap endpoint
 ```
+
+> Note: `@solidjs/meta@2` uses Solid's built-in head registry without a provider, so `src/App.tsx` renders default `<SeoHead />` directly alongside the skip-to-content link, `<main>`, and `<Loading>` boundary.
 
 ## Scripts
 

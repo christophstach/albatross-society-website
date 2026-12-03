@@ -110,6 +110,16 @@ describe("src/server/env", () => {
     });
   });
 
+  it("falls back to VITE_SITE_URL when SITE_URL is not set", () => {
+    const config = Effect.runSync(
+      getSiteConfigEffect({
+        VITE_SITE_URL: "https://preview.albatross-society.org/",
+      }),
+    );
+
+    expect(config.siteUrl).toBe("https://preview.albatross-society.org");
+  });
+
   it("returns normalized siteUrl from getSiteUrl helper", () => {
     expect(getSiteUrl({ SITE_URL: "https://albatross-society.org/" })).toBe(
       "https://albatross-society.org",
@@ -117,7 +127,8 @@ describe("src/server/env", () => {
     expect(getSiteUrl({})).toBe(DEFAULT_SITE_URL);
   });
 
-  it("infers typed SITE_URL binding from WebsiteEnv", () => {
+  it("infers typed SITE_URL and VITE_SITE_URL bindings from WebsiteEnv", () => {
     expectTypeOf<WebsiteEnv["SITE_URL"]>().toEqualTypeOf<string>();
+    expectTypeOf<WebsiteEnv["VITE_SITE_URL"]>().toEqualTypeOf<string>();
   });
 });

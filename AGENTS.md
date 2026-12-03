@@ -27,9 +27,10 @@
 - `alchemy.run.ts` — Effect-TS + Alchemy Cloudflare infrastructure definition
 - `vite.config.ts` — Vite 8, `filesystem-routing`, `@solidjs/vite-plugin` (Start/SSR), and Nitro v3 (`cloudflare-module`) config
 - `vitest.config.ts` — Vitest test runner and SolidJS testing configuration
+- `file-routes.d.ts` — Generated `virtual:file-routes` type declarations (tracked in Git so fresh clones pass `pnpm typecheck` immediately)
 - `.oxlintrc.json`, `.oxfmtrc.json`, `tsconfig.json`, `pnpm-workspace.yaml`, `.env.example` — Linting, formatting, TypeScript, workspace, and environment templates
-- `src/Document.tsx` — Root HTML document shell (document language, head/body mounts, skip link)
-- `src/App.tsx` — Root SolidJS application shell (router, meta provider, loading boundary)
+- `src/Document.tsx` — Root HTML document shell (document language, head metadata, hydration script, body mount)
+- `src/App.tsx` — Root SolidJS application shell (router, default `<SeoHead />`, skip-to-content link, `<main>` landmark, and `<Loading>` boundary; `@solidjs/meta@2` uses Solid's built-in head registry without a provider)
 - `src/router.ts` — Router setup connected to generated filesystem routes
 - `src/middleware.ts` — Server request middleware (security headers, request lifecycle)
 - `src/env.d.ts` — Ambient TypeScript declarations
@@ -37,18 +38,19 @@
 - `src/lib/SeoHead.tsx` — Reusable `<SeoHead>` component built on `@solidjs/meta`
 - `src/lib/seo.test.ts` — Unit tests for SEO utilities
 - `src/server/env.ts` — Typed server environment access and validation
+- `src/server/env.test.ts` — Unit and type tests for server environment configuration
 - `src/styles/index.css` — Main stylesheet entry importing all CSS layers in order
 - `src/styles/layers.css` — Explicit `@layer` cascade declaration
-- `src/styles/reset.css` — Baseline CSS reset
+- `src/styles/reset.css` — Baseline CSS reset and `prefers-reduced-motion` defaults
 - `src/styles/tokens.primitives.css` — Raw primitive design tokens
-- `src/styles/tokens.semantic.css` — Semantic design tokens (light/dark theme mappings)
-- `src/styles/base.css` — Base element and typography styles
-- `src/styles/a11y.css` — Accessibility utilities, focus rings, reduced motion, and forced-colors styles
+- `src/styles/tokens.semantic.css` — Semantic design tokens (light/dark, `forced-colors`, and `prefers-reduced-motion` mappings)
+- `src/styles/base.css` — Base element, typography, and global `:focus-visible` styles
+- `src/styles/a11y.css` — Accessibility utilities (`.sr-only`, `.sr-only-focusable`, `.skip-link`); global `:focus-visible`, `prefers-reduced-motion`, and `forced-colors` rules live in `base.css`, `reset.css`, and `tokens.semantic.css`
 - `src/routes/index.tsx` — Home page route
 - `src/routes/index.test.tsx` — Home route component tests
 - `src/routes/[...404].tsx` — Catch-all 404 route
 - `src/routes/sitemap.xml.ts` — Dynamic XML sitemap endpoint
-- `public/robots.txt` — Crawler instructions and sitemap reference
+- `public/robots.txt` — Crawler instructions including the `Sitemap:` directive
 
 ## Commands
 

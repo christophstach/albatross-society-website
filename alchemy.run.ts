@@ -5,9 +5,11 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 const customDomain = process.env.CUSTOM_DOMAIN?.trim() || undefined;
-const siteUrl =
+const siteUrl = (
   process.env.SITE_URL?.trim() ||
-  (customDomain ? `https://${customDomain}` : "https://albatross-society.org");
+  process.env.VITE_SITE_URL?.trim() ||
+  (customDomain ? `https://${customDomain}` : "https://albatross-society.org")
+).replace(/\/+$/, "");
 
 export const Website = Cloudflare.Website.StaticSite("Website", {
   command: "pnpm build",
@@ -23,6 +25,7 @@ export const Website = Cloudflare.Website.StaticSite("Website", {
   },
   env: {
     SITE_URL: siteUrl,
+    VITE_SITE_URL: siteUrl,
   },
   ...(customDomain ? { domain: customDomain } : {}),
   dev: {

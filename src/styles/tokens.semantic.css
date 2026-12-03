@@ -59,7 +59,7 @@
   }
 
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
+    :root:where(:not([data-theme="light"])) {
       color-scheme: dark;
 
       --color-bg: var(--primitive-neutral-950);
