@@ -52,6 +52,18 @@ declare module "virtual:file-routes" {
       $GET: FileRouteLazyRef<Pick<typeof import("./src/routes/sitemap.xml"), Extract<"GET", keyof typeof import("./src/routes/sitemap.xml")>>>;
       $HEAD: FileRouteLazyRef<Pick<typeof import("./src/routes/sitemap.xml"), Extract<"GET", keyof typeof import("./src/routes/sitemap.xml")>>>;
       $$route?: undefined;
+    },
+    {
+      path: "/zh-hans/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hans/index"), Extract<"default", keyof typeof import("./src/routes/zh-hans/index")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/zh-hant/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hant/index"), Extract<"default", keyof typeof import("./src/routes/zh-hant/index")>>>;
+      $$route?: undefined;
     }
   ];
   export default routes;
@@ -71,6 +83,22 @@ declare module "virtual:file-routes" {
       id: "/*404";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/[...404]"), Extract<"default", keyof typeof import("./src/routes/[...404]")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/zh-hans/";
+      id: "/zh-hans/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hans/index"), Extract<"default", keyof typeof import("./src/routes/zh-hans/index")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/zh-hant/";
+      id: "/zh-hant/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hant/index"), Extract<"default", keyof typeof import("./src/routes/zh-hant/index")>>>;
       $$route?: undefined;
       children?: undefined;
     }

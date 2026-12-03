@@ -67,7 +67,7 @@ pnpm build
     │   ├── translator.ts   # Typed interpolation and Intl date/number/currency formatters
     │   ├── context.tsx     # SSR-safe <I18nProvider> and useI18n() hook
     │   ├── index.ts        # Public i18n entrypoint
-    │   └── i18n.test.ts    # i18n unit tests
+    │   └── i18n.test.tsx   # i18n unit tests
     ├── lib/
     │   ├── seo.ts          # SEO metadata, canonical URL, and JSON-LD helpers
     │   ├── SeoHead.tsx     # Page-level <SeoHead> component

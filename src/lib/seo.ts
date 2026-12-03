@@ -1,3 +1,5 @@
+import { DEFAULT_LOCALE, getAlternatePaths, localizePath, type Locale } from "../i18n";
+
 function readEnvString(key: "VITE_SITE_NAME" | "VITE_SITE_URL"): string | undefined {
   const value: unknown = import.meta.env[key];
   if (typeof value !== "string") return undefined;
@@ -23,6 +25,11 @@ export const SITE_DEFAULTS: SiteDefaults = {
   twitterCard: "summary_large_image",
 };
 
+export interface AlternateLink {
+  readonly hreflang: Locale | "x-default";
+  readonly href: string;
+}
+
 export type JsonLdValue = string | number | boolean | null | JsonLdObject | readonly JsonLdValue[];
 
 export interface JsonLdObject {
@@ -46,7 +53,7 @@ export interface WebSiteJsonLdInput {
   readonly name?: string;
   readonly url?: string;
   readonly description?: string;
-  readonly inLanguage?: string;
+  readonly inLanguage?: Locale;
 }
 
 export function buildPageTitle(pageTitle?: string, siteName?: string): string {
@@ -73,6 +80,26 @@ export function buildCanonicalUrl(pathname: string, siteUrl?: string): string | 
 
   const normalizedPath = pathname.startsWith("/") ? pathname : `/${pathname}`;
   return new URL(normalizedPath, base).toString();
+}
+
+export function buildAlternateLinks(pathname: string, siteUrl?: string): AlternateLink[] {
+  const alternatePaths = getAlternatePaths(pathname);
+  const links: AlternateLink[] = [];
+
+  for (const alt of alternatePaths) {
+    const href = buildCanonicalUrl(alt.pathname, siteUrl);
+    if (!href) {
+      return [];
+    }
+    links.push({ hreflang: alt.hreflang, href });
+  }
+
+  const defaultHref = buildCanonicalUrl(localizePath(pathname, DEFAULT_LOCALE), siteUrl);
+  if (defaultHref) {
+    links.push({ hreflang: "x-default", href: defaultHref });
+  }
+
+  return links;
 }
 
 export function createOrganizationJsonLd(input: OrganizationJsonLdInput = {}): JsonLdObject {

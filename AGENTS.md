@@ -39,7 +39,7 @@
 - `src/i18n/dictionaries/{en,zh-Hans,zh-Hant,index}.ts` — Strictly typed translation dictionaries with full key parity
 - `src/i18n/translator.ts` — Typed translation interpolation and `Intl` date/number/currency formatters
 - `src/i18n/context.tsx` — SSR-safe SolidJS 2 `<I18nProvider>` and `useI18n()` hook (syncs `document.documentElement.lang` in browser)
-- `src/i18n/index.ts`, `src/i18n/i18n.test.ts` — Public i18n entrypoint and unit tests
+- `src/i18n/index.ts`, `src/i18n/i18n.test.tsx` — Public i18n entrypoint and unit tests
 - `src/lib/seo.ts` — SEO metadata, canonical URL, and Schema.org JSON-LD helpers
 - `src/lib/SeoHead.tsx` — Reusable `<SeoHead>` component built on `@solidjs/meta`
 - `src/lib/seo.test.ts` — Unit tests for SEO utilities

@@ -1,5 +1,6 @@
 import type { APIEvent, APIHandler } from "filesystem-routing/api";
-import { buildCanonicalUrl } from "../lib/seo";
+import { SUPPORTED_LOCALES, localizePath } from "../i18n";
+import { buildAlternateLinks, buildCanonicalUrl } from "../lib/seo";
 import { getSiteUrl, type RuntimeEnvInput } from "../server/env";
 
 const STATIC_ROUTES: readonly string[] = ["/"];
@@ -32,17 +33,32 @@ function extractRuntimeEnv(event: APIEvent): RuntimeEnvInput | undefined {
 
 export const GET: APIHandler = (event) => {
   const baseUrl = getSiteUrl(extractRuntimeEnv(event));
-  const urlEntries = STATIC_ROUTES.map((routePath) => {
-    const loc = buildCanonicalUrl(routePath, baseUrl);
-    if (!loc) return "";
-    return `  <url>\n    <loc>${escapeXml(loc)}</loc>\n  </url>`;
+  const urlEntries = STATIC_ROUTES.flatMap((routePath) => {
+    const alternates = buildAlternateLinks(routePath, baseUrl);
+    const alternateTags = alternates
+      .map(
+        (alt) =>
+          `    <xhtml:link rel="alternate" hreflang="${escapeXml(alt.hreflang)}" href="${escapeXml(alt.href)}" />`,
+      )
+      .join("\n");
+
+    return SUPPORTED_LOCALES.map((locale) => {
+      const loc = buildCanonicalUrl(localizePath(routePath, locale), baseUrl);
+      if (!loc) return "";
+      return [
+        "  <url>",
+        `    <loc>${escapeXml(loc)}</loc>`,
+        ...(alternateTags ? [alternateTags] : []),
+        "  </url>",
+      ].join("\n");
+    });
   })
     .filter((entry) => entry.length > 0)
     .join("\n");
 
   const body = [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
     ...(urlEntries ? [urlEntries] : []),
     "</urlset>",
     "",

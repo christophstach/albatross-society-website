@@ -1,7 +1,9 @@
 import { Head, Link, Meta, Script, Title } from "@solidjs/meta";
-import { Show, createMemo } from "solid-js";
+import { For, Show, createMemo } from "solid-js";
+import { LOCALE_METADATA, SUPPORTED_LOCALES, localizePath, useI18n, type Locale } from "../i18n";
 import {
   SITE_DEFAULTS,
+  buildAlternateLinks,
   buildCanonicalUrl,
   buildPageTitle,
   serializeJsonLd,
@@ -13,6 +15,7 @@ export interface SeoHeadProps {
   readonly description?: string;
   readonly pathname?: string;
   readonly canonicalUrl?: string;
+  readonly locale?: Locale;
   readonly siteName?: string;
   readonly siteUrl?: string;
   readonly ogType?: "website" | "article";
@@ -25,6 +28,8 @@ export interface SeoHeadProps {
 }
 
 export function SeoHead(props: SeoHeadProps) {
+  const { locale: contextLocale } = useI18n();
+  const activeLocale = createMemo<Locale>(() => props.locale ?? contextLocale());
   const resolvedSiteName = createMemo(() => props.siteName?.trim() || SITE_DEFAULTS.name);
   const fullTitle = createMemo(() => buildPageTitle(props.title, resolvedSiteName()));
   const description = createMemo(() => props.description?.trim() || undefined);
@@ -32,8 +37,16 @@ export function SeoHead(props: SeoHeadProps) {
     const explicit = props.canonicalUrl?.trim();
     if (explicit) return explicit;
     if (!props.pathname) return undefined;
-    return buildCanonicalUrl(props.pathname, props.siteUrl);
+    return buildCanonicalUrl(localizePath(props.pathname, activeLocale()), props.siteUrl);
   });
+  const alternateLinks = createMemo(() => {
+    if (!props.pathname || props.noIndex) return [];
+    return buildAlternateLinks(props.pathname, props.siteUrl);
+  });
+  const ogLocale = createMemo(() => LOCALE_METADATA[activeLocale()].ogLocale);
+  const alternateOgLocales = createMemo(() =>
+    SUPPORTED_LOCALES.filter((candidate) => candidate !== activeLocale()),
+  );
   const robots = createMemo(() => {
     if (!props.noIndex && !props.noFollow) return undefined;
     const indexDirective = props.noIndex ? "noindex" : "index";
@@ -67,8 +80,27 @@ export function SeoHead(props: SeoHeadProps) {
           </>
         )}
       </Show>
+      <For each={alternateLinks()}>
+        {(alt) => (
+          <Link
+            key={`hreflang-${alt.hreflang}`}
+            rel="alternate"
+            hreflang={alt.hreflang}
+            href={alt.href}
+          />
+        )}
+      </For>
       <Meta property="og:site_name" content={resolvedSiteName()} />
-      <Meta property="og:locale" content={SITE_DEFAULTS.locale} />
+      <Meta property="og:locale" content={ogLocale()} />
+      <For each={alternateOgLocales()}>
+        {(altLocale) => (
+          <Meta
+            key={`og-locale-alt-${altLocale}`}
+            property="og:locale:alternate"
+            content={LOCALE_METADATA[altLocale].ogLocale}
+          />
+        )}
+      </For>
       <Meta property="og:type" content={ogType()} />
       <Meta property="og:title" content={fullTitle()} />
       <Show when={props.ogImage?.trim()}>

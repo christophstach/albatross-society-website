@@ -1,10 +1,13 @@
+import { useI18n } from "../i18n";
 import { SeoHead } from "../lib/SeoHead";
 
 export default function HomePage() {
+  const { t } = useI18n();
+
   return (
     <>
-      <SeoHead title="Home" pathname="/" />
-      <h1>Hallo World</h1>
+      <SeoHead title={t("meta.homeTitle")} pathname="/" />
+      <h1>{t("home.greeting")}</h1>
     </>
   );
 }

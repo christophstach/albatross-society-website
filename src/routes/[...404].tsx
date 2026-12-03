@@ -1,13 +1,15 @@
 import { httpStatus } from "@solidjs/web";
+import { useI18n } from "../i18n";
 import { SeoHead } from "../lib/SeoHead";
 
 export default function NotFoundPage() {
   httpStatus(404);
+  const { t } = useI18n();
 
   return (
     <>
-      <SeoHead title="Page Not Found" noIndex />
-      <h1>404</h1>
+      <SeoHead title={t("meta.notFoundTitle")} noIndex />
+      <h1>{t("notFound.heading")}</h1>
     </>
   );
 }

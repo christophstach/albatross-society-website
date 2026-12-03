@@ -1,9 +1,33 @@
-import { HydrationScript } from "@solidjs/web";
+import { HydrationScript, getRequestEvent, isServer } from "@solidjs/web";
 import type { ParentProps } from "solid-js";
+import { DEFAULT_LOCALE, LOCALE_METADATA, getLocaleFromPathname, type Locale } from "./i18n";
+
+function resolveDocumentLocale(): Locale {
+  if (isServer) {
+    const requestUrl = getRequestEvent()?.request.url;
+    if (!requestUrl) {
+      return DEFAULT_LOCALE;
+    }
+
+    try {
+      return getLocaleFromPathname(new URL(requestUrl).pathname);
+    } catch {
+      return DEFAULT_LOCALE;
+    }
+  }
+
+  if (typeof window !== "undefined") {
+    return getLocaleFromPathname(window.location.pathname);
+  }
+
+  return DEFAULT_LOCALE;
+}
 
 export default function Document(props: ParentProps) {
+  const meta = LOCALE_METADATA[resolveDocumentLocale()];
+
   return (
-    <html lang="en">
+    <html lang={meta.locale} dir={meta.dir}>
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
