@@ -6,8 +6,9 @@ CREATE TABLE `admin_sessions` (
 	`created_at` integer NOT NULL,
 	FOREIGN KEY (`user_id`) REFERENCES `admin_users`(`id`) ON UPDATE no action ON DELETE cascade
 );
---> statement-breakpoint
-CREATE UNIQUE INDEX `admin_sessions_token_hash_unique` ON `admin_sessions` (`token_hash`);--> statement-breakpoint
+
+CREATE UNIQUE INDEX `admin_sessions_token_hash_unique` ON `admin_sessions` (`token_hash`);
+
 CREATE TABLE `admin_users` (
 	`id` text PRIMARY KEY NOT NULL,
 	`email` text NOT NULL,
@@ -17,9 +18,10 @@ CREATE TABLE `admin_users` (
 	`last_login_at` integer NOT NULL,
 	`created_at` integer NOT NULL
 );
---> statement-breakpoint
-CREATE UNIQUE INDEX `admin_users_email_unique` ON `admin_users` (`email`);--> statement-breakpoint
-CREATE UNIQUE INDEX `admin_users_google_sub_unique` ON `admin_users` (`google_sub`);--> statement-breakpoint
+
+CREATE UNIQUE INDEX `admin_users_email_unique` ON `admin_users` (`email`);
+CREATE UNIQUE INDEX `admin_users_google_sub_unique` ON `admin_users` (`google_sub`);
+
 CREATE TABLE `inquiries` (
 	`id` text PRIMARY KEY NOT NULL,
 	`name` text NOT NULL,
@@ -34,7 +36,7 @@ CREATE TABLE `inquiries` (
 	`created_at` integer NOT NULL,
 	`updated_at` integer NOT NULL
 );
---> statement-breakpoint
+
 CREATE TABLE `journeys` (
 	`id` text PRIMARY KEY NOT NULL,
 	`slug` text NOT NULL,
@@ -61,5 +63,5 @@ CREATE TABLE `journeys` (
 	`created_at` integer NOT NULL,
 	`updated_at` integer NOT NULL
 );
---> statement-breakpoint
+
 CREATE UNIQUE INDEX `journeys_slug_unique` ON `journeys` (`slug`);
