@@ -1,9 +1,15 @@
 import { For, createMemo } from "solid-js";
 import { IberiaRouteMap } from "../components/IberiaRouteMap";
 import { InquiryForm } from "../components/InquiryForm";
+import { ACROSS_IBERIA_JOURNEY, getFeaturedJourneys, getLocalizedText } from "../content/journeys";
 import { useI18n, type TranslationKey } from "../i18n";
 import { SeoHead } from "../lib/SeoHead";
-import { createOrganizationJsonLd, createTouristTripJsonLd, createWebSiteJsonLd } from "../lib/seo";
+import {
+  buildCanonicalUrl,
+  createOrganizationJsonLd,
+  createTouristTripJsonLd,
+  createWebSiteJsonLd,
+} from "../lib/seo";
 
 interface ExperienceCardData {
   readonly id: string;
@@ -51,47 +57,38 @@ const EXPERIENCE_CARDS: readonly ExperienceCardData[] = [
 
 export default function HomePage() {
   const { locale, t, localizePath } = useI18n();
+  const featuredJourney = getFeaturedJourneys()[0] ?? ACROSS_IBERIA_JOURNEY;
 
-  const jsonLd = createMemo(() => [
-    createOrganizationJsonLd({
-      type: "TravelAgency",
-      name: t("meta.siteName"),
-      description: t("meta.homeDescription"),
-    }),
-    createWebSiteJsonLd({
-      name: t("meta.siteName"),
-      description: t("meta.homeDescription"),
-      inLanguage: locale(),
-    }),
-    createTouristTripJsonLd({
-      name: t("journeysPage.heading"),
-      description: t("journeysPage.lead"),
-      inLanguage: locale(),
-      touristType: ["Golfers", "Cultural Travelers", "Luxury Travelers"],
-      itinerary: [
-        {
-          name: t("acrossIberia.stops.lisbon.title"),
-          description: t("acrossIberia.stops.lisbon.summary"),
-        },
-        {
-          name: t("acrossIberia.stops.algarve.title"),
-          description: t("acrossIberia.stops.algarve.summary"),
-        },
-        {
-          name: t("acrossIberia.stops.andalusia.title"),
-          description: t("acrossIberia.stops.andalusia.summary"),
-        },
-        {
-          name: t("acrossIberia.stops.valencia.title"),
-          description: t("acrossIberia.stops.valencia.summary"),
-        },
-      ],
-      provider: {
+  const jsonLd = createMemo(() => {
+    const currentLocale = locale();
+    return [
+      createOrganizationJsonLd({
         type: "TravelAgency",
         name: t("meta.siteName"),
-      },
-    }),
-  ]);
+        description: t("meta.homeDescription"),
+      }),
+      createWebSiteJsonLd({
+        name: t("meta.siteName"),
+        description: t("meta.homeDescription"),
+        inLanguage: currentLocale,
+      }),
+      createTouristTripJsonLd({
+        name: getLocalizedText(featuredJourney.title, currentLocale),
+        description: getLocalizedText(featuredJourney.summary, currentLocale),
+        url: buildCanonicalUrl(localizePath(`/journeys/${featuredJourney.slug}`)),
+        inLanguage: currentLocale,
+        touristType: featuredJourney.touristTypes,
+        itinerary: featuredJourney.stops.map((stop) => ({
+          name: getLocalizedText(stop.title, currentLocale),
+          description: getLocalizedText(stop.summary, currentLocale),
+        })),
+        provider: {
+          type: "TravelAgency",
+          name: t("meta.siteName"),
+        },
+      }),
+    ];
+  });
 
   return (
     <>
@@ -213,6 +210,11 @@ export default function HomePage() {
           <p class="section-lead">{t("acrossIberia.intro")}</p>
           <hr class="divider-ornament" aria-hidden="true" />
           <IberiaRouteMap />
+          <div class="experience-grid__cta">
+            <a class="btn btn--secondary" href={localizePath(`/journeys/${featuredJourney.slug}`)}>
+              {t("journeysPage.viewJourneyCta")}
+            </a>
+          </div>
         </div>
       </section>
 
