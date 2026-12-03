@@ -8,6 +8,7 @@ Web application boilerplate for **Albatross Society**, a travel consulting compa
 - **Server & Edge Bundling:** [Nitro v3](https://v3.nitro.build/) (`cloudflare-module` preset outputting `.output/server/index.mjs` + `.output/public`)
 - **Infrastructure & Effect Runtime:** [Effect-TS v4](https://effect.website/) + [Alchemy](https://alchemy.run/) (`@alchemy.run/cloudflare` in `alchemy.run.ts`)
 - **Styling:** Layered vanilla CSS custom properties (`src/styles/**`) with light/dark, reduced-motion, and forced-colors support
+- **Internationalization (i18n):** Zero-dependency localization in `src/i18n/**` supporting English (`en`), Simplified Chinese (`zh-Hans`), and Traditional Chinese (`zh-Hant`) with file-based localized routes, SSR `<html lang>`, `hreflang` alternates, and `Intl` formatters
 - **Testing & Tooling:** Vitest, `@solidjs/testing-library`, TypeScript, `oxlint` (with strict `jsx-a11y`), `oxfmt`, Vite 8, `pnpm` 12
 
 ## Prerequisites
@@ -51,11 +52,22 @@ pnpm build
 ├── public/
 │   └── robots.txt          # Crawler directives including the Sitemap: directive
 └── src/
-    ├── Document.tsx        # Root HTML shell (lang, metadata, hydration script, body)
+    ├── Document.tsx        # Root HTML shell (dynamic SSR lang, metadata, hydration script, body)
     ├── App.tsx             # Root router, default <SeoHead />, skip-to-content link, <main>, and <Loading>
     ├── router.ts           # Filesystem router setup
     ├── middleware.ts       # Server middleware
     ├── env.d.ts            # Ambient TypeScript declarations
+    ├── i18n/
+    │   ├── config.ts       # Locale registry (en, zh-Hans, zh-Hant), URL prefixes, Accept-Language negotiation
+    │   ├── dictionaries/
+    │   │   ├── en.ts       # English dictionary
+    │   │   ├── zh-Hans.ts  # Simplified Chinese dictionary
+    │   │   ├── zh-Hant.ts  # Traditional Chinese dictionary
+    │   │   └── index.ts    # Dictionary exports & typed lookup
+    │   ├── translator.ts   # Typed interpolation and Intl date/number/currency formatters
+    │   ├── context.tsx     # SSR-safe <I18nProvider> and useI18n() hook
+    │   ├── index.ts        # Public i18n entrypoint
+    │   └── i18n.test.ts    # i18n unit tests
     ├── lib/
     │   ├── seo.ts          # SEO metadata, canonical URL, and JSON-LD helpers
     │   ├── SeoHead.tsx     # Page-level <SeoHead> component
@@ -67,15 +79,19 @@ pnpm build
     │   ├── index.css       # Entry stylesheet importing all layers
     │   ├── layers.css      # @layer reset, tokens, base, components, utilities
     │   ├── reset.css       # Baseline reset and prefers-reduced-motion defaults
-    │   ├── tokens.primitives.css
+    │   ├── tokens.primitives.css # Primitive tokens (including CJK font stacks & line-height)
     │   ├── tokens.semantic.css # Semantic tokens (light/dark, forced-colors, reduced-motion)
-    │   ├── base.css        # Base element, typography, and :focus-visible styles
+    │   ├── base.css        # Base element, typography (with CJK :lang rules), and :focus-visible styles
     │   └── a11y.css        # Accessibility utilities (.sr-only, .sr-only-focusable, .skip-link)
     └── routes/
-        ├── index.tsx       # Home route
+        ├── index.tsx       # Home route (en)
         ├── index.test.tsx  # Home route tests
+        ├── zh-hans/
+        │   └── index.tsx   # Localized Simplified Chinese home route
+        ├── zh-hant/
+        │   └── index.tsx   # Localized Traditional Chinese home route
         ├── [...404].tsx    # 404 fallback route
-        └── sitemap.xml.ts  # Dynamic XML sitemap endpoint
+        └── sitemap.xml.ts  # Dynamic XML sitemap endpoint with localized hreflang alternates
 ```
 
 > Note: `@solidjs/meta@2` uses Solid's built-in head registry without a provider, so `src/App.tsx` renders default `<SeoHead />` directly alongside the skip-to-content link, `<main>`, and `<Loading>` boundary.

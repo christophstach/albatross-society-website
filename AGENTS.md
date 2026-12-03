@@ -20,6 +20,7 @@
 - **Server & Edge Output:** Nitro v3 (`nitro/vite`) with `serverEntry: false` and the `cloudflare-module` preset (`compatibilityDate: "2026-12-01"`), emitting `.output/server/index.mjs` and `.output/public`.
 - **Infrastructure & Effect Runtime:** Effect-TS (`effect@4`, `@effect/platform-node`) paired with Alchemy (`alchemy`, `@alchemy.run/cloudflare`) defined in `alchemy.run.ts`.
 - **Styling:** Layered vanilla CSS custom properties in `src/styles/**` (no Tailwind or CSS-in-JS runtime).
+- **Internationalization (i18n):** Zero-dependency localization in `src/i18n/**` supporting English (`en`), Simplified Chinese (`zh-Hans`), and Traditional Chinese (`zh-Hant`) with file-based localized routes, SSR `<html lang>` resolution, and `Intl` formatters.
 - **Testing & Tooling:** Vitest + `@solidjs/testing-library` + `@testing-library/jest-dom` (`jsdom`), TypeScript (`tsc --noEmit`), `oxlint` (including strict `jsx-a11y` rules), `oxfmt`, Vite 8 (`@` alias -> `./src`), `pnpm` 12 (`pnpm@12.21.0`), and Node `>=22.22.0`.
 
 ## Repository Map
@@ -29,11 +30,16 @@
 - `vitest.config.ts` — Vitest test runner and SolidJS testing configuration
 - `file-routes.d.ts` — Generated `virtual:file-routes` type declarations (tracked in Git so fresh clones pass `pnpm typecheck` immediately)
 - `.oxlintrc.json`, `.oxfmtrc.json`, `tsconfig.json`, `pnpm-workspace.yaml`, `.env.example` — Linting, formatting, TypeScript, workspace, and environment templates
-- `src/Document.tsx` — Root HTML document shell (document language, head metadata, hydration script, body mount)
+- `src/Document.tsx` — Root HTML document shell (sets `<html lang="...">` dynamically per SSR request from `getRequestEvent()`, head metadata, hydration script, body mount)
 - `src/App.tsx` — Root SolidJS application shell (router, default `<SeoHead />`, skip-to-content link, `<main>` landmark, and `<Loading>` boundary; `@solidjs/meta@2` uses Solid's built-in head registry without a provider)
 - `src/router.ts` — Router setup connected to generated filesystem routes
 - `src/middleware.ts` — Server request middleware (security headers, request lifecycle)
 - `src/env.d.ts` — Ambient TypeScript declarations
+- `src/i18n/config.ts` — Locale registry (`en`, `zh-Hans`, `zh-Hant`), URL prefix mapping (`/`, `/zh-hans`, `/zh-hant`), pathname helpers, and `Accept-Language` negotiation
+- `src/i18n/dictionaries/{en,zh-Hans,zh-Hant,index}.ts` — Strictly typed translation dictionaries with full key parity
+- `src/i18n/translator.ts` — Typed translation interpolation and `Intl` date/number/currency formatters
+- `src/i18n/context.tsx` — SSR-safe SolidJS 2 `<I18nProvider>` and `useI18n()` hook (syncs `document.documentElement.lang` in browser)
+- `src/i18n/index.ts`, `src/i18n/i18n.test.ts` — Public i18n entrypoint and unit tests
 - `src/lib/seo.ts` — SEO metadata, canonical URL, and Schema.org JSON-LD helpers
 - `src/lib/SeoHead.tsx` — Reusable `<SeoHead>` component built on `@solidjs/meta`
 - `src/lib/seo.test.ts` — Unit tests for SEO utilities
@@ -42,14 +48,15 @@
 - `src/styles/index.css` — Main stylesheet entry importing all CSS layers in order
 - `src/styles/layers.css` — Explicit `@layer` cascade declaration
 - `src/styles/reset.css` — Baseline CSS reset and `prefers-reduced-motion` defaults
-- `src/styles/tokens.primitives.css` — Raw primitive design tokens
+- `src/styles/tokens.primitives.css` — Raw primitive design tokens (including CJK font stacks and line-height tokens)
 - `src/styles/tokens.semantic.css` — Semantic design tokens (light/dark, `forced-colors`, and `prefers-reduced-motion` mappings)
-- `src/styles/base.css` — Base element, typography, and global `:focus-visible` styles
+- `src/styles/base.css` — Base element, typography (including `:lang(zh-Hans)` and `:lang(zh-Hant)` rules), and global `:focus-visible` styles
 - `src/styles/a11y.css` — Accessibility utilities (`.sr-only`, `.sr-only-focusable`, `.skip-link`); global `:focus-visible`, `prefers-reduced-motion`, and `forced-colors` rules live in `base.css`, `reset.css`, and `tokens.semantic.css`
 - `src/routes/index.tsx` — Home page route
+- `src/routes/zh-hans/index.tsx` and `src/routes/zh-hant/index.tsx` — File-based localized home routes re-exporting `src/routes/index.tsx`
 - `src/routes/index.test.tsx` — Home route component tests
 - `src/routes/[...404].tsx` — Catch-all 404 route
-- `src/routes/sitemap.xml.ts` — Dynamic XML sitemap endpoint
+- `src/routes/sitemap.xml.ts` — Dynamic XML sitemap endpoint emitting localized URLs with `xhtml:link` `hreflang` alternates
 - `public/robots.txt` — Crawler instructions including the `Sitemap:` directive
 
 ## Commands
@@ -102,6 +109,13 @@
 - Maintain WCAG 2.2 AA contrast ratios across light, dark, and forced-colors themes.
 - Keep Schema.org JSON-LD helpers in `src/lib/seo.ts` ready for `TravelAgency` and `TouristTrip` (curated golf tour) structured data.
 - All `oxlint` `jsx-a11y` rules in `.oxlintrc.json` must pass with zero warnings and zero errors.
+
+### Internationalization (i18n) Rules
+
+- Supported locales: `en` (default, unprefixed `/`), `zh-Hans` (Simplified Chinese, `/zh-hans`), and `zh-Hant` (Traditional Chinese, `/zh-hant`).
+- Keep i18n zero-dependency using `src/i18n/**` (`useI18n()`, `localizePath()`, `Intl` formatters)—never hardcode user-facing copy in components or routes, and keep all three dictionaries (`en`, `zh-Hans`, `zh-Hant`) in strict key parity.
+- File-based routing & SSR Start mode: for each new page route under `src/routes/`, mirror its localized entry under `src/routes/zh-hans/` and `src/routes/zh-hant/` (re-exporting the shared page component) so `filesystem-routing` generates typed routes and Start-mode SSR renders the correct `<html lang>` on initial HTML.
+- SEO `hreflang` & CJK a11y: `<SeoHead>` emits localized canonical URLs, `hreflang` alternates (`en`, `zh-Hans`, `zh-Hant`, `x-default`), and `og:locale` / `og:locale:alternate`; preserve `:lang(zh-Hans)` and `:lang(zh-Hant)` font/line-height hooks (`--font-sans-zh-hans`, `--font-sans-zh-hant`, `--font-serif-zh-hans`, `--font-serif-zh-hant`, `--leading-cjk`) so Simplified and Traditional glyph variants render accurately.
 
 ### Quality Gates
 
