@@ -393,6 +393,10 @@ describe("I18nProvider and useI18n", () => {
     ));
 
     expect(getByTestId("not-found").textContent).toBe("找不到頁面");
+    await waitFor(() => {
+      expect(document.documentElement.lang).toBe("zh-Hant");
+      expect(document.documentElement.dir).toBe("ltr");
+    });
 
     setActiveLocale("zh-Hans");
     flush();
@@ -400,6 +404,7 @@ describe("I18nProvider and useI18n", () => {
     expect(getByTestId("not-found").textContent).toBe("页面未找到");
     await waitFor(() => {
       expect(document.documentElement.lang).toBe("zh-Hans");
+      expect(document.documentElement.dir).toBe("ltr");
     });
   });
 });

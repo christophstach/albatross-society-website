@@ -68,17 +68,17 @@ export function I18nProvider(props: I18nProviderProps) {
 
   const meta: Accessor<LocaleMeta> = createMemo(() => LOCALE_METADATA[locale()]);
 
-  if (!isServer) {
-    createEffect(
-      () => meta(),
-      (currentMeta) => {
-        if (typeof document !== "undefined") {
-          document.documentElement.lang = currentMeta.locale;
-          document.documentElement.dir = currentMeta.dir;
-        }
-      },
-    );
-  }
+  createEffect(
+    () => meta(),
+    (currentMeta) => {
+      if (isServer || typeof document === "undefined") {
+        return;
+      }
+
+      document.documentElement.lang = currentMeta.locale;
+      document.documentElement.dir = currentMeta.dir;
+    },
+  );
 
   const value: I18nContextValue = {
     locale,
