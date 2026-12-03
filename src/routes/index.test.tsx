@@ -9,18 +9,21 @@ import AboutPage from "./about";
 import ExperiencesPage from "./experiences";
 import HomePage from "./index";
 import InquirePage from "./inquire";
-import JourneysPage from "./journeys";
+import JourneyDetailPage from "./journeys/[slug]";
+import JourneysPage from "./journeys/index";
 import { GET as getSitemap } from "./sitemap.xml";
 import ZhHansAboutPage from "./zh-hans/about";
 import ZhHansExperiencesPage from "./zh-hans/experiences";
 import ZhHansHomePage from "./zh-hans/index";
 import ZhHansInquirePage from "./zh-hans/inquire";
-import ZhHansJourneysPage from "./zh-hans/journeys";
+import ZhHansJourneyDetailPage from "./zh-hans/journeys/[slug]";
+import ZhHansJourneysPage from "./zh-hans/journeys/index";
 import ZhHantAboutPage from "./zh-hant/about";
 import ZhHantExperiencesPage from "./zh-hant/experiences";
 import ZhHantHomePage from "./zh-hant/index";
 import ZhHantInquirePage from "./zh-hant/inquire";
-import ZhHantJourneysPage from "./zh-hant/journeys";
+import ZhHantJourneyDetailPage from "./zh-hant/journeys/[slug]";
+import ZhHantJourneysPage from "./zh-hant/journeys/index";
 
 afterEach(() => {
   cleanup();
@@ -113,6 +116,7 @@ describe("HomePage", () => {
       expect(getByRole("heading", { level: 1, name: heading })).toBeTruthy();
 
       expect(container.querySelector(`a[href="${journeysHref}"]`)).toBeTruthy();
+      expect(container.querySelector(`a[href="${journeysHref}/across-iberia"]`)).toBeTruthy();
       expect(container.querySelector(`a[href="${inquireHref}"]`)).toBeTruthy();
       expect(container.querySelector(`a[href="${experiencesHref}"]`)).toBeTruthy();
 
@@ -221,6 +225,33 @@ describe("InquiryForm", () => {
     expect((getByLabelText("Your Name") as HTMLInputElement).value).toBe("");
     expect((getByLabelText("Email Address") as HTMLInputElement).value).toBe("");
   });
+
+  it("renders published journeys plus bespoke option and honors initialJourney preselection", () => {
+    const { getByLabelText } = render(() => (
+      <I18nProvider locale="en">
+        <InquiryForm idPrefix="bespoke-inquiry" initialJourney="bespoke" />
+      </I18nProvider>
+    ));
+
+    const journeySelect = getByLabelText("Journey of Interest") as HTMLSelectElement;
+    expect(journeySelect.value).toBe("bespoke");
+    expect(Array.from(journeySelect.options).map((option) => option.value)).toEqual([
+      "across-iberia",
+      "bespoke",
+    ]);
+
+    cleanup();
+    flush();
+
+    const { getByLabelText: getByLabelTextSlug } = render(() => (
+      <I18nProvider locale="en">
+        <InquiryForm idPrefix="slug-inquiry" initialJourney="across-iberia" />
+      </I18nProvider>
+    ));
+
+    const slugSelect = getByLabelTextSlug("Journey of Interest") as HTMLSelectElement;
+    expect(slugSelect.value).toBe("across-iberia");
+  });
 });
 
 describe("Dedicated subpages and localized re-exports", () => {
@@ -234,7 +265,7 @@ describe("Dedicated subpages and localized re-exports", () => {
     {
       name: "JourneysPage",
       Component: JourneysPage,
-      heading: "Iberian Journeys",
+      heading: "Curated Golf Journeys",
       title: "Iberian Journeys | Albatross Society",
       canonical: "https://albatross-society.org/journeys",
     },
@@ -279,17 +310,129 @@ describe("Dedicated subpages and localized re-exports", () => {
     },
   );
 
+  it("renders JourneysPage catalog with single-tour modifier, card links, and bespoke section", () => {
+    const { container } = render(() => (
+      <I18nProvider locale="en">
+        <JourneysPage />
+      </I18nProvider>
+    ));
+
+    expect(container.querySelector(".journey-catalog.journey-catalog--single")).toBeTruthy();
+    expect(container.querySelector('a[href="/journeys/across-iberia"]')).toBeTruthy();
+    expect(container.querySelector('a[href="/inquire?journey=across-iberia"]')).toBeTruthy();
+    expect(container.querySelector('a[href="/inquire?journey=bespoke"]')).toBeTruthy();
+  });
+
   it("re-exports all pages from zh-hans and zh-hant route entry files", () => {
     expect(ZhHansHomePage).toBe(HomePage);
     expect(ZhHantHomePage).toBe(HomePage);
     expect(ZhHansJourneysPage).toBe(JourneysPage);
     expect(ZhHantJourneysPage).toBe(JourneysPage);
+    expect(ZhHansJourneyDetailPage).toBe(JourneyDetailPage);
+    expect(ZhHantJourneyDetailPage).toBe(JourneyDetailPage);
     expect(ZhHansExperiencesPage).toBe(ExperiencesPage);
     expect(ZhHantExperiencesPage).toBe(ExperiencesPage);
     expect(ZhHansAboutPage).toBe(AboutPage);
     expect(ZhHantAboutPage).toBe(AboutPage);
     expect(ZhHansInquirePage).toBe(InquirePage);
     expect(ZhHantInquirePage).toBe(InquirePage);
+  });
+});
+
+describe("JourneyDetailPage", () => {
+  it.each<{
+    locale: Locale;
+    heading: string;
+    title: string;
+    canonical: string;
+    backHref: string;
+    inquireHref: string;
+  }>([
+    {
+      locale: "en",
+      heading: "Across Iberia",
+      title: "Across Iberia | Albatross Society",
+      canonical: "https://albatross-society.org/journeys/across-iberia",
+      backHref: "/journeys",
+      inquireHref: "/inquire?journey=across-iberia",
+    },
+    {
+      locale: "zh-Hans",
+      heading: "纵览伊比利亚",
+      title: "纵览伊比利亚 | Albatross Society",
+      canonical: "https://albatross-society.org/zh-hans/journeys/across-iberia",
+      backHref: "/zh-hans/journeys",
+      inquireHref: "/zh-hans/inquire?journey=across-iberia",
+    },
+    {
+      locale: "zh-Hant",
+      heading: "縱覽伊比利",
+      title: "縱覽伊比利 | Albatross Society",
+      canonical: "https://albatross-society.org/zh-hant/journeys/across-iberia",
+      backHref: "/zh-hant/journeys",
+      inquireHref: "/zh-hant/inquire?journey=across-iberia",
+    },
+  ])(
+    "renders localized journey detail, SEO metadata, and TouristTrip JSON-LD for $locale",
+    async ({ locale, heading, title, canonical, backHref, inquireHref }) => {
+      const { getAllByRole, getByRole, container } = render(() => (
+        <I18nProvider locale={locale}>
+          <JourneyDetailPage slug="across-iberia" />
+        </I18nProvider>
+      ));
+
+      expect(getAllByRole("heading", { level: 1 })).toHaveLength(1);
+      expect(getByRole("heading", { level: 1, name: heading })).toBeTruthy();
+      expect(container.querySelector(`a[href="${backHref}"]`)).toBeTruthy();
+      expect(container.querySelector(`a[href="${inquireHref}"]`)).toBeTruthy();
+
+      await waitFor(() => {
+        expect(document.title).toBe(title);
+
+        const canonicalEl = document.head.querySelector('link[rel="canonical"]');
+        expect(canonicalEl?.getAttribute("href")).toBe(canonical);
+
+        const alternates = readHeadAlternates();
+        expect(alternates).toEqual([
+          { hreflang: "en", href: "https://albatross-society.org/journeys/across-iberia" },
+          {
+            hreflang: "zh-Hans",
+            href: "https://albatross-society.org/zh-hans/journeys/across-iberia",
+          },
+          {
+            hreflang: "zh-Hant",
+            href: "https://albatross-society.org/zh-hant/journeys/across-iberia",
+          },
+          { hreflang: "x-default", href: "https://albatross-society.org/journeys/across-iberia" },
+        ]);
+
+        const jsonLdScript = document.head.querySelector('script[type="application/ld+json"]');
+        expect(jsonLdScript?.textContent).toBeTruthy();
+        const parsed = JSON.parse(jsonLdScript?.textContent ?? "{}") as {
+          "@type": string;
+          name?: string;
+          url?: string;
+        };
+        expect(parsed["@type"]).toBe("TouristTrip");
+        expect(parsed.name).toBe(heading);
+        expect(parsed.url).toBe(canonical);
+      });
+    },
+  );
+
+  it("renders NotFoundPage with 404 heading and noindex for an unknown slug", async () => {
+    const { getByRole } = render(() => (
+      <I18nProvider locale="en">
+        <JourneyDetailPage slug="unknown-tour" />
+      </I18nProvider>
+    ));
+
+    expect(getByRole("heading", { level: 1, name: "404" })).toBeTruthy();
+
+    await waitFor(() => {
+      const robots = document.head.querySelector('meta[name="robots"]');
+      expect(robots?.getAttribute("content")).toBe("noindex, follow");
+    });
   });
 });
 
@@ -335,7 +478,7 @@ describe("NotFoundPage", () => {
 });
 
 describe("sitemap.xml route", () => {
-  it("returns valid localized XML sitemap for all 5 routes across 3 locales", async () => {
+  it("returns valid localized XML sitemap for all 6 routes across 3 locales", async () => {
     const result = await getSitemap({
       request: new Request("https://albatross-society.org/sitemap.xml"),
     });
@@ -352,9 +495,16 @@ describe("sitemap.xml route", () => {
     );
 
     const urlMatches = xml.match(/<url>/g);
-    expect(urlMatches).toHaveLength(15);
+    expect(urlMatches).toHaveLength(18);
 
-    for (const route of ["", "/journeys", "/experiences", "/about", "/inquire"]) {
+    for (const route of [
+      "",
+      "/journeys",
+      "/journeys/across-iberia",
+      "/experiences",
+      "/about",
+      "/inquire",
+    ]) {
       const enLoc = route
         ? `https://albatross-society.org${route}`
         : "https://albatross-society.org/";

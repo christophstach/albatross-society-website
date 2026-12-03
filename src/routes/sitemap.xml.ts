@@ -1,4 +1,5 @@
 import type { APIEvent, APIHandler } from "filesystem-routing/api";
+import { getPublishedJourneySlugs } from "../content/journeys";
 import { SUPPORTED_LOCALES, localizePath } from "../i18n";
 import { buildAlternateLinks, buildCanonicalUrl } from "../lib/seo";
 import { getSiteUrl, type RuntimeEnvInput } from "../server/env";
@@ -33,26 +34,31 @@ function extractRuntimeEnv(event: APIEvent): RuntimeEnvInput | undefined {
 
 export const GET: APIHandler = (event) => {
   const baseUrl = getSiteUrl(extractRuntimeEnv(event));
-  const urlEntries = STATIC_ROUTES.flatMap((routePath) => {
-    const alternates = buildAlternateLinks(routePath, baseUrl);
-    const alternateTags = alternates
-      .map(
-        (alt) =>
-          `    <xhtml:link rel="alternate" hreflang="${escapeXml(alt.hreflang)}" href="${escapeXml(alt.href)}" />`,
-      )
-      .join("\n");
+  const allRoutes = [
+    ...STATIC_ROUTES,
+    ...getPublishedJourneySlugs().map((slug) => `/journeys/${slug}`),
+  ];
+  const urlEntries = allRoutes
+    .flatMap((routePath) => {
+      const alternates = buildAlternateLinks(routePath, baseUrl);
+      const alternateTags = alternates
+        .map(
+          (alt) =>
+            `    <xhtml:link rel="alternate" hreflang="${escapeXml(alt.hreflang)}" href="${escapeXml(alt.href)}" />`,
+        )
+        .join("\n");
 
-    return SUPPORTED_LOCALES.map((locale) => {
-      const loc = buildCanonicalUrl(localizePath(routePath, locale), baseUrl);
-      if (!loc) return "";
-      return [
-        "  <url>",
-        `    <loc>${escapeXml(loc)}</loc>`,
-        ...(alternateTags ? [alternateTags] : []),
-        "  </url>",
-      ].join("\n");
-    });
-  })
+      return SUPPORTED_LOCALES.map((locale) => {
+        const loc = buildCanonicalUrl(localizePath(routePath, locale), baseUrl);
+        if (!loc) return "";
+        return [
+          "  <url>",
+          `    <loc>${escapeXml(loc)}</loc>`,
+          ...(alternateTags ? [alternateTags] : []),
+          "  </url>",
+        ].join("\n");
+      });
+    })
     .filter((entry) => entry.length > 0)
     .join("\n");
 
