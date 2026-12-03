@@ -9,11 +9,11 @@
 
     /* Semantic typography roles */
     --font-body: var(--font-sans);
-    --font-heading: var(--font-sans);
+    --font-heading: var(--font-serif);
     --font-code: var(--font-mono);
     --text-body: var(--text-base);
-    --text-heading-1: var(--text-4xl);
-    --text-heading-2: var(--text-3xl);
+    --text-heading-1: var(--text-display);
+    --text-heading-2: var(--text-section);
     --text-heading-3: var(--text-2xl);
     --text-heading-4: var(--text-xl);
     --text-heading-5: var(--text-lg);
@@ -23,7 +23,7 @@
     --tracking-body: var(--tracking-normal);
     --tracking-heading: var(--tracking-tight);
     --weight-body: var(--weight-regular);
-    --weight-heading: var(--weight-semibold);
+    --weight-heading: var(--weight-medium);
 
     /* Semantic motion roles */
     --motion-duration-fast: var(--duration-fast);
@@ -36,17 +36,33 @@
 
   :root,
   [data-theme="light"] {
-    /* Semantic color roles (default light theme) */
-    --color-bg: var(--primitive-neutral-0);
-    --color-bg-subtle: var(--primitive-neutral-50);
-    --color-surface: var(--primitive-neutral-100);
+    /* Semantic color roles (default light theme — warm alabaster & deep pine) */
+    --color-bg: var(--primitive-neutral-50);
+    --color-bg-subtle: var(--primitive-neutral-100);
+    --color-surface: var(--primitive-neutral-0);
+    --color-surface-stone: var(--primitive-neutral-200);
+    --color-surface-dark: var(--primitive-forest-900);
     --color-text: var(--primitive-neutral-900);
     --color-text-muted: var(--primitive-neutral-600);
+    --color-text-on-dark: var(--primitive-neutral-50);
+    --color-text-on-dark-muted: var(--primitive-forest-200);
     --color-border: var(--primitive-neutral-200);
-    --color-border-strong: var(--primitive-neutral-400);
+    --color-border-strong: var(--primitive-neutral-300);
+    --color-border-on-dark: var(--primitive-border-on-dark);
+    --color-border-on-dark-strong: var(--primitive-border-on-dark-strong);
+    --color-surface-on-dark: var(--primitive-surface-on-dark);
+    --color-surface-on-dark-hover: var(--primitive-surface-on-dark-hover);
     --color-focus-ring: var(--primitive-focus-light);
     --color-interactive: var(--primitive-brand-primary-light);
+    --color-interactive-hover: var(--primitive-brand-primary-hover-light);
     --color-interactive-fg: var(--primitive-brand-on-primary-light);
+    --color-accent: var(--primitive-accent-light);
+    --color-accent-hover: var(--primitive-accent-hover-light);
+    --color-accent-fg: var(--primitive-accent-on-light);
+    --color-gold: var(--primitive-gold-400);
+    --color-hero-scrim: var(--primitive-hero-scrim);
+    --color-header-bg: var(--primitive-header-bg-light);
+    --color-backdrop: var(--primitive-backdrop);
     --color-selection-bg: var(--primitive-brand-primary-light);
     --color-selection-text: var(--primitive-brand-on-primary-light);
     --color-danger: var(--primitive-status-danger-light);
@@ -62,18 +78,34 @@
     :root:where(:not([data-theme="light"])) {
       color-scheme: dark;
 
-      --color-bg: var(--primitive-neutral-950);
-      --color-bg-subtle: var(--primitive-neutral-900);
-      --color-surface: var(--primitive-neutral-800);
-      --color-text: var(--primitive-neutral-50);
-      --color-text-muted: var(--primitive-neutral-400);
-      --color-border: var(--primitive-neutral-800);
-      --color-border-strong: var(--primitive-neutral-600);
+      --color-bg: var(--primitive-forest-950);
+      --color-bg-subtle: var(--primitive-forest-900);
+      --color-surface: var(--primitive-forest-800);
+      --color-surface-stone: var(--primitive-forest-700);
+      --color-surface-dark: var(--primitive-forest-900);
+      --color-text: var(--primitive-forest-100);
+      --color-text-muted: var(--primitive-forest-300);
+      --color-text-on-dark: var(--primitive-forest-100);
+      --color-text-on-dark-muted: var(--primitive-forest-200);
+      --color-border: var(--primitive-forest-700);
+      --color-border-strong: var(--primitive-neutral-500);
+      --color-border-on-dark: var(--primitive-border-on-dark);
+      --color-border-on-dark-strong: var(--primitive-border-on-dark-strong);
+      --color-surface-on-dark: var(--primitive-surface-on-dark);
+      --color-surface-on-dark-hover: var(--primitive-surface-on-dark-hover);
       --color-focus-ring: var(--primitive-focus-dark);
       --color-interactive: var(--primitive-brand-primary-dark);
+      --color-interactive-hover: var(--primitive-brand-primary-hover-dark);
       --color-interactive-fg: var(--primitive-brand-on-primary-dark);
-      --color-selection-bg: var(--primitive-brand-primary-dark);
-      --color-selection-text: var(--primitive-brand-on-primary-dark);
+      --color-accent: var(--primitive-accent-dark);
+      --color-accent-hover: var(--primitive-accent-hover-dark);
+      --color-accent-fg: var(--primitive-accent-on-dark);
+      --color-gold: var(--primitive-gold-400);
+      --color-hero-scrim: var(--primitive-hero-scrim);
+      --color-header-bg: var(--primitive-header-bg-dark);
+      --color-backdrop: var(--primitive-backdrop);
+      --color-selection-bg: var(--primitive-gold-400);
+      --color-selection-text: var(--primitive-forest-950);
       --color-danger: var(--primitive-status-danger-dark);
       --color-success: var(--primitive-status-success-dark);
       --color-warning: var(--primitive-status-warning-dark);
@@ -83,18 +115,34 @@
   [data-theme="dark"] {
     color-scheme: dark;
 
-    --color-bg: var(--primitive-neutral-950);
-    --color-bg-subtle: var(--primitive-neutral-900);
-    --color-surface: var(--primitive-neutral-800);
-    --color-text: var(--primitive-neutral-50);
-    --color-text-muted: var(--primitive-neutral-400);
-    --color-border: var(--primitive-neutral-800);
-    --color-border-strong: var(--primitive-neutral-600);
+    --color-bg: var(--primitive-forest-950);
+    --color-bg-subtle: var(--primitive-forest-900);
+    --color-surface: var(--primitive-forest-800);
+    --color-surface-stone: var(--primitive-forest-700);
+    --color-surface-dark: var(--primitive-forest-900);
+    --color-text: var(--primitive-forest-100);
+    --color-text-muted: var(--primitive-forest-300);
+    --color-text-on-dark: var(--primitive-forest-100);
+    --color-text-on-dark-muted: var(--primitive-forest-200);
+    --color-border: var(--primitive-forest-700);
+    --color-border-strong: var(--primitive-neutral-500);
+    --color-border-on-dark: var(--primitive-border-on-dark);
+    --color-border-on-dark-strong: var(--primitive-border-on-dark-strong);
+    --color-surface-on-dark: var(--primitive-surface-on-dark);
+    --color-surface-on-dark-hover: var(--primitive-surface-on-dark-hover);
     --color-focus-ring: var(--primitive-focus-dark);
     --color-interactive: var(--primitive-brand-primary-dark);
+    --color-interactive-hover: var(--primitive-brand-primary-hover-dark);
     --color-interactive-fg: var(--primitive-brand-on-primary-dark);
-    --color-selection-bg: var(--primitive-brand-primary-dark);
-    --color-selection-text: var(--primitive-brand-on-primary-dark);
+    --color-accent: var(--primitive-accent-dark);
+    --color-accent-hover: var(--primitive-accent-hover-dark);
+    --color-accent-fg: var(--primitive-accent-on-dark);
+    --color-gold: var(--primitive-gold-400);
+    --color-hero-scrim: var(--primitive-hero-scrim);
+    --color-header-bg: var(--primitive-header-bg-dark);
+    --color-backdrop: var(--primitive-backdrop);
+    --color-selection-bg: var(--primitive-gold-400);
+    --color-selection-text: var(--primitive-forest-950);
     --color-danger: var(--primitive-status-danger-dark);
     --color-success: var(--primitive-status-success-dark);
     --color-warning: var(--primitive-status-warning-dark);
@@ -107,13 +155,29 @@
       --color-bg: Canvas;
       --color-bg-subtle: Canvas;
       --color-surface: Canvas;
+      --color-surface-stone: Canvas;
+      --color-surface-dark: Canvas;
       --color-text: CanvasText;
       --color-text-muted: GrayText;
+      --color-text-on-dark: CanvasText;
+      --color-text-on-dark-muted: GrayText;
       --color-border: CanvasText;
       --color-border-strong: CanvasText;
+      --color-border-on-dark: CanvasText;
+      --color-border-on-dark-strong: CanvasText;
+      --color-surface-on-dark: Canvas;
+      --color-surface-on-dark-hover: Highlight;
       --color-focus-ring: Highlight;
       --color-interactive: LinkText;
+      --color-interactive-hover: LinkText;
       --color-interactive-fg: Canvas;
+      --color-accent: LinkText;
+      --color-accent-hover: LinkText;
+      --color-accent-fg: Canvas;
+      --color-gold: CanvasText;
+      --color-hero-scrim: none;
+      --color-header-bg: Canvas;
+      --color-backdrop: Canvas;
       --color-selection-bg: Highlight;
       --color-selection-text: HighlightText;
       --color-danger: CanvasText;

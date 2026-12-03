@@ -7,20 +7,25 @@
     letter-spacing: var(--tracking-body);
     color: var(--color-text);
     background-color: var(--color-bg);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   :root:lang(zh-Hans) {
     --font-body: var(--font-sans-zh-hans);
-    --font-heading: var(--font-sans-zh-hans);
+    --font-heading: var(--font-serif-zh-hans);
     --leading-body: var(--leading-cjk);
+    --tracking-heading: var(--tracking-normal);
     font-family: var(--font-sans-zh-hans);
     line-height: var(--leading-cjk);
   }
 
   :root:lang(zh-Hant) {
     --font-body: var(--font-sans-zh-hant);
-    --font-heading: var(--font-sans-zh-hant);
+    --font-heading: var(--font-serif-zh-hant);
     --leading-body: var(--leading-cjk);
+    --tracking-heading: var(--tracking-normal);
     font-family: var(--font-sans-zh-hant);
     line-height: var(--leading-cjk);
   }
@@ -28,6 +33,7 @@
   body {
     color: var(--color-text);
     background-color: var(--color-bg);
+    overflow-x: clip;
   }
 
   :focus-visible {
@@ -73,11 +79,20 @@
     font-size: var(--text-heading-6);
   }
 
+  p {
+    text-wrap: pretty;
+  }
+
   a {
     color: var(--color-interactive);
     text-decoration-line: underline;
     text-decoration-thickness: from-font;
     text-underline-offset: var(--focus-ring-offset);
+    transition: color var(--motion-duration-fast) var(--motion-ease-default);
+  }
+
+  a:hover {
+    color: var(--color-accent);
   }
 
   code,

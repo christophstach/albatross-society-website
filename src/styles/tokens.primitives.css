@@ -9,41 +9,79 @@
    */
 
   :root {
-    /* Neutral grayscale ramp */
+    /* Iberian quiet-luxury neutral ramp (warm alabaster, limestone, ink) */
     --primitive-neutral-0: #ffffff;
-    --primitive-neutral-50: #fafafa;
-    --primitive-neutral-100: #f5f5f5;
-    --primitive-neutral-200: #e5e5e5;
-    --primitive-neutral-300: #d4d4d4;
-    --primitive-neutral-400: #a3a3a3;
-    --primitive-neutral-500: #737373;
-    --primitive-neutral-600: #525252;
-    --primitive-neutral-700: #404040;
-    --primitive-neutral-800: #262626;
-    --primitive-neutral-900: #171717;
-    --primitive-neutral-950: #0a0a0a;
+    --primitive-neutral-50: #f9f7f2;
+    --primitive-neutral-100: #efece4;
+    --primitive-neutral-200: #e3dfd5;
+    --primitive-neutral-300: #d1ccc0;
+    --primitive-neutral-400: #9e9a90;
+    --primitive-neutral-500: #6f7571;
+    --primitive-neutral-600: #4a5853;
+    --primitive-neutral-700: #283c35;
+    --primitive-neutral-800: #1a2d26;
+    --primitive-neutral-900: #182420;
+    --primitive-neutral-950: #0e1714;
 
-    /*
-     * Boilerplate brand, accent, focus, and status placeholder slots.
-     * Intentionally mapped to neutral grayscale values until visual design is defined.
-     */
-    --primitive-brand-primary-light: var(--primitive-neutral-900);
-    --primitive-brand-on-primary-light: var(--primitive-neutral-0);
-    --primitive-brand-primary-dark: var(--primitive-neutral-50);
-    --primitive-brand-on-primary-dark: var(--primitive-neutral-950);
+    /* Deep pine-slate forest palette */
+    --primitive-forest-100: #f2efe8;
+    --primitive-forest-200: #d5cfc4;
+    --primitive-forest-300: #b5bfb9;
+    --primitive-forest-700: #283c35;
+    --primitive-forest-800: #1a2d26;
+    --primitive-forest-900: #0e221b;
+    --primitive-forest-950: #0e1714;
 
-    --primitive-accent-light: var(--primitive-neutral-800);
-    --primitive-accent-dark: var(--primitive-neutral-200);
+    /* Warm Iberian terracotta (WCAG 2.2 AA verified >= 4.5:1 for text/buttons) */
+    --primitive-terracotta-300: #e2a38a;
+    --primitive-terracotta-400: #d68d71;
+    --primitive-terracotta-500: #b3684c;
+    --primitive-terracotta-600: #964c33;
+    --primitive-terracotta-700: #7d3e28;
 
-    --primitive-focus-light: var(--primitive-neutral-950);
-    --primitive-focus-dark: var(--primitive-neutral-0);
+    /* Champagne gold hairline & ornament */
+    --primitive-gold-400: #c7b38a;
+    --primitive-gold-600: #877145;
 
-    --primitive-status-danger-light: var(--primitive-neutral-800);
-    --primitive-status-danger-dark: var(--primitive-neutral-200);
-    --primitive-status-success-light: var(--primitive-neutral-800);
-    --primitive-status-success-dark: var(--primitive-neutral-200);
-    --primitive-status-warning-light: var(--primitive-neutral-800);
-    --primitive-status-warning-dark: var(--primitive-neutral-200);
+    /* Brand, accent, focus, and status primitives */
+    --primitive-brand-primary-light: var(--primitive-forest-900);
+    --primitive-brand-primary-hover-light: var(--primitive-forest-800);
+    --primitive-brand-on-primary-light: var(--primitive-neutral-50);
+    --primitive-brand-primary-dark: var(--primitive-forest-100);
+    --primitive-brand-primary-hover-dark: var(--primitive-neutral-200);
+    --primitive-brand-on-primary-dark: var(--primitive-forest-950);
+
+    --primitive-accent-light: var(--primitive-terracotta-600);
+    --primitive-accent-hover-light: var(--primitive-terracotta-700);
+    --primitive-accent-on-light: var(--primitive-neutral-0);
+    --primitive-accent-dark: var(--primitive-terracotta-400);
+    --primitive-accent-hover-dark: var(--primitive-terracotta-300);
+    --primitive-accent-on-dark: var(--primitive-forest-950);
+
+    --primitive-focus-light: var(--primitive-forest-900);
+    --primitive-focus-dark: var(--primitive-gold-400);
+
+    --primitive-status-danger-light: #a8382b;
+    --primitive-status-danger-dark: #f09086;
+    --primitive-status-success-light: #1d6346;
+    --primitive-status-success-dark: #77cfa8;
+    --primitive-status-warning-light: #8a5612;
+    --primitive-status-warning-dark: #e6b873;
+
+    /* Translucent overlays and surface tints */
+    --primitive-hero-scrim: linear-gradient(
+      180deg,
+      rgb(14 34 27 / 0.58) 0%,
+      rgb(14 34 27 / 0.34) 44%,
+      rgb(14 23 20 / 0.86) 100%
+    );
+    --primitive-header-bg-light: rgb(249 247 242 / 0.92);
+    --primitive-header-bg-dark: rgb(14 23 20 / 0.92);
+    --primitive-backdrop: rgb(14 23 20 / 0.62);
+    --primitive-border-on-dark: rgb(249 247 242 / 0.18);
+    --primitive-border-on-dark-strong: rgb(249 247 242 / 0.42);
+    --primitive-surface-on-dark: rgb(249 247 242 / 0.06);
+    --primitive-surface-on-dark-hover: rgb(249 247 242 / 0.14);
 
     /* Modular spacing scale */
     --space-0: 0;
@@ -59,31 +97,42 @@
     --space-16: 4rem;
     --space-20: 5rem;
     --space-24: 6rem;
+    --space-32: 8rem;
 
-    /* Fluid layout gutters and container max widths */
-    --layout-gutter: clamp(1rem, 4vw, 2rem);
+    /* Fluid layout gutters, section rhythm, and container max widths */
+    --layout-gutter: clamp(1.25rem, 4vw, 2.5rem);
+    --space-section: clamp(4.5rem, 8vw, 7.5rem);
+    --space-section-sm: clamp(3rem, 5vw, 5rem);
+    --header-height: 4.5rem;
+    --hero-max-height: 54rem;
+    --card-min-sm: 17rem;
+    --card-min-md: 18rem;
+    --card-min-lg: 19rem;
     --container-sm: 40rem;
     --container-md: 48rem;
     --container-lg: 64rem;
     --container-xl: 80rem;
     --container-prose: 65ch;
 
-    /* Typography families (system stacks) */
-    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    --font-sans-zh-hans:
-      system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, "PingFang SC",
-      "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
-    --font-sans-zh-hant:
-      system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, "PingFang TC",
-      "Hiragino Sans CNS", "Microsoft JhengHei", "Noto Sans CJK TC", "Source Han Sans TC",
+    /* Typography families */
+    --font-sans:
+      "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial,
       sans-serif;
-    --font-serif: Georgia, Cambria, "Times New Roman", Times, serif;
+    --font-sans-zh-hans:
+      "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial,
+      "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+      "Source Han Sans SC", sans-serif;
+    --font-sans-zh-hant:
+      "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial,
+      "PingFang TC", "Hiragino Sans CNS", "Microsoft JhengHei", "Noto Sans CJK TC",
+      "Source Han Sans TC", sans-serif;
+    --font-serif: "Cormorant Garamond", Georgia, Cambria, "Times New Roman", Times, serif;
     --font-serif-zh-hans:
-      Georgia, Cambria, "Times New Roman", Times, "Songti SC", "Noto Serif CJK SC",
-      "Source Han Serif SC", serif;
+      "Cormorant Garamond", Georgia, Cambria, "Times New Roman", Times, "Songti SC",
+      "Noto Serif CJK SC", "Source Han Serif SC", serif;
     --font-serif-zh-hant:
-      Georgia, Cambria, "Times New Roman", Times, "Songti TC", "Noto Serif CJK TC",
-      "Source Han Serif TC", serif;
+      "Cormorant Garamond", Georgia, Cambria, "Times New Roman", Times, "Songti TC",
+      "Noto Serif CJK TC", "Source Han Serif TC", serif;
     --font-mono:
       ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
       monospace;
@@ -98,21 +147,25 @@
     --text-3xl: 1.875rem;
     --text-4xl: 2.25rem;
     --text-5xl: 3rem;
+    --text-display: clamp(2.75rem, 6vw, 4.75rem);
+    --text-section: clamp(2rem, 3.6vw, 3.125rem);
+    --text-quote: clamp(1.625rem, 3.2vw, 2.5rem);
 
     /* Line heights */
     --leading-none: 1;
-    --leading-tight: 1.2;
+    --leading-tight: 1.15;
     --leading-snug: 1.35;
-    --leading-normal: 1.5;
-    --leading-relaxed: 1.65;
-    --leading-cjk: 1.7;
+    --leading-normal: 1.55;
+    --leading-relaxed: 1.7;
+    --leading-cjk: 1.75;
 
     /* Letter spacing */
     --tracking-tighter: -0.04em;
-    --tracking-tight: -0.02em;
+    --tracking-tight: -0.015em;
     --tracking-normal: 0em;
-    --tracking-wide: 0.02em;
-    --tracking-wider: 0.05em;
+    --tracking-wide: 0.03em;
+    --tracking-wider: 0.08em;
+    --tracking-eyebrow: 0.16em;
 
     /* Font weights */
     --weight-regular: 400;
@@ -136,9 +189,9 @@
 
     /* Elevation / shadow slots */
     --shadow-none: none;
-    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.06);
-    --shadow-md: 0 4px 8px -2px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.04);
-    --shadow-lg: 0 12px 24px -4px rgb(0 0 0 / 0.1), 0 4px 8px -4px rgb(0 0 0 / 0.04);
+    --shadow-sm: 0 1px 2px 0 rgb(14 23 20 / 0.06);
+    --shadow-md: 0 6px 16px -4px rgb(14 23 20 / 0.08), 0 2px 6px -2px rgb(14 23 20 / 0.04);
+    --shadow-lg: 0 18px 36px -8px rgb(14 23 20 / 0.14), 0 6px 12px -4px rgb(14 23 20 / 0.06);
 
     /* Z-index layers */
     --z-base: 0;
@@ -150,13 +203,13 @@
 
     /* Motion durations and easings */
     --duration-instant: 0ms;
-    --duration-fast: 120ms;
-    --duration-normal: 200ms;
-    --duration-slow: 320ms;
+    --duration-fast: 140ms;
+    --duration-normal: 240ms;
+    --duration-slow: 420ms;
 
     --ease-linear: linear;
     --ease-in: cubic-bezier(0.4, 0, 1, 1);
-    --ease-out: cubic-bezier(0, 0, 0.2, 1);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
   }
 }
