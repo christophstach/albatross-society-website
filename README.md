@@ -1,0 +1,100 @@
+# Albatross Society Website
+
+Web application boilerplate for **Albatross Society**, a travel consulting company offering curated golf tours.
+
+## Tech Stack
+
+- **UI & SSR:** [SolidJS 2](https://www.solidjs.com/) (`solid-js`, `@solidjs/web`, `@solidjs/vite-plugin` in Start mode, `@solidjs/router`, `@solidjs/meta`, `filesystem-routing`)
+- **Server & Edge Bundling:** [Nitro v3](https://v3.nitro.build/) (`cloudflare-module` preset outputting `.output/server/index.mjs` + `.output/public`)
+- **Infrastructure & Effect Runtime:** [Effect-TS v4](https://effect.website/) + [Alchemy](https://alchemy.run/) (`@alchemy.run/cloudflare` in `alchemy.run.ts`)
+- **Styling:** Layered vanilla CSS custom properties (`src/styles/**`) with light/dark, reduced-motion, and forced-colors support
+- **Testing & Tooling:** Vitest, `@solidjs/testing-library`, TypeScript, `oxlint` (with strict `jsx-a11y`), `oxfmt`, Vite 8, `pnpm` 12
+
+## Prerequisites
+
+- **Node.js** `>=22.22.0`
+- **pnpm** `12` (enable via `corepack enable`)
+- **Cloudflare Authentication** (for infrastructure plans and deployments):
+  - Configure an Alchemy Cloudflare profile:
+
+    ```bash
+    pnpm exec alchemy profile edit
+    ```
+
+  - Or copy `.env.example` to `.env` and set `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and optional stage/domain variables (`ALCHEMY_STAGE`, `SITE_URL`, `CUSTOM_DOMAIN`). Never commit `.env`.
+
+## Getting Started
+
+```bash
+pnpm install
+cp .env.example .env
+pnpm dev
+```
+
+Verify formatting, linting, types, tests, and the production build:
+
+```bash
+pnpm check
+pnpm build
+```
+
+## Project Structure
+
+```text
+.
+├── alchemy.run.ts          # Effect-TS + Alchemy Cloudflare infrastructure
+├── vite.config.ts          # Vite 8 + SolidJS 2 Start + Nitro v3 (cloudflare-module)
+├── vitest.config.ts        # Vitest + SolidJS testing setup
+├── .oxlintrc.json          # Oxlint rules (including jsx-a11y)
+├── .oxfmtrc.json           # Oxfmt formatting configuration
+├── public/
+│   └── robots.txt          # Crawler directives and sitemap link
+└── src/
+    ├── Document.tsx        # Root HTML shell and skip-to-content link
+    ├── App.tsx             # Root router, meta provider, and loading boundary
+    ├── router.ts           # Filesystem router setup
+    ├── middleware.ts       # Server middleware
+    ├── env.d.ts            # Ambient TypeScript declarations
+    ├── lib/
+    │   ├── seo.ts          # SEO metadata, canonical URL, and JSON-LD helpers
+    │   ├── SeoHead.tsx     # Page-level <SeoHead> component
+    │   └── seo.test.ts     # SEO unit tests
+    ├── server/
+    │   └── env.ts          # Typed server environment configuration
+    ├── styles/
+    │   ├── index.css       # Entry stylesheet importing all layers
+    │   ├── layers.css      # @layer reset, tokens, base, components, utilities
+    │   ├── reset.css       # Baseline reset
+    │   ├── tokens.primitives.css
+    │   ├── tokens.semantic.css
+    │   ├── base.css        # Base element styles
+    │   └── a11y.css        # Focus, reduced-motion, and forced-colors styles
+    └── routes/
+        ├── index.tsx       # Home route
+        ├── index.test.tsx  # Home route tests
+        ├── [...404].tsx    # 404 fallback route
+        └── sitemap.xml.ts  # Dynamic XML sitemap endpoint
+```
+
+## Scripts
+
+| Command           | Description                                                           |
+| ----------------- | --------------------------------------------------------------------- |
+| `pnpm dev`        | Start the local Vite development server with SolidJS SSR              |
+| `pnpm build`      | Build the production app and Cloudflare Worker bundle into `.output/` |
+| `pnpm preview`    | Preview the built production app locally                              |
+| `pnpm infra:plan` | Preview Cloudflare infrastructure changes with Alchemy                |
+| `pnpm infra:dev`  | Run Alchemy infrastructure in dev mode                                |
+| `pnpm deploy`     | Deploy the Worker and Cloudflare resources via Alchemy                |
+| `pnpm destroy`    | Destroy Alchemy-managed Cloudflare resources                          |
+| `pnpm check`      | Run `fmt:check`, `lint`, `typecheck`, and `test` in sequence          |
+| `pnpm fmt`        | Format files with `oxfmt`                                             |
+| `pnpm fmt:check`  | Check formatting with `oxfmt --check`                                 |
+| `pnpm lint`       | Lint codebase with `oxlint`                                           |
+| `pnpm lint:fix`   | Auto-fix lint issues with `oxlint --fix`                              |
+| `pnpm typecheck`  | Run `tsc --noEmit`                                                    |
+| `pnpm test`       | Run tests with Vitest                                                 |
+
+## Contributor & Agent Guidelines
+
+See [AGENTS.md](./AGENTS.md) for architecture conventions, accessibility/SEO requirements, and workflow governance. Claude Code users automatically inherit these rules via [CLAUDE.md](./CLAUDE.md).
