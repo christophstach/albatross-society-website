@@ -1053,6 +1053,10 @@
     font-weight: var(--weight-semibold);
     letter-spacing: var(--tracking-eyebrow);
     text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  .section--dark .quote-band__sub {
     color: var(--color-gold);
   }
 

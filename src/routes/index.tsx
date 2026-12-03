@@ -179,7 +179,7 @@ export default function HomePage() {
             <figure class="split-feature__media">
               <img
                 class="split-feature__image"
-                src="/images/iberia-culture-valencia.jpg"
+                src="/images/iberia-boutique-estate.jpg"
                 alt={t("differentWay.imageAlt")}
                 loading="lazy"
                 decoding="async"
