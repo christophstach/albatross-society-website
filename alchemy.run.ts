@@ -12,6 +12,7 @@ const siteUrl = (
 ).replace(/\/+$/, "");
 
 export const Website = Cloudflare.Website.StaticSite("Website", {
+  name: "albatross-society",
   command: "pnpm build",
   outdir: ".output/public",
   main: ".output/server/index.mjs",

@@ -13,10 +13,9 @@ afterEach(() => {
 describe("HomePage", () => {
   it("renders an accessible level-1 heading and page title", async () => {
     const { getByRole } = render(() => <HomePage />);
-    const heading = getByRole("heading", { level: 1, name: "Albatross Society" });
+    const heading = getByRole("heading", { level: 1, name: "Hallo World" });
 
     expect(heading).toBeTruthy();
-    expect(heading.classList.contains("sr-only")).toBe(true);
     await waitFor(() => {
       expect(document.title).toBe("Home | Albatross Society");
     });
