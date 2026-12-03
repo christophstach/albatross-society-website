@@ -63,7 +63,11 @@ export default function AboutPage() {
             <figure class="split-feature__media">
               <img
                 class="split-feature__image"
-                src="/images/iberia-boutique-estate.jpg"
+                src="/images/iberia-boutique-estate.webp"
+                srcset="/images/iberia-boutique-estate-sm.webp 640w, /images/iberia-boutique-estate.webp 960w"
+                sizes="(max-width: 64rem) 100vw, 50vw"
+                width={960}
+                height={720}
                 alt={t("experiences.items.stays.imageAlt")}
                 loading="lazy"
                 decoding="async"

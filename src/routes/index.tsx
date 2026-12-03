@@ -14,6 +14,7 @@ import {
 interface ExperienceCardData {
   readonly id: string;
   readonly imageSrc: string;
+  readonly imageSrcSet: string;
   readonly numberKey: TranslationKey;
   readonly titleKey: TranslationKey;
   readonly descriptionKey: TranslationKey;
@@ -23,7 +24,9 @@ interface ExperienceCardData {
 const EXPERIENCE_CARDS: readonly ExperienceCardData[] = [
   {
     id: "golf",
-    imageSrc: "/images/iberia-fairway-morning.jpg",
+    imageSrc: "/images/iberia-fairway-morning.webp",
+    imageSrcSet:
+      "/images/iberia-fairway-morning-sm.webp 640w, /images/iberia-fairway-morning.webp 960w",
     numberKey: "experiences.items.golf.number",
     titleKey: "experiences.items.golf.title",
     descriptionKey: "experiences.items.golf.description",
@@ -31,7 +34,9 @@ const EXPERIENCE_CARDS: readonly ExperienceCardData[] = [
   },
   {
     id: "destinations",
-    imageSrc: "/images/iberia-culture-valencia.jpg",
+    imageSrc: "/images/iberia-culture-valencia.webp",
+    imageSrcSet:
+      "/images/iberia-culture-valencia-sm.webp 640w, /images/iberia-culture-valencia.webp 960w",
     numberKey: "experiences.items.destinations.number",
     titleKey: "experiences.items.destinations.title",
     descriptionKey: "experiences.items.destinations.description",
@@ -39,7 +44,9 @@ const EXPERIENCE_CARDS: readonly ExperienceCardData[] = [
   },
   {
     id: "gastronomy",
-    imageSrc: "/images/iberia-gastronomy-wine.jpg",
+    imageSrc: "/images/iberia-gastronomy-wine.webp",
+    imageSrcSet:
+      "/images/iberia-gastronomy-wine-sm.webp 640w, /images/iberia-gastronomy-wine.webp 960w",
     numberKey: "experiences.items.gastronomy.number",
     titleKey: "experiences.items.gastronomy.title",
     descriptionKey: "experiences.items.gastronomy.description",
@@ -47,7 +54,9 @@ const EXPERIENCE_CARDS: readonly ExperienceCardData[] = [
   },
   {
     id: "stays",
-    imageSrc: "/images/iberia-boutique-estate.jpg",
+    imageSrc: "/images/iberia-boutique-estate.webp",
+    imageSrcSet:
+      "/images/iberia-boutique-estate-sm.webp 640w, /images/iberia-boutique-estate.webp 960w",
     numberKey: "experiences.items.stays.number",
     titleKey: "experiences.items.stays.title",
     descriptionKey: "experiences.items.stays.description",
@@ -106,7 +115,11 @@ export default function HomePage() {
         <div class="hero__media">
           <img
             class="hero__image"
-            src="/images/hero-iberia-golf.jpg"
+            src="/images/hero-iberia-golf.webp"
+            srcset="/images/hero-iberia-golf-mobile.webp 800w, /images/hero-iberia-golf.webp 1600w"
+            sizes="100vw"
+            width={1600}
+            height={900}
             alt={t("hero.imageAlt")}
             fetchpriority="high"
             decoding="async"
@@ -176,7 +189,11 @@ export default function HomePage() {
             <figure class="split-feature__media">
               <img
                 class="split-feature__image"
-                src="/images/iberia-boutique-estate.jpg"
+                src="/images/iberia-boutique-estate.webp"
+                srcset="/images/iberia-boutique-estate-sm.webp 640w, /images/iberia-boutique-estate.webp 960w"
+                sizes="(max-width: 64rem) 100vw, 50vw"
+                width={960}
+                height={720}
                 alt={t("differentWay.imageAlt")}
                 loading="lazy"
                 decoding="async"
@@ -241,6 +258,10 @@ export default function HomePage() {
                     <img
                       class="experience-card__image"
                       src={card.imageSrc}
+                      srcset={card.imageSrcSet}
+                      sizes="(max-width: 48rem) 100vw, 25vw"
+                      width={960}
+                      height={720}
                       alt={t(card.imageAltKey)}
                       loading="lazy"
                       decoding="async"
