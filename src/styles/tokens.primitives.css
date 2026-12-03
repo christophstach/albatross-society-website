@@ -70,7 +70,20 @@
 
     /* Typography families (system stacks) */
     --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-sans-zh-hans:
+      system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
+    --font-sans-zh-hant:
+      system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, "PingFang TC",
+      "Hiragino Sans CNS", "Microsoft JhengHei", "Noto Sans CJK TC", "Source Han Sans TC",
+      sans-serif;
     --font-serif: Georgia, Cambria, "Times New Roman", Times, serif;
+    --font-serif-zh-hans:
+      Georgia, Cambria, "Times New Roman", Times, "Songti SC", "Noto Serif CJK SC",
+      "Source Han Serif SC", serif;
+    --font-serif-zh-hant:
+      Georgia, Cambria, "Times New Roman", Times, "Songti TC", "Noto Serif CJK TC",
+      "Source Han Serif TC", serif;
     --font-mono:
       ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
       monospace;
@@ -92,6 +105,7 @@
     --leading-snug: 1.35;
     --leading-normal: 1.5;
     --leading-relaxed: 1.65;
+    --leading-cjk: 1.7;
 
     /* Letter spacing */
     --tracking-tighter: -0.04em;
