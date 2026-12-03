@@ -74,7 +74,7 @@ describe("HomePage", () => {
     },
     {
       locale: "zh-Hans",
-      heading: "以节奏、氛围与风土雕琢的旅程。",
+      heading: "把时间留给球场、风景，和一场不赶路的旅行。",
       title: "首页 | Albatross Society",
       canonical: "https://albatross-society.org/zh-hans",
       ogLocale: "zh_CN",
@@ -85,7 +85,7 @@ describe("HomePage", () => {
     },
     {
       locale: "zh-Hant",
-      heading: "以節奏、氛圍與風土雕琢的旅程。",
+      heading: "把時間留給球場、風景，和一場不趕路的旅行。",
       title: "首頁 | Albatross Society",
       canonical: "https://albatross-society.org/zh-hant",
       ogLocale: "zh_TW",
@@ -383,16 +383,16 @@ describe("JourneyDetailPage", () => {
     },
     {
       locale: "zh-Hans",
-      heading: "纵览伊比利亚",
-      title: "纵览伊比利亚 | Albatross Society",
+      heading: "漫游伊比利亚",
+      title: "漫游伊比利亚 | Albatross Society",
       canonical: "https://albatross-society.org/zh-hans/journeys/across-iberia",
       backHref: "/zh-hans/journeys",
       inquireHref: "/zh-hans/inquire?journey=across-iberia",
     },
     {
       locale: "zh-Hant",
-      heading: "縱覽伊比利",
-      title: "縱覽伊比利 | Albatross Society",
+      heading: "漫遊伊比利",
+      title: "漫遊伊比利 | Albatross Society",
       canonical: "https://albatross-society.org/zh-hant/journeys/across-iberia",
       backHref: "/zh-hant/journeys",
       inquireHref: "/zh-hant/inquire?journey=across-iberia",
