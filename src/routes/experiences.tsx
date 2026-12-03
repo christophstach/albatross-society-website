@@ -5,6 +5,7 @@ import { SeoHead } from "../lib/SeoHead";
 interface ExperienceFeatureData {
   readonly id: string;
   readonly imageSrc: string;
+  readonly imageSrcSet: string;
   readonly reverse: boolean;
   readonly subtle: boolean;
   readonly numberKey: TranslationKey;
@@ -16,7 +17,9 @@ interface ExperienceFeatureData {
 const EXPERIENCE_FEATURES: readonly ExperienceFeatureData[] = [
   {
     id: "golf",
-    imageSrc: "/images/iberia-fairway-morning.jpg",
+    imageSrc: "/images/iberia-fairway-morning.webp",
+    imageSrcSet:
+      "/images/iberia-fairway-morning-sm.webp 640w, /images/iberia-fairway-morning.webp 960w",
     reverse: false,
     subtle: false,
     numberKey: "experiences.items.golf.number",
@@ -26,7 +29,9 @@ const EXPERIENCE_FEATURES: readonly ExperienceFeatureData[] = [
   },
   {
     id: "destinations",
-    imageSrc: "/images/iberia-culture-valencia.jpg",
+    imageSrc: "/images/iberia-culture-valencia.webp",
+    imageSrcSet:
+      "/images/iberia-culture-valencia-sm.webp 640w, /images/iberia-culture-valencia.webp 960w",
     reverse: true,
     subtle: true,
     numberKey: "experiences.items.destinations.number",
@@ -36,7 +41,9 @@ const EXPERIENCE_FEATURES: readonly ExperienceFeatureData[] = [
   },
   {
     id: "gastronomy",
-    imageSrc: "/images/iberia-gastronomy-wine.jpg",
+    imageSrc: "/images/iberia-gastronomy-wine.webp",
+    imageSrcSet:
+      "/images/iberia-gastronomy-wine-sm.webp 640w, /images/iberia-gastronomy-wine.webp 960w",
     reverse: false,
     subtle: false,
     numberKey: "experiences.items.gastronomy.number",
@@ -46,7 +53,9 @@ const EXPERIENCE_FEATURES: readonly ExperienceFeatureData[] = [
   },
   {
     id: "stays",
-    imageSrc: "/images/iberia-boutique-estate.jpg",
+    imageSrc: "/images/iberia-boutique-estate.webp",
+    imageSrcSet:
+      "/images/iberia-boutique-estate-sm.webp 640w, /images/iberia-boutique-estate.webp 960w",
     reverse: true,
     subtle: true,
     numberKey: "experiences.items.stays.number",
@@ -115,6 +124,10 @@ export default function ExperiencesPage() {
                   <img
                     class="split-feature__image"
                     src={feature.imageSrc}
+                    srcset={feature.imageSrcSet}
+                    sizes="(max-width: 64rem) 100vw, 50vw"
+                    width={960}
+                    height={720}
                     alt={t(feature.imageAltKey)}
                     loading="lazy"
                     decoding="async"
