@@ -1,7 +1,107 @@
 # Project Agent Instructions
 
+## Orchestration & Delivery
+
 - Activate the `orchestrator` skill (`.agents/skills/orchestrator/SKILL.md`) for multi-step workflows, parallel edits, larger features or refactors, structured research/brainstorming, or risky changes. Simple, straightforward 1–2 file edits with no parallel work or risk gates may be handled directly (or in `LIGHT` orchestration mode).
 - When operating inside an orchestrated run, use **Hybrid Delegation**: the orchestrator may directly run deterministic Git lifecycle commands (ref checks, worktrees, merges, push, cleanup), quick planning lookups (up to ~3 small reads), log-redirected programmatic checks (`verify`), and small self-improvement edits to `.agents/skills/orchestrator/SKILL.md`. Always delegate actual repo implementation, broad codebase research/brainstorming, and independent QA to worker subagents defined with `enable_subagent_tools: false` in isolated Git worktrees.
 - **Delivery Mode (`delivery_mode: direct_main`):** In this repository, direct delivery to `main` is preferred—do not create extra pull requests unless explicitly requested. During orchestrated work, still isolate active edits in temporary worktrees so `main` stays clean while work is in progress. Once all verification gates pass, fast-forward/merge directly into `main`, push to `origin/main`, and clean up temporary worktrees and `orch/<run_id>/*` branches.
 - Never force-push (`--force`) or rewrite history on `main`, and always pause with a clear, non-cryptic, plain-language decision (preferring `ask_question`, matching the user's language, and hiding internal IDs/rule codes) for unapproved breaking changes, public API or schema edits, new dependencies, destructive operations, or merge conflicts.
 - Keep `.worktrees/` ignored in `.gitignore`.
+
+## Project Context
+
+- **Domain:** Albatross Society is a travel consulting company offering curated golf tours.
+- **Current Stage:** This repository is a clean, production-ready boilerplate—there is no final visual design, brand copy, or tour catalog content yet.
+- **Future Work:** Keep all upcoming UI components, layouts, and content additions grounded in the CSS token system (`src/styles/**`) and the golf travel consulting domain.
+
+## Tech Stack & Architecture
+
+- **Framework & Routing:** SolidJS 2 (`solid-js@2`, `@solidjs/web`), `@solidjs/vite-plugin` in Start mode (`ssr: true`, `serverFunctions: true`, middleware at `./src/middleware.ts`), `@solidjs/router@2`, `@solidjs/meta@2`, and `filesystem-routing` (typed routes + HTTP method handlers).
+- **Server & Edge Output:** Nitro v3 (`nitro/vite`) with `serverEntry: false` and the `cloudflare-module` preset (`compatibilityDate: "2026-12-01"`), emitting `.output/server/index.mjs` and `.output/public`.
+- **Infrastructure & Effect Runtime:** Effect-TS (`effect@4`, `@effect/platform-node`) paired with Alchemy (`alchemy`, `@alchemy.run/cloudflare`) defined in `alchemy.run.ts`.
+- **Styling:** Layered vanilla CSS custom properties in `src/styles/**` (no Tailwind or CSS-in-JS runtime).
+- **Testing & Tooling:** Vitest + `@solidjs/testing-library` + `@testing-library/jest-dom` (`jsdom`), TypeScript (`tsc --noEmit`), `oxlint` (including strict `jsx-a11y` rules), `oxfmt`, Vite 8 (`@` alias -> `./src`), `pnpm` 12 (`pnpm@12.21.0`), and Node `>=22.22.0`.
+
+## Repository Map
+
+- `alchemy.run.ts` — Effect-TS + Alchemy Cloudflare infrastructure definition
+- `vite.config.ts` — Vite 8, `filesystem-routing`, `@solidjs/vite-plugin` (Start/SSR), and Nitro v3 (`cloudflare-module`) config
+- `vitest.config.ts` — Vitest test runner and SolidJS testing configuration
+- `.oxlintrc.json`, `.oxfmtrc.json`, `tsconfig.json`, `pnpm-workspace.yaml`, `.env.example` — Linting, formatting, TypeScript, workspace, and environment templates
+- `src/Document.tsx` — Root HTML document shell (document language, head/body mounts, skip link)
+- `src/App.tsx` — Root SolidJS application shell (router, meta provider, loading boundary)
+- `src/router.ts` — Router setup connected to generated filesystem routes
+- `src/middleware.ts` — Server request middleware (security headers, request lifecycle)
+- `src/env.d.ts` — Ambient TypeScript declarations
+- `src/lib/seo.ts` — SEO metadata, canonical URL, and Schema.org JSON-LD helpers
+- `src/lib/SeoHead.tsx` — Reusable `<SeoHead>` component built on `@solidjs/meta`
+- `src/lib/seo.test.ts` — Unit tests for SEO utilities
+- `src/server/env.ts` — Typed server environment access and validation
+- `src/styles/index.css` — Main stylesheet entry importing all CSS layers in order
+- `src/styles/layers.css` — Explicit `@layer` cascade declaration
+- `src/styles/reset.css` — Baseline CSS reset
+- `src/styles/tokens.primitives.css` — Raw primitive design tokens
+- `src/styles/tokens.semantic.css` — Semantic design tokens (light/dark theme mappings)
+- `src/styles/base.css` — Base element and typography styles
+- `src/styles/a11y.css` — Accessibility utilities, focus rings, reduced motion, and forced-colors styles
+- `src/routes/index.tsx` — Home page route
+- `src/routes/index.test.tsx` — Home route component tests
+- `src/routes/[...404].tsx` — Catch-all 404 route
+- `src/routes/sitemap.xml.ts` — Dynamic XML sitemap endpoint
+- `public/robots.txt` — Crawler instructions and sitemap reference
+
+## Commands
+
+| Script            | Underlying Command                                           | Purpose                                                                 |
+| ----------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `pnpm dev`        | `vite dev`                                                   | Start local Vite + SolidJS SSR dev server                               |
+| `pnpm build`      | `vite build`                                                 | Build production client and Nitro Cloudflare Worker bundle (`.output/`) |
+| `pnpm preview`    | `vite preview`                                               | Preview the production build locally                                    |
+| `pnpm infra:plan` | `alchemy plan`                                               | Preview Alchemy infrastructure changes                                  |
+| `pnpm infra:dev`  | `alchemy dev`                                                | Run Alchemy infrastructure in dev mode                                  |
+| `pnpm deploy`     | `alchemy deploy`                                             | Deploy application and Cloudflare resources via Alchemy                 |
+| `pnpm destroy`    | `alchemy destroy`                                            | Tear down Alchemy-managed resources                                     |
+| `pnpm check`      | `pnpm fmt:check && pnpm lint && pnpm typecheck && pnpm test` | Run all formatting, linting, typechecking, and test gates               |
+| `pnpm fmt`        | `oxfmt`                                                      | Format repository files                                                 |
+| `pnpm fmt:check`  | `oxfmt --check`                                              | Verify formatting without modifying files                               |
+| `pnpm lint`       | `oxlint`                                                     | Lint source files (including `jsx-a11y`)                                |
+| `pnpm lint:fix`   | `oxlint --fix`                                               | Auto-fix safe lint issues                                               |
+| `pnpm typecheck`  | `tsc --noEmit`                                               | Run strict TypeScript typechecking                                      |
+| `pnpm test`       | `vitest run`                                                 | Execute unit and component tests                                        |
+
+## Coding & Architecture Rules
+
+### SolidJS 2 Conventions
+
+- Always import web helpers (`render`, `hydrate`, `Portal`, `isServer`, etc.) from `@solidjs/web`, never from `solid-js/web`.
+- Use SolidJS 2's `<Loading>` boundary for asynchronous rendering states.
+- Never perform untracked reactive reads in component bodies; keep reactive reads inside JSX expressions, memos, or tracked computations.
+- Keep all shared and route modules SSR-safe: never touch `window`, `document`, `localStorage`, or other browser-only globals at module scope or during synchronous server render.
+- Never install `@solidjs/start`; Start-mode SSR, middleware, and server functions are provided directly by `@solidjs/vite-plugin`.
+
+### Effect-TS & Alchemy Conventions
+
+- Declare all Cloudflare resources (Workers, domains, KV/R2/D1, bindings) in `alchemy.run.ts` using `alchemy` and `@alchemy.run/cloudflare`.
+- Never add `@cloudflare/vite-plugin` or a manual `wrangler.toml`.
+- Use `effect` v4 (`effect`, `@effect/platform-node`) for typed server logic and infrastructure programs, validating server configuration through `src/server/env.ts`.
+- Never commit secrets or `.env` files to Git, and never expose private secrets via `VITE_*` environment variables.
+
+### Token-Based CSS Rules
+
+- Author vanilla CSS inside the declared cascade: `@layer reset, tokens, base, components, utilities`.
+- Consume semantic custom properties from `src/styles/tokens.semantic.css` in components and layouts—never hardcode colors, spacing, font scales, or border radii.
+- Preserve responsive accessibility preferences across all styles: `prefers-reduced-motion`, `prefers-color-scheme`, and `forced-colors`.
+
+### SEO & Accessibility Standards
+
+- Every page route must render `<SeoHead>` (`src/lib/SeoHead.tsx`) with a unique title, description, and canonical URL.
+- Use a single `<h1>` per page, proper HTML landmarks (`<header>`, `<nav>`, `<main>`, `<footer>`), and preserve the skip-to-content link.
+- Guarantee full keyboard navigability and a high-contrast `:focus-visible` indicator on every interactive element.
+- Maintain WCAG 2.2 AA contrast ratios across light, dark, and forced-colors themes.
+- Keep Schema.org JSON-LD helpers in `src/lib/seo.ts` ready for `TravelAgency` and `TouristTrip` (curated golf tour) structured data.
+- All `oxlint` `jsx-a11y` rules in `.oxlintrc.json` must pass with zero warnings and zero errors.
+
+### Quality Gates
+
+- Run `pnpm check` and `pnpm build` before concluding changes.
+- Use `oxlint` and `oxfmt` exclusively—do not add ESLint or Prettier.
