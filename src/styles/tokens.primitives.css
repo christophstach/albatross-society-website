@@ -1,0 +1,148 @@
+@layer tokens {
+  /*
+   * Reference breakpoints (CSS custom properties cannot be used directly in @media queries):
+   * - sm:  40rem (640px)
+   * - md:  48rem (768px)
+   * - lg:  64rem (1024px)
+   * - xl:  80rem (1280px)
+   * - 2xl: 96rem (1536px)
+   */
+
+  :root {
+    /* Neutral grayscale ramp */
+    --primitive-neutral-0: #ffffff;
+    --primitive-neutral-50: #fafafa;
+    --primitive-neutral-100: #f5f5f5;
+    --primitive-neutral-200: #e5e5e5;
+    --primitive-neutral-300: #d4d4d4;
+    --primitive-neutral-400: #a3a3a3;
+    --primitive-neutral-500: #737373;
+    --primitive-neutral-600: #525252;
+    --primitive-neutral-700: #404040;
+    --primitive-neutral-800: #262626;
+    --primitive-neutral-900: #171717;
+    --primitive-neutral-950: #0a0a0a;
+
+    /*
+     * Boilerplate brand, accent, focus, and status placeholder slots.
+     * Intentionally mapped to neutral grayscale values until visual design is defined.
+     */
+    --primitive-brand-primary-light: var(--primitive-neutral-900);
+    --primitive-brand-on-primary-light: var(--primitive-neutral-0);
+    --primitive-brand-primary-dark: var(--primitive-neutral-50);
+    --primitive-brand-on-primary-dark: var(--primitive-neutral-950);
+
+    --primitive-accent-light: var(--primitive-neutral-800);
+    --primitive-accent-dark: var(--primitive-neutral-200);
+
+    --primitive-focus-light: var(--primitive-neutral-950);
+    --primitive-focus-dark: var(--primitive-neutral-0);
+
+    --primitive-status-danger-light: var(--primitive-neutral-800);
+    --primitive-status-danger-dark: var(--primitive-neutral-200);
+    --primitive-status-success-light: var(--primitive-neutral-800);
+    --primitive-status-success-dark: var(--primitive-neutral-200);
+    --primitive-status-warning-light: var(--primitive-neutral-800);
+    --primitive-status-warning-dark: var(--primitive-neutral-200);
+
+    /* Modular spacing scale */
+    --space-0: 0;
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.25rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-10: 2.5rem;
+    --space-12: 3rem;
+    --space-16: 4rem;
+    --space-20: 5rem;
+    --space-24: 6rem;
+
+    /* Fluid layout gutters and container max widths */
+    --layout-gutter: clamp(1rem, 4vw, 2rem);
+    --container-sm: 40rem;
+    --container-md: 48rem;
+    --container-lg: 64rem;
+    --container-xl: 80rem;
+    --container-prose: 65ch;
+
+    /* Typography families (system stacks) */
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-serif: Georgia, Cambria, "Times New Roman", Times, serif;
+    --font-mono:
+      ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
+      monospace;
+
+    /* Typography scale */
+    --text-xs: 0.75rem;
+    --text-sm: 0.875rem;
+    --text-base: 1rem;
+    --text-lg: 1.125rem;
+    --text-xl: 1.25rem;
+    --text-2xl: 1.5rem;
+    --text-3xl: 1.875rem;
+    --text-4xl: 2.25rem;
+    --text-5xl: 3rem;
+
+    /* Line heights */
+    --leading-none: 1;
+    --leading-tight: 1.2;
+    --leading-snug: 1.35;
+    --leading-normal: 1.5;
+    --leading-relaxed: 1.65;
+
+    /* Letter spacing */
+    --tracking-tighter: -0.04em;
+    --tracking-tight: -0.02em;
+    --tracking-normal: 0em;
+    --tracking-wide: 0.02em;
+    --tracking-wider: 0.05em;
+
+    /* Font weights */
+    --weight-regular: 400;
+    --weight-medium: 500;
+    --weight-semibold: 600;
+    --weight-bold: 700;
+
+    /* Border radii */
+    --radius-none: 0;
+    --radius-sm: 0.125rem;
+    --radius-md: 0.25rem;
+    --radius-lg: 0.5rem;
+    --radius-xl: 0.75rem;
+    --radius-full: 9999px;
+
+    /* Border widths */
+    --border-width-none: 0;
+    --border-width-thin: 1px;
+    --border-width-medium: 2px;
+    --border-width-thick: 4px;
+
+    /* Elevation / shadow slots */
+    --shadow-none: none;
+    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.06);
+    --shadow-md: 0 4px 8px -2px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.04);
+    --shadow-lg: 0 12px 24px -4px rgb(0 0 0 / 0.1), 0 4px 8px -4px rgb(0 0 0 / 0.04);
+
+    /* Z-index layers */
+    --z-base: 0;
+    --z-sticky: 100;
+    --z-overlay: 200;
+    --z-modal: 300;
+    --z-toast: 400;
+    --z-skip-link: 1000;
+
+    /* Motion durations and easings */
+    --duration-instant: 0ms;
+    --duration-fast: 120ms;
+    --duration-normal: 200ms;
+    --duration-slow: 320ms;
+
+    --ease-linear: linear;
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --ease-out: cubic-bezier(0, 0, 0.2, 1);
+    --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
