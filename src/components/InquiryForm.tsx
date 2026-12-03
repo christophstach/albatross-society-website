@@ -1,0 +1,209 @@
+import { Show, createSignal } from "solid-js";
+import { useI18n } from "../i18n";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export interface InquiryFormProps {
+  idPrefix?: string;
+}
+
+export function InquiryForm(props: InquiryFormProps) {
+  const { t } = useI18n();
+
+  const [name, setName] = createSignal("");
+  const [email, setEmail] = createSignal("");
+  const [season, setSeason] = createSignal("spring");
+  const [party, setParty] = createSignal("couple");
+  const [interest, setInterest] = createSignal("golf-and-culture");
+  const [message, setMessage] = createSignal("");
+
+  const [nameError, setNameError] = createSignal(false);
+  const [emailError, setEmailError] = createSignal(false);
+  const [submitted, setSubmitted] = createSignal(false);
+
+  const fieldId = (field: string) => `${props.idPrefix ?? "inquiry"}-${field}`;
+
+  const handleNameInput = (value: string) => {
+    setName(value);
+    if (nameError() && value.trim().length > 0) {
+      setNameError(false);
+    }
+  };
+
+  const handleEmailInput = (value: string) => {
+    setEmail(value);
+    if (emailError() && EMAIL_PATTERN.test(value.trim())) {
+      setEmailError(false);
+    }
+  };
+
+  const handleSubmit = (event: SubmitEvent) => {
+    event.preventDefault();
+
+    const isNameInvalid = name().trim().length === 0;
+    const isEmailInvalid = !EMAIL_PATTERN.test(email().trim());
+
+    setNameError(isNameInvalid);
+    setEmailError(isEmailInvalid);
+
+    if (isNameInvalid || isEmailInvalid) {
+      return;
+    }
+
+    setSubmitted(true);
+  };
+
+  const handleReset = () => {
+    setName("");
+    setEmail("");
+    setSeason("spring");
+    setParty("couple");
+    setInterest("golf-and-culture");
+    setMessage("");
+    setNameError(false);
+    setEmailError(false);
+    setSubmitted(false);
+  };
+
+  return (
+    <Show
+      when={!submitted()}
+      fallback={
+        <output class="inquiry-success" aria-live="polite">
+          <h3 class="inquiry-success__title">{t("inquiry.successTitle")}</h3>
+          <p class="inquiry-success__body">{t("inquiry.successBody")}</p>
+          <div>
+            <button type="button" class="btn btn--secondary" onClick={handleReset}>
+              {t("inquiry.successReset")}
+            </button>
+          </div>
+        </output>
+      }
+    >
+      <form class="inquiry-form" novalidate onSubmit={handleSubmit}>
+        <div class="inquiry-form__grid">
+          <div class="form-field">
+            <label class="form-label" for={fieldId("name")}>
+              {t("inquiry.nameLabel")}
+            </label>
+            <input
+              id={fieldId("name")}
+              name="name"
+              type="text"
+              class="form-input"
+              autocomplete="name"
+              required
+              placeholder={t("inquiry.namePlaceholder")}
+              value={name()}
+              onInput={(event) => handleNameInput(event.currentTarget.value)}
+              aria-invalid={nameError() ? "true" : undefined}
+              aria-describedby={nameError() ? fieldId("name-error") : undefined}
+            />
+            <Show when={nameError()}>
+              <p id={fieldId("name-error")} class="form-error" role="alert">
+                {t("inquiry.errorNameRequired")}
+              </p>
+            </Show>
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for={fieldId("email")}>
+              {t("inquiry.emailLabel")}
+            </label>
+            <input
+              id={fieldId("email")}
+              name="email"
+              type="email"
+              class="form-input"
+              autocomplete="email"
+              required
+              placeholder={t("inquiry.emailPlaceholder")}
+              value={email()}
+              onInput={(event) => handleEmailInput(event.currentTarget.value)}
+              aria-invalid={emailError() ? "true" : undefined}
+              aria-describedby={emailError() ? fieldId("email-error") : undefined}
+            />
+            <Show when={emailError()}>
+              <p id={fieldId("email-error")} class="form-error" role="alert">
+                {t("inquiry.errorEmailInvalid")}
+              </p>
+            </Show>
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for={fieldId("season")}>
+              {t("inquiry.seasonLabel")}
+            </label>
+            <select
+              id={fieldId("season")}
+              name="season"
+              class="form-select"
+              value={season()}
+              onChange={(event) => setSeason(event.currentTarget.value)}
+            >
+              <option value="spring">{t("inquiry.seasonSpring")}</option>
+              <option value="autumn">{t("inquiry.seasonAutumn")}</option>
+              <option value="custom">{t("inquiry.seasonCustom")}</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for={fieldId("party")}>
+              {t("inquiry.partyLabel")}
+            </label>
+            <select
+              id={fieldId("party")}
+              name="party"
+              class="form-select"
+              value={party()}
+              onChange={(event) => setParty(event.currentTarget.value)}
+            >
+              <option value="couple">{t("inquiry.partyCouple")}</option>
+              <option value="small-group">{t("inquiry.partySmallGroup")}</option>
+              <option value="private-club">{t("inquiry.partyPrivateClub")}</option>
+            </select>
+          </div>
+
+          <div class="form-field form-field--full">
+            <label class="form-label" for={fieldId("interest")}>
+              {t("inquiry.interestLabel")}
+            </label>
+            <select
+              id={fieldId("interest")}
+              name="interest"
+              class="form-select"
+              value={interest()}
+              onChange={(event) => setInterest(event.currentTarget.value)}
+            >
+              <option value="golf-and-culture">{t("inquiry.interestGolfAndCulture")}</option>
+              <option value="golf-focus">{t("inquiry.interestGolfFocus")}</option>
+              <option value="parallel-program">{t("inquiry.interestParallelProgram")}</option>
+            </select>
+          </div>
+
+          <div class="form-field form-field--full">
+            <label class="form-label" for={fieldId("message")}>
+              {t("inquiry.messageLabel")}
+            </label>
+            <textarea
+              id={fieldId("message")}
+              name="message"
+              class="form-textarea"
+              rows={4}
+              placeholder={t("inquiry.messagePlaceholder")}
+              value={message()}
+              onInput={(event) => setMessage(event.currentTarget.value)}
+            />
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <p class="form-note">{t("inquiry.privacyNote")}</p>
+          <button type="submit" class="btn btn--primary">
+            {t("inquiry.submitCta")}
+          </button>
+        </div>
+      </form>
+    </Show>
+  );
+}
