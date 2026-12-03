@@ -27,7 +27,13 @@ export function SiteHeader() {
 
   const canonicalPath = createMemo(() => stripLocalePrefix(location.pathname));
 
-  const isNavActive = (path: string) => canonicalPath() === path;
+  const isNavActive = (path: string) => {
+    const current = canonicalPath();
+    if (path === "/") {
+      return current === "/";
+    }
+    return current === path || current.startsWith(`${path}/`);
+  };
   const closeMenu = () => setMenuOpen(false);
 
   createEffect(
@@ -37,16 +43,16 @@ export function SiteHeader() {
     },
   );
 
+  const updateScroll = () => {
+    setScrolled(window.scrollY > 16);
+  };
+
   createEffect(
     () => !isServer,
     (isClient) => {
       if (!isClient || typeof window === "undefined") {
         return;
       }
-
-      const updateScroll = () => {
-        setScrolled(window.scrollY > 16);
-      };
 
       updateScroll();
       window.addEventListener("scroll", updateScroll, { passive: true });

@@ -1,17 +1,52 @@
-import { Show, createSignal } from "solid-js";
+import { useInRouter, useLocation } from "@solidjs/router";
+import { For, Show, createMemo, createSignal } from "solid-js";
+import { getLocalizedText, getPublishedJourneys } from "../content/journeys";
 import { useI18n } from "../i18n";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const BESPOKE_JOURNEY_VALUE = "bespoke";
 
 export interface InquiryFormProps {
-  idPrefix?: string;
+  readonly idPrefix?: string;
+  readonly initialJourney?: string;
+}
+
+function resolveJourneySelection(
+  candidate: string | undefined,
+  validSlugs: readonly string[],
+): string {
+  if (candidate === BESPOKE_JOURNEY_VALUE) {
+    return BESPOKE_JOURNEY_VALUE;
+  }
+  if (candidate && validSlugs.includes(candidate)) {
+    return candidate;
+  }
+  return validSlugs[0] ?? BESPOKE_JOURNEY_VALUE;
 }
 
 export function InquiryForm(props: InquiryFormProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const inRouter = useInRouter();
+  const location = inRouter ? useLocation() : undefined;
+
+  const publishedJourneys = getPublishedJourneys();
+  const publishedSlugs = publishedJourneys.map((item) => item.slug);
+
+  const queryJourney = createMemo(() => {
+    if (!location) {
+      return undefined;
+    }
+    const params = new URLSearchParams(location.search);
+    return params.get("journey") ?? undefined;
+  });
+
+  const defaultJourney = createMemo(() =>
+    resolveJourneySelection(props.initialJourney ?? queryJourney(), publishedSlugs),
+  );
 
   const [name, setName] = createSignal("");
   const [email, setEmail] = createSignal("");
+  const [selectedJourney, setSelectedJourney] = createSignal<string | undefined>(undefined);
   const [season, setSeason] = createSignal("spring");
   const [party, setParty] = createSignal("couple");
   const [interest, setInterest] = createSignal("golf-and-culture");
@@ -20,6 +55,8 @@ export function InquiryForm(props: InquiryFormProps) {
   const [nameError, setNameError] = createSignal(false);
   const [emailError, setEmailError] = createSignal(false);
   const [submitted, setSubmitted] = createSignal(false);
+
+  const journey = createMemo(() => selectedJourney() ?? defaultJourney());
 
   const fieldId = (field: string) => `${props.idPrefix ?? "inquiry"}-${field}`;
 
@@ -56,6 +93,7 @@ export function InquiryForm(props: InquiryFormProps) {
   const handleReset = () => {
     setName("");
     setEmail("");
+    setSelectedJourney(undefined);
     setSeason("spring");
     setParty("couple");
     setInterest("golf-and-culture");
@@ -128,6 +166,26 @@ export function InquiryForm(props: InquiryFormProps) {
                 {t("inquiry.errorEmailInvalid")}
               </p>
             </Show>
+          </div>
+
+          <div class="form-field form-field--full">
+            <label class="form-label" for={fieldId("journey")}>
+              {t("inquiry.journeyLabel")}
+            </label>
+            <select
+              id={fieldId("journey")}
+              name="journey"
+              class="form-select"
+              value={journey()}
+              onChange={(event) => setSelectedJourney(event.currentTarget.value)}
+            >
+              <For each={publishedJourneys}>
+                {(item) => (
+                  <option value={item.slug}>{getLocalizedText(item.title, locale())}</option>
+                )}
+              </For>
+              <option value={BESPOKE_JOURNEY_VALUE}>{t("inquiry.journeyBespokeOption")}</option>
+            </select>
           </div>
 
           <div class="form-field">
