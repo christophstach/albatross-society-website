@@ -187,6 +187,8 @@ export const en = {
     namePlaceholder: "e.g., Claire Lin",
     emailLabel: "Email Address",
     emailPlaceholder: "claire@example.com",
+    journeyLabel: "Journey of Interest",
+    journeyBespokeOption: "Bespoke / Private Itinerary",
     seasonLabel: "Preferred Season",
     seasonSpring: "Spring (March – May, including Las Fallas)",
     seasonAutumn: "Autumn (September – November)",
@@ -240,6 +242,22 @@ export const en = {
     ctaBody:
       "Whether you envision a ten-day coastal passage or a focused regional retreat around Las Fallas, every route is tailored to your circle.",
     ctaButton: "Arrange a Private Consultation",
+    collectionEyebrow: "Signature Collection",
+    collectionHeading: "Curated Golf Journeys",
+    collectionLead:
+      "Each Albatross Society route is composed as a private, unhurried passage—pairing championship fairways with regional gastronomy, storied estates, and parallel companion programs. Explore our inaugural signature route below, with further European and global chapters in quiet preparation.",
+    viewJourneyCta: "Explore Itinerary",
+    inquireJourneyCta: "Inquire About This Journey",
+    durationLabel: "Duration",
+    seasonLabel: "Season",
+    groupSizeLabel: "Group Size",
+    stopsLabel: "Destinations",
+    backToJourneys: "All Journeys",
+    bespokeEyebrow: "Bespoke Departures",
+    bespokeHeading: "Future Routes & Private Commissions",
+    bespokeBody:
+      "Beyond our inaugural Iberian passage, additional European and global golf routes are quietly in preparation. Should your circle have a particular region, season, or private estate in mind, our concierge composes wholly bespoke itineraries on request.",
+    bespokeCta: "Request a Private Itinerary",
   },
   experiencesPage: {
     eyebrow: "Life Along the Route",
