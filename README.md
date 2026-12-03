@@ -99,6 +99,19 @@ pnpm build
 | `pnpm typecheck`  | Run `tsc --noEmit`                                                    |
 | `pnpm test`       | Run tests with Vitest                                                 |
 
+## CI/CD (GitHub Actions)
+
+[`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) runs `pnpm check` and `pnpm build` on every pull request and push to `main`, then deploys the `prod` stage to Cloudflare via Alchemy (`pnpm exec alchemy deploy --stage prod --yes --no-input`) on every push to `main` (and on manual `workflow_dispatch`).
+
+Configure these repository settings under **Settings → Secrets and variables → Actions**:
+
+- **Secrets (required):**
+  - `CLOUDFLARE_API_TOKEN` — Cloudflare API token with **Workers Scripts: Edit**, **Account Settings: Read/Write**, and **Secrets Store: Edit** (required for Alchemy's remote `Cloudflare.state()` store)
+  - `CLOUDFLARE_ACCOUNT_ID` — 32-character hex Cloudflare account ID
+- **Variables (optional):**
+  - `SITE_URL` — Canonical site origin (defaults to `https://<CUSTOM_DOMAIN>` or `https://albatross-society.org`)
+  - `CUSTOM_DOMAIN` — Custom domain managed in your Cloudflare account
+
 ## Contributor & Agent Guidelines
 
 See [AGENTS.md](./AGENTS.md) for architecture conventions, accessibility/SEO requirements, and workflow governance. Claude Code users automatically inherit these rules via [CLAUDE.md](./CLAUDE.md).
