@@ -1,0 +1,19 @@
+{
+  "printWidth": 100,
+  "tabWidth": 2,
+  "useTabs": false,
+  "semi": true,
+  "singleQuote": false,
+  "trailingComma": "all",
+  "endOfLine": "lf",
+  "ignorePatterns": [
+    ".worktrees/**",
+    "dist/**",
+    ".output/**",
+    ".alchemy/**",
+    ".nitro/**",
+    "node_modules/**",
+    "pnpm-lock.yaml",
+    "file-routes.d.ts"
+  ]
+}
