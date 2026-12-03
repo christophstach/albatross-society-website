@@ -5,6 +5,7 @@ import {
   buildCanonicalUrl,
   buildPageTitle,
   createOrganizationJsonLd,
+  createTouristTripJsonLd,
   createWebSiteJsonLd,
   serializeJsonLd,
 } from "./seo";
@@ -142,6 +143,99 @@ describe("JSON-LD helpers", () => {
       name: "Albatross Society",
       url: "https://albatross-society.org/zh-hant",
       inLanguage: "zh-Hant",
+    });
+  });
+
+  it("builds typed TouristTrip JSON-LD with itinerary, touristType, and TravelAgency provider", () => {
+    expect(
+      createTouristTripJsonLd({
+        name: "  Iberian Golf & Lifestyle Journey  ",
+        description: "  From Lisbon and Comporta to Sotogrande and Valencia.  ",
+        url: "https://albatross-society.org/journeys",
+        inLanguage: "en",
+        touristType: ["Golf travelers", "Luxury cultural travelers", "  "],
+        itinerary: [
+          {
+            name: "Lisbon & Sintra",
+            description: "Atlantic coastal links and historic palaces.",
+            url: "https://albatross-society.org/journeys#lisbon",
+          },
+          {
+            name: "   ",
+            description: "Ignored blank stop",
+          },
+          {
+            name: "Valencia & Las Fallas",
+            description: "Mediterranean links and seasonal artistry.",
+          },
+        ],
+        provider: {
+          name: "Albatross Society",
+          url: "https://albatross-society.org",
+          sameAs: ["https://instagram.com/albatrosssociety", " "],
+        },
+      }),
+    ).toEqual({
+      "@context": "https://schema.org",
+      "@type": "TouristTrip",
+      name: "Iberian Golf & Lifestyle Journey",
+      description: "From Lisbon and Comporta to Sotogrande and Valencia.",
+      url: "https://albatross-society.org/journeys",
+      inLanguage: "en",
+      touristType: ["Golf travelers", "Luxury cultural travelers"],
+      itinerary: {
+        "@type": "ItemList",
+        numberOfItems: 2,
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            item: {
+              "@type": "TouristDestination",
+              name: "Lisbon & Sintra",
+              description: "Atlantic coastal links and historic palaces.",
+              url: "https://albatross-society.org/journeys#lisbon",
+            },
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            item: {
+              "@type": "TouristDestination",
+              name: "Valencia & Las Fallas",
+              description: "Mediterranean links and seasonal artistry.",
+            },
+          },
+        ],
+      },
+      provider: {
+        "@type": "TravelAgency",
+        name: "Albatross Society",
+        url: "https://albatross-society.org",
+        sameAs: ["https://instagram.com/albatrosssociety"],
+      },
+    });
+  });
+
+  it("builds minimal TouristTrip JSON-LD with default TravelAgency provider and omits blank optional fields", () => {
+    expect(
+      createTouristTripJsonLd({
+        name: "Algarve & Andalusia Retreat",
+        description: "   ",
+        url: "",
+        touristType: "  Golf & Gastronomy  ",
+        itinerary: [{ name: "  " }],
+      }),
+    ).toEqual({
+      "@context": "https://schema.org",
+      "@type": "TouristTrip",
+      name: "Algarve & Andalusia Retreat",
+      touristType: "Golf & Gastronomy",
+      provider: {
+        "@type": "TravelAgency",
+        name: SITE_DEFAULTS.name,
+        url: SITE_DEFAULTS.url,
+      },
     });
   });
 

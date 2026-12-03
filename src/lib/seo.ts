@@ -56,6 +56,22 @@ export interface WebSiteJsonLdInput {
   readonly inLanguage?: Locale;
 }
 
+export interface TouristTripItineraryItem {
+  readonly name: string;
+  readonly description?: string;
+  readonly url?: string;
+}
+
+export interface TouristTripJsonLdInput {
+  readonly name: string;
+  readonly description?: string;
+  readonly url?: string;
+  readonly inLanguage?: Locale;
+  readonly touristType?: string | readonly string[];
+  readonly itinerary?: readonly TouristTripItineraryItem[];
+  readonly provider?: OrganizationJsonLdInput;
+}
+
 export function buildPageTitle(pageTitle?: string, siteName?: string): string {
   const resolvedSiteName = siteName?.trim() || SITE_DEFAULTS.name;
   const trimmedTitle = pageTitle?.trim();
@@ -102,21 +118,30 @@ export function buildAlternateLinks(pathname: string, siteUrl?: string): Alterna
   return links;
 }
 
-export function createOrganizationJsonLd(input: OrganizationJsonLdInput = {}): JsonLdObject {
+function buildOrganizationFields(
+  input: OrganizationJsonLdInput,
+  defaultType: OrganizationSchemaType,
+): JsonLdObject {
   const name = input.name?.trim() || SITE_DEFAULTS.name;
   const url = (input.url ?? SITE_DEFAULTS.url).trim();
   const description = input.description?.trim();
   const logo = input.logo?.trim();
-  const sameAs = input.sameAs?.filter((entry) => entry.trim().length > 0);
+  const sameAs = input.sameAs?.map((entry) => entry.trim()).filter((entry) => entry.length > 0);
 
   return {
-    "@context": "https://schema.org",
-    "@type": input.type ?? "Organization",
+    "@type": input.type ?? defaultType,
     name,
     ...(url ? { url } : {}),
     ...(description ? { description } : {}),
     ...(logo ? { logo } : {}),
     ...(sameAs && sameAs.length > 0 ? { sameAs } : {}),
+  };
+}
+
+export function createOrganizationJsonLd(input: OrganizationJsonLdInput = {}): JsonLdObject {
+  return {
+    "@context": "https://schema.org",
+    ...buildOrganizationFields(input, "Organization"),
   };
 }
 
@@ -133,6 +158,66 @@ export function createWebSiteJsonLd(input: WebSiteJsonLdInput = {}): JsonLdObjec
     ...(url ? { url } : {}),
     ...(description ? { description } : {}),
     ...(inLanguage ? { inLanguage } : {}),
+  };
+}
+
+export function createTouristTripJsonLd(input: TouristTripJsonLdInput): JsonLdObject {
+  const name = input.name.trim();
+  const description = input.description?.trim();
+  const url = input.url?.trim();
+  const inLanguage = input.inLanguage?.trim();
+
+  let touristType: string | string[] | undefined;
+  if (typeof input.touristType === "string") {
+    const trimmed = input.touristType.trim();
+    if (trimmed) touristType = trimmed;
+  } else if (Array.isArray(input.touristType)) {
+    const cleaned = input.touristType
+      .map((entry) => entry.trim())
+      .filter((entry) => entry.length > 0);
+    if (cleaned.length > 0) touristType = cleaned;
+  }
+
+  const itineraryItems: JsonLdObject[] = [];
+  if (input.itinerary) {
+    for (const stop of input.itinerary) {
+      const stopName = stop.name.trim();
+      if (!stopName) continue;
+      const stopDescription = stop.description?.trim();
+      const stopUrl = stop.url?.trim();
+      itineraryItems.push({
+        "@type": "ListItem",
+        position: itineraryItems.length + 1,
+        item: {
+          "@type": "TouristDestination",
+          name: stopName,
+          ...(stopDescription ? { description: stopDescription } : {}),
+          ...(stopUrl ? { url: stopUrl } : {}),
+        },
+      });
+    }
+  }
+
+  const provider = buildOrganizationFields(input.provider ?? {}, "TravelAgency");
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "TouristTrip",
+    name,
+    ...(description ? { description } : {}),
+    ...(url ? { url } : {}),
+    ...(inLanguage ? { inLanguage } : {}),
+    ...(touristType ? { touristType } : {}),
+    ...(itineraryItems.length > 0
+      ? {
+          itinerary: {
+            "@type": "ItemList",
+            numberOfItems: itineraryItems.length,
+            itemListElement: itineraryItems,
+          },
+        }
+      : {}),
+    provider,
   };
 }
 
