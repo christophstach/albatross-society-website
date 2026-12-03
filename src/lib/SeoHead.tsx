@@ -54,7 +54,16 @@ export function SeoHead(props: SeoHeadProps) {
     return `${indexDirective}, ${followDirective}`;
   });
   const ogType = createMemo(() => props.ogType ?? SITE_DEFAULTS.ogType);
-  const twitterCard = createMemo(() => props.twitterCard ?? SITE_DEFAULTS.twitterCard);
+  const resolvedOgImage = createMemo(() => {
+    const explicit = props.ogImage?.trim();
+    if (explicit) return explicit;
+    if (props.noIndex) return undefined;
+    return buildCanonicalUrl("/images/hero-iberia-golf.jpg", props.siteUrl);
+  });
+  const twitterCard = createMemo(() => {
+    if (props.twitterCard) return props.twitterCard;
+    return resolvedOgImage() ? "summary_large_image" : SITE_DEFAULTS.twitterCard;
+  });
   const serializedJsonLd = createMemo(() =>
     props.jsonLd ? serializeJsonLd(props.jsonLd) : undefined,
   );
@@ -103,7 +112,7 @@ export function SeoHead(props: SeoHeadProps) {
       </For>
       <Meta property="og:type" content={ogType()} />
       <Meta property="og:title" content={fullTitle()} />
-      <Show when={props.ogImage?.trim()}>
+      <Show when={resolvedOgImage()}>
         {(image) => (
           <>
             <Meta property="og:image" content={image()} />

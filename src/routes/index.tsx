@@ -155,7 +155,7 @@ export default function HomePage() {
       {/* Section 2: Our Approach */}
       <section class="section" aria-labelledby="home-approach-heading">
         <div class="container">
-          <div class="approach">
+          <div class="approach" data-reveal="">
             <div>
               <span class="eyebrow">{t("approach.eyebrow")}</span>
               <h2 id="home-approach-heading" class="section-heading">
@@ -175,7 +175,7 @@ export default function HomePage() {
       {/* Section 3: A Different Way to Experience Iberia */}
       <section class="section section--subtle" aria-labelledby="home-different-heading">
         <div class="container">
-          <div class="split-feature">
+          <div class="split-feature" data-reveal="">
             <figure class="split-feature__media">
               <img
                 class="split-feature__image"
@@ -205,7 +205,7 @@ export default function HomePage() {
 
       {/* Section 4: Across Iberia */}
       <section class="section" aria-labelledby="home-route-heading">
-        <div class="container">
+        <div class="container" data-reveal="">
           <span class="eyebrow">{t("acrossIberia.eyebrow")}</span>
           <h2 id="home-route-heading" class="section-heading">
             {t("acrossIberia.heading")}
@@ -219,16 +219,22 @@ export default function HomePage() {
       {/* Section 5: Signature Experiences */}
       <section class="section section--dark" aria-labelledby="home-experiences-heading">
         <div class="container">
-          <span class="eyebrow">{t("experiences.eyebrow")}</span>
-          <h2 id="home-experiences-heading" class="section-heading">
-            {t("experiences.heading")}
-          </h2>
-          <p class="section-lead">{t("experiences.lead")}</p>
+          <div data-reveal="">
+            <span class="eyebrow">{t("experiences.eyebrow")}</span>
+            <h2 id="home-experiences-heading" class="section-heading">
+              {t("experiences.heading")}
+            </h2>
+            <p class="section-lead">{t("experiences.lead")}</p>
+          </div>
 
           <div class="experience-grid">
             <For each={EXPERIENCE_CARDS}>
-              {(card) => (
-                <article class="experience-card">
+              {(card, index) => (
+                <article
+                  class="experience-card"
+                  data-reveal=""
+                  data-reveal-delay={String((index() % 4) + 1)}
+                >
                   <div class="experience-card__media">
                     <img
                       class="experience-card__image"
@@ -250,7 +256,7 @@ export default function HomePage() {
             </For>
           </div>
 
-          <div class="experience-grid__cta">
+          <div class="experience-grid__cta" data-reveal="">
             <a class="btn btn--ghost-light" href={localizePath("/experiences")}>
               {t("experiences.cta")}
             </a>
@@ -261,7 +267,7 @@ export default function HomePage() {
       {/* Section 6: Atmospheric Quote Band */}
       <section class="section section--stone" aria-label={t("quote.attribution")}>
         <div class="container">
-          <figure class="quote-band">
+          <figure class="quote-band" data-reveal="">
             <hr class="divider-ornament" aria-hidden="true" />
             <blockquote class="quote-band__text">
               <p>{t("quote.statement")}</p>
@@ -274,7 +280,7 @@ export default function HomePage() {
       {/* Section 7: Private Inquiry */}
       <section class="section" aria-labelledby="home-inquiry-heading">
         <div class="container">
-          <div class="inquiry-layout">
+          <div class="inquiry-layout" data-reveal="">
             <div class="inquiry-info">
               <div>
                 <span class="eyebrow">{t("inquiry.eyebrow")}</span>

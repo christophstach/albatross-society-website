@@ -23,6 +23,7 @@ export function SiteHeader() {
   const { locale, t, localizePath } = useI18n();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = createSignal(false);
+  const [scrolled, setScrolled] = createSignal(false);
 
   const canonicalPath = createMemo(() => stripLocalePrefix(location.pathname));
 
@@ -33,6 +34,25 @@ export function SiteHeader() {
     () => location.pathname,
     () => {
       setMenuOpen(false);
+    },
+  );
+
+  createEffect(
+    () => !isServer,
+    (isClient) => {
+      if (!isClient || typeof window === "undefined") {
+        return;
+      }
+
+      const updateScroll = () => {
+        setScrolled(window.scrollY > 16);
+      };
+
+      updateScroll();
+      window.addEventListener("scroll", updateScroll, { passive: true });
+      return () => {
+        window.removeEventListener("scroll", updateScroll);
+      };
     },
   );
 
@@ -58,7 +78,7 @@ export function SiteHeader() {
 
   return (
     <>
-      <header class="site-header">
+      <header class={scrolled() ? "site-header site-header--scrolled" : "site-header"}>
         <div class="container site-header__inner">
           <a class="site-header__brand" href={localizePath("/")}>
             <BrandMark />

@@ -1498,17 +1498,180 @@
   }
 
   /* ==========================================================================
+     Quiet-Luxury Micro-Interactions & Scroll Reveal
+     ========================================================================== */
+
+  .site-header {
+    transition:
+      background-color var(--motion-duration-normal) var(--motion-ease-default),
+      box-shadow var(--motion-duration-normal) var(--motion-ease-default);
+  }
+
+  .site-header--scrolled {
+    box-shadow: var(--shadow-sm);
+  }
+
+  .site-header__nav-link::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: var(--border-width-default);
+    background-color: var(--color-gold);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--motion-duration-normal) var(--motion-ease-enter);
+  }
+
+  .site-header__nav-link:hover::after,
+  .site-header__nav-link--active::after {
+    transform: scaleX(1);
+  }
+
+  .site-footer__link {
+    position: relative;
+    display: inline-block;
+  }
+
+  .site-footer__link::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: -2px;
+    block-size: var(--border-width-default);
+    background-color: var(--color-gold);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--motion-duration-normal) var(--motion-ease-enter);
+  }
+
+  .site-footer__link:hover::after {
+    transform: scaleX(1);
+  }
+
+  .btn:hover {
+    transform: translateY(-1px);
+  }
+
+  .btn:active {
+    transform: translateY(0);
+  }
+
+  .split-feature__media {
+    overflow: hidden;
+  }
+
+  .split-feature__image {
+    transition: transform var(--motion-duration-slow) var(--motion-ease-enter);
+  }
+
+  .split-feature__media:hover .split-feature__image {
+    transform: scale(1.03);
+  }
+
+  .hero__image {
+    animation: hero-ken-burns 14s var(--motion-ease-enter) forwards;
+  }
+
+  @keyframes hero-ken-burns {
+    from {
+      transform: scale(1.06);
+    }
+
+    to {
+      transform: scale(1);
+    }
+  }
+
+  .hero__eyebrow,
+  .hero__title,
+  .hero__subtitle,
+  .hero__actions,
+  .hero__facts {
+    animation: hero-fade-up 0.7s var(--motion-ease-enter) both;
+  }
+
+  .hero__eyebrow {
+    animation-delay: 60ms;
+  }
+
+  .hero__title {
+    animation-delay: 150ms;
+  }
+
+  .hero__subtitle {
+    animation-delay: 240ms;
+  }
+
+  .hero__actions {
+    animation-delay: 330ms;
+  }
+
+  .hero__facts {
+    animation-delay: 420ms;
+  }
+
+  @keyframes hero-fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-3));
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Scroll-triggered editorial reveal (progressive enhancement via .has-reveal) */
+  .has-reveal [data-reveal] {
+    opacity: 0;
+    transform: translateY(var(--space-4));
+    transition:
+      opacity 0.65s var(--motion-ease-enter),
+      transform 0.65s var(--motion-ease-enter);
+  }
+
+  .has-reveal [data-reveal][data-reveal-delay="2"] {
+    transition-delay: 80ms;
+  }
+
+  .has-reveal [data-reveal][data-reveal-delay="3"] {
+    transition-delay: 160ms;
+  }
+
+  .has-reveal [data-reveal][data-reveal-delay="4"] {
+    transition-delay: 240ms;
+  }
+
+  .has-reveal [data-reveal].is-revealed {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ==========================================================================
      Reduced Motion & Forced Colors Safeguards
      ========================================================================== */
 
   @media (prefers-reduced-motion: reduce) {
-    .experience-card:hover .experience-card__image {
+    .experience-card:hover .experience-card__image,
+    .split-feature__media:hover .split-feature__image,
+    .btn:hover,
+    .btn:active {
       transform: none;
     }
 
     .mobile-drawer__panel,
-    .route-explorer__progress-path {
+    .route-explorer__progress-path,
+    .site-header__nav-link::after,
+    .site-footer__link::after,
+    .has-reveal [data-reveal] {
       transition: none;
+    }
+
+    .has-reveal [data-reveal] {
+      opacity: 1;
+      transform: none;
     }
 
     .route-explorer__pulse {
@@ -1516,7 +1679,13 @@
       display: none;
     }
 
-    .route-explorer__panel-body {
+    .route-explorer__panel-body,
+    .hero__image,
+    .hero__eyebrow,
+    .hero__title,
+    .hero__subtitle,
+    .hero__actions,
+    .hero__facts {
       animation: none;
     }
   }

@@ -34,6 +34,7 @@ export default function Document(props: ParentProps) {
         <meta name="color-scheme" content="light dark" />
         <meta name="theme-color" content="#f9f7f2" media="(prefers-color-scheme: light)" />
         <meta name="theme-color" content="#0e1714" media="(prefers-color-scheme: dark)" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
         <link

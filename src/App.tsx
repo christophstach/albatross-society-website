@@ -1,5 +1,6 @@
 import { useLocation } from "@solidjs/router";
-import { Loading, createMemo, type ParentProps } from "solid-js";
+import { isServer } from "@solidjs/web";
+import { Loading, createEffect, createMemo, type ParentProps } from "solid-js";
 import { SiteFooter } from "./components/SiteFooter";
 import { SiteHeader } from "./components/SiteHeader";
 import { I18nProvider, getLocaleFromPathname, useI18n } from "./i18n";
@@ -9,6 +10,55 @@ import "./styles/index.css";
 
 function AppLayout(props: ParentProps) {
   const { t } = useI18n();
+  const location = useLocation();
+
+  createEffect(
+    () => location.pathname,
+    () => {
+      if (isServer || typeof window === "undefined" || typeof document === "undefined") {
+        return;
+      }
+
+      const nodes = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
+      if (nodes.length === 0) {
+        return;
+      }
+
+      if (
+        typeof IntersectionObserver === "undefined" ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        for (const node of nodes) {
+          node.classList.add("is-revealed");
+        }
+        return;
+      }
+
+      document.documentElement.classList.add("has-reveal");
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-revealed");
+              observer.unobserve(entry.target);
+            }
+          }
+        },
+        { threshold: 0.12, rootMargin: "0px 0px -32px 0px" },
+      );
+
+      for (const node of nodes) {
+        if (!node.classList.contains("is-revealed")) {
+          observer.observe(node);
+        }
+      }
+
+      return () => {
+        observer.disconnect();
+      };
+    },
+  );
 
   return (
     <>
