@@ -52,32 +52,8 @@ export const inquiries = sqliteTable("inquiries", {
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });
 
-export const adminUsers = sqliteTable("admin_users", {
-  id: text("id").primaryKey(),
-  email: text("email").notNull().unique(),
-  googleSub: text("google_sub").notNull().unique(),
-  name: text("name").notNull(),
-  avatarUrl: text("avatar_url"),
-  lastLoginAt: integer("last_login_at", { mode: "timestamp_ms" }).notNull(),
-  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
-});
-
-export const adminSessions = sqliteTable("admin_sessions", {
-  id: text("id").primaryKey(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => adminUsers.id, { onDelete: "cascade" }),
-  tokenHash: text("token_hash").notNull().unique(),
-  expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
-  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
-});
-
 export type JourneyRow = typeof journeys.$inferSelect;
 export type NewJourneyRow = typeof journeys.$inferInsert;
 export type InquiryRow = typeof inquiries.$inferSelect;
 export type NewInquiryRow = typeof inquiries.$inferInsert;
 export type InquiryStatus = InquiryRow["status"];
-export type AdminUserRow = typeof adminUsers.$inferSelect;
-export type NewAdminUserRow = typeof adminUsers.$inferInsert;
-export type AdminSessionRow = typeof adminSessions.$inferSelect;
-export type NewAdminSessionRow = typeof adminSessions.$inferInsert;
