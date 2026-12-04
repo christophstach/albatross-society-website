@@ -1445,6 +1445,25 @@
   }
 
   @media (max-width: 47.99rem) {
+    .admin-shell {
+      overflow-x: clip;
+    }
+
+    .admin-shell fieldset,
+    .admin-section,
+    .admin-repeater-item,
+    .admin-map-builder,
+    .admin-map-builder__header,
+    .admin-map-presets,
+    .admin-quick-adds,
+    .admin-map-nudge-pad,
+    .admin-editor,
+    .admin-editor-toolbar,
+    .admin-route-workspace > * {
+      min-inline-size: 0;
+      max-inline-size: 100%;
+    }
+
     .admin-header {
       position: static;
     }
@@ -1491,6 +1510,8 @@
       display: flex;
       flex-wrap: nowrap;
       overflow-x: auto;
+      inline-size: 100%;
+      min-inline-size: 0;
       max-inline-size: 100%;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
@@ -1539,6 +1560,8 @@
     .admin-map-presets {
       flex-wrap: nowrap;
       overflow-x: auto;
+      inline-size: 100%;
+      min-inline-size: 0;
       max-inline-size: 100%;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
