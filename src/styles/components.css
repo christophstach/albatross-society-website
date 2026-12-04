@@ -1652,8 +1652,11 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
-    padding: var(--space-8);
     flex: 1;
+  }
+
+  .journey-card:has(.journey-card__media) .journey-card__body {
+    padding: var(--space-8);
   }
 
   .journey-card__eyebrow {
@@ -1786,7 +1789,7 @@
       min-block-size: 100%;
     }
 
-    .journey-catalog--single .journey-card__body {
+    .journey-catalog--single .journey-card:has(.journey-card__media) .journey-card__body {
       padding: var(--space-10);
       gap: var(--space-6);
     }
@@ -1879,6 +1882,25 @@
 
   .section--dark .journey-facts__value {
     color: var(--color-text-on-dark);
+  }
+
+  .journey-hero-media {
+    margin-block-start: var(--space-10);
+    margin-block-end: var(--space-0);
+    margin-inline: var(--space-0);
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface-stone);
+    border: var(--border-width-default) solid var(--color-border);
+  }
+
+  .journey-hero-media__image {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    object-position: center;
   }
 
   .journey-bespoke {

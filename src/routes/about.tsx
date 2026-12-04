@@ -3,6 +3,7 @@ import { ProcessSteps } from "../components/ProcessSteps";
 import { useI18n, type TranslationKey } from "../i18n";
 import { SeoHead } from "../lib/SeoHead";
 import { createOrganizationJsonLd } from "../lib/seo";
+import { resolveMediaAlt, useSiteMedia } from "../lib/siteMediaStore";
 
 interface ValueCardData {
   readonly id: string;
@@ -29,7 +30,9 @@ const SOCIETY_VALUES: readonly ValueCardData[] = [
 ];
 
 export default function AboutPage() {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const siteMedia = useSiteMedia();
+  const editorialImage = createMemo(() => siteMedia()["about.editorial"]);
 
   const jsonLd = createMemo(() =>
     createOrganizationJsonLd({
@@ -64,12 +67,16 @@ export default function AboutPage() {
             <figure class="split-feature__media">
               <img
                 class="split-feature__image"
-                src="/images/iberia-sotogrande-courtyard.webp"
-                srcset="/images/iberia-sotogrande-courtyard-sm.webp 640w, /images/iberia-sotogrande-courtyard.webp 960w"
-                sizes="(max-width: 64rem) 100vw, 50vw"
+                src={editorialImage().url}
+                srcset={editorialImage().srcSet || undefined}
+                sizes={editorialImage().srcSet ? "(max-width: 64rem) 100vw, 50vw" : undefined}
                 width={960}
                 height={720}
-                alt={t("experiences.items.stays.imageAlt")}
+                alt={resolveMediaAlt(
+                  editorialImage(),
+                  locale(),
+                  t("experiences.items.stays.imageAlt"),
+                )}
                 loading="lazy"
                 decoding="async"
               />
