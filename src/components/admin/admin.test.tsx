@@ -2,13 +2,22 @@ import { cleanup, fireEvent, render, waitFor } from "@solidjs/testing-library";
 import { createSignal, flush } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACROSS_IBERIA_JOURNEY } from "../../content/journeys/across-iberia";
+import type { MediaImage } from "../../content/media";
 import AdminDashboardPage from "../../routes/admin/index";
 import { AdminShell } from "./AdminShell";
+import { ImageUploadField } from "./ImageUploadField";
 import { InquiryList } from "./InquiryList";
 import { JourneyEditor } from "./JourneyEditor";
 import { getMapPresetById } from "./mapPresets";
+import { MediaManager } from "./MediaManager";
 import { RouteMapBuilder } from "./RouteMapBuilder";
-import type { AdminInquiryDto, AdminJourneyDto, AdminUserDto } from "./types";
+import type {
+  AdminInquiryDto,
+  AdminJourneyDto,
+  AdminMediaAssetDto,
+  AdminSiteMediaSlotDto,
+  AdminUserDto,
+} from "./types";
 
 const SAMPLE_USER: AdminUserDto = {
   id: "user-1",
@@ -81,8 +90,27 @@ describe("AdminShell", () => {
     expect(getByRole("link", { name: "New Journey" }).getAttribute("href")).toBe(
       "/admin/journeys/new",
     );
+    expect(getByRole("link", { name: "Media" }).getAttribute("href")).toBe("/admin/media");
     expect(getByRole("link", { name: "Inquiries" }).getAttribute("href")).toBe("/admin/inquiries");
     expect(getByRole("link", { name: "View Site" }).getAttribute("href")).toBe("/");
+  });
+
+  it("marks the Media nav link as active when activePath is /admin/media", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(jsonResponse({ user: SAMPLE_USER }));
+
+    const { getByRole } = render(() => (
+      <AdminShell activePath="/admin/media">
+        <h1>Media &amp; Images</h1>
+      </AdminShell>
+    ));
+
+    await waitFor(() => {
+      expect(getByRole("heading", { level: 1, name: "Media & Images" })).toBeTruthy();
+    });
+
+    const mediaLink = getByRole("link", { name: "Media" });
+    expect(mediaLink.getAttribute("href")).toBe("/admin/media");
+    expect(mediaLink.getAttribute("aria-current")).toBe("page");
   });
 
   it("shows redirecting state on 401 from /api/auth/me", async () => {
@@ -318,6 +346,55 @@ describe("JourneyEditor", () => {
       );
       expect(onDeleted).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it("submits coverImage and per-stop images in journey creation payload", async () => {
+    const onSaved = vi.fn();
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        jsonResponse({ journey: { ...SAMPLE_JOURNEY, slug: "algarve-retreat" } }, 201),
+      );
+
+    const { getByLabelText, getByRole } = render(() => (
+      <JourneyEditor mode="create" onSaved={onSaved} />
+    ));
+
+    fireEvent.input(getByLabelText("Title (EN)"), { target: { value: "Algarve Retreat" } });
+    fireEvent.input(getByLabelText("Image URL"), {
+      target: { value: "/api/media/algarve-cover.webp" },
+    });
+    flush();
+
+    // Navigate to Step 2 and add a stop with an image
+    fireEvent.click(getByRole("button", { name: "Next: Route & Map" }));
+    flush();
+
+    fireEvent.click(getByRole("button", { name: "Add Stop" }));
+    flush();
+
+    fireEvent.input(getByLabelText("Image URL"), {
+      target: { value: "/api/media/algarve-stop-1.webp" },
+    });
+    flush();
+
+    fireEvent.click(getByRole("button", { name: "Create Journey" }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/admin/journeys",
+        expect.objectContaining({ method: "POST" }),
+      );
+      expect(onSaved).toHaveBeenCalledWith("algarve-retreat");
+    });
+
+    const requestInit = fetchMock.mock.calls[0]?.[1];
+    const parsedBody = JSON.parse(String(requestInit?.body)) as {
+      coverImage?: MediaImage | null;
+      stops: { image?: MediaImage }[];
+    };
+    expect(parsedBody.coverImage).toEqual({ url: "/api/media/algarve-cover.webp" });
+    expect(parsedBody.stops[0]?.image).toEqual({ url: "/api/media/algarve-stop-1.webp" });
   });
 });
 
@@ -658,5 +735,216 @@ describe("RouteMapBuilder", () => {
     expect(mapConfig().stops[0]?.x).toBe(initialStop.x);
     expect(mapConfig().stops[0]?.y).toBe(initialStop.y);
     expect(mapConfig().routeCurvePath).toContain(`M ${initialStop.x} ${initialStop.y}`);
+  });
+});
+
+const SAMPLE_ASSET_1: AdminMediaAssetDto = {
+  key: "comporta-dunes-1.webp",
+  url: "/api/media/comporta-dunes-1.webp",
+  contentType: "image/webp",
+  size: 131072,
+  uploadedAt: "2026-12-03T10:00:00.000Z",
+  originalName: "comporta-dunes.webp",
+};
+
+const SAMPLE_ASSET_2: AdminMediaAssetDto = {
+  key: "valencia-club-2.jpg",
+  url: "/api/media/valencia-club-2.jpg",
+  contentType: "image/jpeg",
+  size: 245760,
+  uploadedAt: "2026-12-03T11:00:00.000Z",
+  originalName: "valencia-club.jpg",
+};
+
+const SAMPLE_SITE_SLOTS: AdminSiteMediaSlotDto[] = [
+  {
+    slot: "home.hero",
+    group: "home",
+    label: "Home Hero",
+    description: "Full-bleed opening photograph on the homepage.",
+    image: { url: "/images/hero-iberia-golf.webp" },
+    defaultImage: { url: "/images/hero-iberia-golf.webp" },
+    isCustomized: false,
+  },
+  {
+    slot: "about.editorial",
+    group: "about",
+    label: "About — Editorial Feature",
+    description: "Editorial feature photograph on the About page.",
+    image: { url: "/api/media/comporta-dunes-1.webp", key: "comporta-dunes-1.webp" },
+    defaultImage: { url: "/images/iberia-sotogrande-courtyard.webp" },
+    isCustomized: true,
+    updatedAt: "2026-12-03T12:00:00.000Z",
+  },
+];
+
+describe("ImageUploadField", () => {
+  it("uploads an image, picks from library, and removes the selected image", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      const method = init?.method ?? "GET";
+
+      if (url === "/api/admin/media" && method === "POST") {
+        return jsonResponse({ asset: SAMPLE_ASSET_1 }, 201);
+      }
+      if (url === "/api/admin/media" && method === "GET") {
+        return jsonResponse({ assets: [SAMPLE_ASSET_1, SAMPLE_ASSET_2] });
+      }
+      return new Response(null, { status: 404 });
+    });
+
+    const [image, setImage] = createSignal<MediaImage | undefined>(undefined);
+
+    const { getByLabelText, getByRole, getByText } = render(() => (
+      <ImageUploadField
+        label="Cover Image"
+        value={image()}
+        onChange={setImage}
+        fallbackPreviewUrl="/images/hero-iberia-golf.webp"
+        allowAltText
+      />
+    ));
+
+    expect(getByText("Default preview")).toBeTruthy();
+
+    // Direct upload
+    const fileInput = getByLabelText("Upload Cover Image") as HTMLInputElement;
+    const file = new File(["binary"], "comporta-dunes.webp", { type: "image/webp" });
+    Object.defineProperty(fileInput, "files", { value: [file], configurable: true });
+    fireEvent.change(fileInput);
+
+    await waitFor(() => {
+      expect(image()).toEqual({
+        url: "/api/media/comporta-dunes-1.webp",
+        key: "comporta-dunes-1.webp",
+      });
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/admin/media",
+      expect.objectContaining({ method: "POST" }),
+    );
+
+    // Choose from Library
+    fireEvent.click(getByRole("button", { name: "Choose from Library" }));
+
+    await waitFor(() => {
+      expect(getByText("valencia-club.jpg")).toBeTruthy();
+    });
+
+    fireEvent.click(getByRole("button", { name: /valencia-club\.jpg/i }));
+    flush();
+
+    expect(image()).toEqual({
+      url: "/api/media/valencia-club-2.jpg",
+      key: "valencia-club-2.jpg",
+    });
+
+    // Remove image
+    fireEvent.click(getByRole("button", { name: "Remove" }));
+    flush();
+
+    expect(image()).toBeUndefined();
+    expect(getByText("Default preview")).toBeTruthy();
+  });
+});
+
+describe("MediaManager", () => {
+  it("loads site media slots and R2 library, saves/resets slots, and uploads/deletes library assets", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      const method = init?.method ?? "GET";
+
+      if (url === "/api/admin/site-media" && method === "GET") {
+        return jsonResponse({ slots: SAMPLE_SITE_SLOTS });
+      }
+      if (url === "/api/admin/media" && method === "GET") {
+        return jsonResponse({ assets: [SAMPLE_ASSET_1] });
+      }
+      if (url === "/api/admin/site-media/home.hero" && method === "PUT") {
+        return jsonResponse({
+          slot: {
+            ...SAMPLE_SITE_SLOTS[0],
+            image: { url: "/api/media/valencia-club-2.jpg" },
+            isCustomized: true,
+          },
+        });
+      }
+      if (url === "/api/admin/site-media/about.editorial" && method === "DELETE") {
+        return jsonResponse({
+          slot: {
+            ...SAMPLE_SITE_SLOTS[1],
+            image: SAMPLE_SITE_SLOTS[1]!.defaultImage,
+            isCustomized: false,
+          },
+        });
+      }
+      if (url === "/api/admin/media" && method === "POST") {
+        return jsonResponse({ asset: SAMPLE_ASSET_2 }, 201);
+      }
+      if (url === "/api/admin/media/comporta-dunes-1.webp" && method === "DELETE") {
+        return jsonResponse({ deleted: true, key: "comporta-dunes-1.webp" });
+      }
+      return new Response(null, { status: 404 });
+    });
+
+    const { getAllByRole, getByLabelText, getByRole, getByText, queryByText } = render(() => (
+      <MediaManager />
+    ));
+
+    await waitFor(() => {
+      expect(getByRole("heading", { level: 4, name: "Home Hero" })).toBeTruthy();
+      expect(getByText("comporta-dunes.webp")).toBeTruthy();
+    });
+
+    // Save Home Hero slot
+    const saveButtons = getAllByRole("button", { name: "Save Slot" });
+    fireEvent.click(saveButtons[0]!);
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/admin/site-media/home.hero",
+        expect.objectContaining({ method: "PUT" }),
+      );
+      expect(getByText("Slot image saved.")).toBeTruthy();
+    });
+
+    // Reset About Editorial slot (both Home Hero and About Editorial are now customized)
+    const resetButtons = getAllByRole("button", { name: "Reset to Default" });
+    expect(resetButtons).toHaveLength(2);
+    fireEvent.click(resetButtons[1]!);
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/admin/site-media/about.editorial",
+        expect.objectContaining({ method: "DELETE" }),
+      );
+      expect(getByText("Slot reset to default image.")).toBeTruthy();
+    });
+
+    // Upload new asset to Media Library
+    const libraryInput = getByLabelText("Upload image to media library") as HTMLInputElement;
+    const file = new File(["binary"], "valencia-club.jpg", { type: "image/jpeg" });
+    Object.defineProperty(libraryInput, "files", { value: [file], configurable: true });
+    fireEvent.change(libraryInput);
+
+    await waitFor(() => {
+      expect(getByText("valencia-club.jpg")).toBeTruthy();
+    });
+
+    // Delete original asset with inline confirmation
+    const deleteButtons = getAllByRole("button", { name: "Delete" });
+    fireEvent.click(deleteButtons[1]!);
+    flush();
+
+    fireEvent.click(getByRole("button", { name: "Confirm Delete" }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/admin/media/comporta-dunes-1.webp",
+        expect.objectContaining({ method: "DELETE" }),
+      );
+      expect(queryByText("comporta-dunes.webp")).toBeNull();
+    });
   });
 });

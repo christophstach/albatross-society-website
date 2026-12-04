@@ -77,6 +77,12 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/admin/media";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/admin/media"), Extract<"default", keyof typeof import("./src/routes/admin/media")>>>;
+      $$route?: undefined;
+    },
+    {
       path: "/api/admin/inquiries/:id";
       page: false;
       $DELETE: FileRouteLazyRef<Pick<typeof import("./src/routes/api/admin/inquiries/[id]"), Extract<"DELETE", keyof typeof import("./src/routes/api/admin/inquiries/[id]")>>>;
@@ -384,6 +390,14 @@ declare module "virtual:file-routes" {
       id: "/admin/login";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/admin/login"), Extract<"default", keyof typeof import("./src/routes/admin/login")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/admin/media";
+      id: "/admin/media";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/admin/media"), Extract<"default", keyof typeof import("./src/routes/admin/media")>>>;
       $$route?: undefined;
       children?: undefined;
     },

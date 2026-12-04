@@ -11,6 +11,7 @@ export interface AdminShellProps extends ParentProps {
 const ADMIN_NAV_ITEMS = [
   { href: "/admin", label: "Dashboard & Journeys" },
   { href: "/admin/journeys/new", label: "New Journey" },
+  { href: "/admin/media", label: "Media" },
   { href: "/admin/inquiries", label: "Inquiries" },
 ] as const;
 
