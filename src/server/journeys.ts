@@ -391,8 +391,20 @@ export function validateJourneyInput(raw: unknown): ValidationResult<JourneyInpu
   if (!groupSize.ok) return groupSize;
   const eyebrow = validateLocalizedText(raw.eyebrow, "eyebrow");
   if (!eyebrow.ok) return eyebrow;
-  const title = validateLocalizedText(raw.title, "title", true);
+  const requireAllTitleLocales = status !== "draft";
+  const title = validateLocalizedText(raw.title, "title", requireAllTitleLocales);
   if (!title.ok) return title;
+  if (
+    status === "draft" &&
+    title.data.en.length === 0 &&
+    title.data["zh-Hans"].length === 0 &&
+    title.data["zh-Hant"].length === 0
+  ) {
+    return {
+      ok: false,
+      error: "title must be non-empty in at least one locale (en, zh-Hans, or zh-Hant).",
+    };
+  }
   const subtitle = validateLocalizedText(raw.subtitle, "subtitle");
   if (!subtitle.ok) return subtitle;
   const summary = validateLocalizedText(raw.summary, "summary");

@@ -186,6 +186,63 @@ describe("src/server/journeys", () => {
       ).toBe(false);
     });
 
+    it("allows draft journeys when at least one locale has a non-empty title", () => {
+      const enOnly = validateJourneyInput(
+        buildValidJourneyInput({
+          status: "draft",
+          title: { en: "Draft Title", "zh-Hans": "", "zh-Hant": "   " },
+        }),
+      );
+      expect(enOnly.ok).toBe(true);
+      if (enOnly.ok) {
+        expect(enOnly.data.title).toEqual({ en: "Draft Title", "zh-Hans": "", "zh-Hant": "" });
+      }
+
+      const zhHansOnly = validateJourneyInput(
+        buildValidJourneyInput({
+          status: "draft",
+          title: { en: "  ", "zh-Hans": "草稿标题", "zh-Hant": "" },
+        }),
+      );
+      expect(zhHansOnly.ok).toBe(true);
+      if (zhHansOnly.ok) {
+        expect(zhHansOnly.data.title).toEqual({ en: "", "zh-Hans": "草稿标题", "zh-Hant": "" });
+      }
+    });
+
+    it("rejects draft journeys when all three title locales are empty or whitespace", () => {
+      const result = validateJourneyInput(
+        buildValidJourneyInput({
+          status: "draft",
+          title: { en: "   ", "zh-Hans": "", "zh-Hant": "\t" },
+        }),
+      );
+      expect(result).toEqual({
+        ok: false,
+        error: "title must be non-empty in at least one locale (en, zh-Hans, or zh-Hant).",
+      });
+    });
+
+    it("requires non-empty title in all three locales for coming-soon journeys", () => {
+      expect(
+        validateJourneyInput(
+          buildValidJourneyInput({
+            status: "coming-soon",
+            title: { en: "Coming Soon", "zh-Hans": "", "zh-Hant": "即將推出" },
+          }),
+        ).ok,
+      ).toBe(false);
+
+      expect(
+        validateJourneyInput(
+          buildValidJourneyInput({
+            status: "coming-soon",
+            title: { en: "Coming Soon", "zh-Hans": "即将推出", "zh-Hant": "  " },
+          }),
+        ).ok,
+      ).toBe(false);
+    });
+
     it("rejects malformed localized text, touristTypes, stops, inclusions, and map fields", () => {
       expect(validateJourneyInput(buildValidJourneyInput({ region: { en: "Spain" } })).ok).toBe(
         false,
