@@ -78,3 +78,6 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL }}
           VITE_SITE_URL: ${{ vars.SITE_URL }}
           CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
+          CF_ACCESS_TEAM_DOMAIN: ${{ vars.CF_ACCESS_TEAM_DOMAIN }}
+          CF_ACCESS_AUD: ${{ vars.CF_ACCESS_AUD }}
+          ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
