@@ -5,7 +5,14 @@ import { buildAlternateLinks, buildCanonicalUrl } from "../lib/seo";
 import { extractD1Binding, extractRuntimeEnv, getSiteUrl } from "../server/env";
 import { listPublishedJourneySlugsFromDb } from "../server/journeys.ts";
 
-const STATIC_ROUTES: readonly string[] = ["/", "/journeys", "/experiences", "/about", "/inquire"];
+const STATIC_ROUTES: readonly string[] = [
+  "/",
+  "/journeys",
+  "/experiences",
+  "/about",
+  "/inquire",
+  "/privacy",
+];
 
 function escapeXml(value: string): string {
   return value
