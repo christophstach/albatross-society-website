@@ -149,12 +149,22 @@ export function RouteMapBuilder(props: RouteMapBuilderProps) {
     return map;
   });
 
+  const mapStopsById = createMemo(() => {
+    const map = new Map<string, JourneyMapStop>();
+    for (const stop of props.mapConfig.stops) {
+      map.set(stop.stopId, stop);
+    }
+    return map;
+  });
+
+  const stopIds = createMemo(() => props.mapConfig.stops.map((stop) => stop.stopId));
+
   const selectedMapStop = createMemo<JourneyMapStop | undefined>(() => {
     const id = props.selectedStopId;
     if (!id) {
       return undefined;
     }
-    return props.mapConfig.stops.find((stop) => stop.stopId === id);
+    return mapStopsById().get(id);
   });
 
   const selectedStopDisplay = createMemo(() => {
@@ -417,7 +427,8 @@ export function RouteMapBuilder(props: RouteMapBuilderProps) {
           }}
           class="admin-map-canvas__svg"
           viewBox={props.mapConfig.viewBox}
-          role="img"
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Interactive SVG canvas cannot be replaced with an HTML grouping element
+          role="group"
           aria-label="Interactive route map builder canvas"
         >
           {/* Cartographic graticule */}
@@ -541,22 +552,18 @@ export function RouteMapBuilder(props: RouteMapBuilderProps) {
           </Show>
 
           {/* Interactive stop pins */}
-          <For each={props.mapConfig.stops}>
-            {(mapStop, index) => {
-              const isSelected = () => props.selectedStopId === mapStop.stopId;
-              const isDragging = () => draggingStopId() === mapStop.stopId;
+          <For each={stopIds()}>
+            {(stopId, index) => {
+              const mapStop = () => mapStopsById().get(stopId);
+              const isSelected = () => props.selectedStopId === stopId;
+              const isDragging = () => draggingStopId() === stopId;
               const display = () =>
-                getStopDisplayText(
-                  stopsById().get(mapStop.stopId),
-                  mapStop.stopId,
-                  props.activeLocale,
-                  index(),
-                );
+                getStopDisplayText(stopsById().get(stopId), stopId, props.activeLocale, index());
 
               return (
                 <g>
                   <a
-                    href={`#stop-card-${mapStop.stopId}`}
+                    href={`#stop-card-${stopId}`}
                     class={
                       isSelected()
                         ? "admin-map-pin admin-map-pin--selected"
@@ -565,25 +572,35 @@ export function RouteMapBuilder(props: RouteMapBuilderProps) {
                           : "admin-map-pin"
                     }
                     aria-current={isSelected() ? "step" : undefined}
-                    aria-label={`Stop ${display().number}: ${display().title} (${mapStop.x}, ${mapStop.y}). Use arrow keys to move.`}
+                    aria-label={`Stop ${display().number}: ${display().title} (${mapStop()?.x ?? 0}, ${mapStop()?.y ?? 0}). Use arrow keys to move.`}
                     onClick={(event) => {
                       event.preventDefault();
-                      props.onSelectStop(mapStop.stopId);
+                      props.onSelectStop(stopId);
                     }}
-                    onPointerDown={(event) => handlePinPointerDown(mapStop.stopId, event)}
-                    onPointerMove={(event) => handlePinPointerMove(mapStop.stopId, event)}
-                    onPointerUp={(event) => handlePinPointerEnd(mapStop.stopId, event)}
-                    onPointerCancel={(event) => handlePinPointerEnd(mapStop.stopId, event)}
-                    onKeyDown={(event) => handlePinKeyDown(mapStop, event)}
+                    onPointerDown={(event) => handlePinPointerDown(stopId, event)}
+                    onPointerMove={(event) => handlePinPointerMove(stopId, event)}
+                    onPointerUp={(event) => handlePinPointerEnd(stopId, event)}
+                    onPointerCancel={(event) => handlePinPointerEnd(stopId, event)}
+                    onKeyDown={(event) => {
+                      const current = mapStop();
+                      if (current) {
+                        handlePinKeyDown(current, event);
+                      }
+                    }}
                   >
                     {/* Enlarged invisible hit target */}
-                    <circle cx={mapStop.x} cy={mapStop.y} r="22" fill="transparent" />
+                    <circle
+                      cx={mapStop()?.x ?? 0}
+                      cy={mapStop()?.y ?? 0}
+                      r="22"
+                      fill="transparent"
+                    />
 
                     {/* Outer halo */}
                     <circle
                       class="admin-map-pin__halo"
-                      cx={mapStop.x}
-                      cy={mapStop.y}
+                      cx={mapStop()?.x ?? 0}
+                      cy={mapStop()?.y ?? 0}
                       r={isSelected() ? 15 : 11}
                       fill="none"
                       stroke={isSelected() ? "var(--color-accent)" : "var(--color-gold)"}
@@ -594,8 +611,8 @@ export function RouteMapBuilder(props: RouteMapBuilderProps) {
                     {/* Pin core */}
                     <circle
                       class="admin-map-pin__core"
-                      cx={mapStop.x}
-                      cy={mapStop.y}
+                      cx={mapStop()?.x ?? 0}
+                      cy={mapStop()?.y ?? 0}
                       r={isSelected() ? 9 : 7}
                       fill={isSelected() ? "var(--color-accent)" : "var(--color-surface)"}
                       stroke="var(--color-gold)"
@@ -605,9 +622,9 @@ export function RouteMapBuilder(props: RouteMapBuilderProps) {
                     {/* Stop label */}
                     <text
                       class="admin-map-pin__label"
-                      x={mapStop.labelX}
-                      y={mapStop.labelY}
-                      text-anchor={mapStop.labelAnchor}
+                      x={mapStop()?.labelX ?? 0}
+                      y={mapStop()?.labelY ?? 0}
+                      text-anchor={mapStop()?.labelAnchor ?? "start"}
                       fill="currentColor"
                       fill-opacity={isSelected() ? 1 : 0.78}
                       font-family="var(--font-body)"
