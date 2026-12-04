@@ -138,14 +138,20 @@ export function AdminShell(props: AdminShellProps) {
           logoutUrl = data.logoutUrl;
         }
       }
+      if (logoutUrl.startsWith("/cdn-cgi/access/logout")) {
+        await fetch(logoutUrl, {
+          method: "GET",
+          credentials: "include",
+        }).catch(() => undefined);
+      }
     } catch {
-      // Fall back to Cloudflare Access logout endpoint
+      // Fall back to redirecting home after best-effort logout
     } finally {
       setUser(null);
       setAuthState("redirecting");
       setSigningOut(false);
       if (typeof window !== "undefined") {
-        window.location.assign(logoutUrl);
+        window.location.assign("/");
       }
     }
   };
