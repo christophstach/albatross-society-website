@@ -45,7 +45,7 @@ export function SiteFooter() {
                   </a>
                 </li>
                 <li>
-                  <a class="site-footer__link" href={localizePath("/journeys")}>
+                  <a class="site-footer__link" href={localizePath("/journeys/across-iberia")}>
                     {t("footer.exploreJourney")}
                   </a>
                 </li>
@@ -63,6 +63,11 @@ export function SiteFooter() {
                 <li>
                   <a class="site-footer__link" href={localizePath("/inquire")}>
                     {t("footer.contactUs")}
+                  </a>
+                </li>
+                <li>
+                  <a class="site-footer__link" href={localizePath("/privacy")}>
+                    {t("footer.privacy")}
                   </a>
                 </li>
               </ul>

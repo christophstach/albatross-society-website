@@ -1,11 +1,17 @@
 import { useInRouter, useLocation } from "@solidjs/router";
-import { isServer } from "@solidjs/web";
-import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
-import { getLocalizedText, getPublishedJourneys, type Journey } from "../content/journeys";
+import { For, Show, createMemo, createSignal } from "solid-js";
+import { getLocalizedText } from "../content/journeys";
 import { useI18n } from "../i18n";
+import { usePublishedJourneys } from "../lib/journeysStore";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const BESPOKE_JOURNEY_VALUE = "bespoke";
+
+const INTEREST_LABEL_KEYS = {
+  "golf-and-culture": "inquiry.interestGolfAndCulture",
+  "golf-focus": "inquiry.interestGolfFocus",
+  "parallel-program": "inquiry.interestParallelProgram",
+} as const;
 
 export interface InquiryFormProps {
   readonly idPrefix?: string;
@@ -26,47 +32,11 @@ function resolveJourneySelection(
 }
 
 export function InquiryForm(props: InquiryFormProps) {
-  const { locale, t } = useI18n();
+  const { locale, t, localizePath } = useI18n();
   const inRouter = useInRouter();
   const location = inRouter ? useLocation() : undefined;
 
-  const [publishedJourneys, setPublishedJourneys] =
-    createSignal<readonly Journey[]>(getPublishedJourneys());
-
-  createEffect(
-    () => (isServer ? null : true),
-    (ready) => {
-      if (!ready || typeof window === "undefined" || typeof fetch !== "function") {
-        return;
-      }
-
-      const controller = new AbortController();
-      void (async () => {
-        try {
-          const response = await fetch("/api/journeys", {
-            headers: { Accept: "application/json" },
-            signal: controller.signal,
-          });
-          if (!response.ok || controller.signal.aborted) {
-            return;
-          }
-          const payload = (await response.json()) as { journeys?: Journey[] };
-          if (Array.isArray(payload.journeys) && payload.journeys.length > 0) {
-            const livePublished = payload.journeys.filter((item) => item.status === "published");
-            if (livePublished.length > 0) {
-              setPublishedJourneys(livePublished);
-            }
-          }
-        } catch {
-          // Keep static fallback journeys when offline or in tests.
-        }
-      })();
-
-      return () => {
-        controller.abort();
-      };
-    },
-  );
+  const publishedJourneys = usePublishedJourneys();
 
   const publishedSlugs = createMemo(() => publishedJourneys().map((item) => item.slug));
 
@@ -138,6 +108,14 @@ export function InquiryForm(props: InquiryFormProps) {
 
     const activeJourney = journey();
     const journeySlug = activeJourney === BESPOKE_JOURNEY_VALUE ? null : activeJourney;
+    const interestKey =
+      INTEREST_LABEL_KEYS[interest() as keyof typeof INTEREST_LABEL_KEYS] ??
+      "inquiry.interestGolfAndCulture";
+    const emphasisPrefix = `[Emphasis: ${t(interestKey)}]`;
+    const trimmedMessage = message().trim();
+    const submittedMessage = trimmedMessage
+      ? `${emphasisPrefix}\n\n${trimmedMessage}`
+      : emphasisPrefix;
 
     setSubmitting(true);
 
@@ -154,7 +132,7 @@ export function InquiryForm(props: InquiryFormProps) {
           journeySlug,
           groupSize: party(),
           preferredSeason: season(),
-          message: message().trim(),
+          message: submittedMessage,
           locale: locale(),
         }),
       });
@@ -347,7 +325,12 @@ export function InquiryForm(props: InquiryFormProps) {
         </Show>
 
         <div class="form-actions">
-          <p class="form-note">{t("inquiry.privacyNote")}</p>
+          <p class="form-note">
+            {t("inquiry.privacyNote")}{" "}
+            <a class="inquiry-form__privacy-link" href={localizePath("/privacy")}>
+              {t("inquiry.privacyLink")}
+            </a>
+          </p>
           <button type="submit" class="btn btn--primary" disabled={submitting()}>
             {submitting() ? t("inquiry.submittingCta") : t("inquiry.submitCta")}
           </button>

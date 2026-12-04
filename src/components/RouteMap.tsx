@@ -19,8 +19,43 @@ interface ResolvedRouteStop {
 
 const AUTO_TOUR_INTERVAL_MS = 4200;
 
+interface StopMedia {
+  readonly src: string;
+  readonly srcSet: string;
+}
+
+const FALLBACK_STOP_MEDIA: StopMedia = {
+  src: "/images/iberia-fairway-morning.webp",
+  srcSet: "/images/iberia-fairway-morning-sm.webp 640w, /images/iberia-fairway-morning.webp 960w",
+};
+
+const STOP_MEDIA_BY_ID: Record<string, StopMedia> = {
+  lisbon: {
+    src: "/images/iberia-lisbon-sintra.webp",
+    srcSet: "/images/iberia-lisbon-sintra-sm.webp 640w, /images/iberia-lisbon-sintra.webp 960w",
+  },
+  algarve: {
+    src: "/images/iberia-comporta-dunes.webp",
+    srcSet: "/images/iberia-comporta-dunes-sm.webp 640w, /images/iberia-comporta-dunes.webp 960w",
+  },
+  andalusia: {
+    src: "/images/iberia-sotogrande-courtyard.webp",
+    srcSet:
+      "/images/iberia-sotogrande-courtyard-sm.webp 640w, /images/iberia-sotogrande-courtyard.webp 960w",
+  },
+  valencia: {
+    src: "/images/iberia-culture-valencia.webp",
+    srcSet:
+      "/images/iberia-culture-valencia-sm.webp 640w, /images/iberia-culture-valencia.webp 960w",
+  },
+};
+
+function getStopMedia(stopId: string): StopMedia {
+  return STOP_MEDIA_BY_ID[stopId] ?? FALLBACK_STOP_MEDIA;
+}
+
 export function RouteMap(props: RouteMapProps) {
-  const { locale, t } = useI18n();
+  const { locale, t, localizePath } = useI18n();
   const [selectedStopId, setSelectedStopId] = createSignal<string | undefined>(undefined);
   const [isPlaying, setIsPlaying] = createSignal(false);
   const tabRefs = new Map<string, HTMLButtonElement>();
@@ -463,49 +498,74 @@ export function RouteMap(props: RouteMapProps) {
                 aria-labelledby={`route-tab-${entry().stop.id}`}
               >
                 <Show when={activeEntry()} keyed>
-                  {(current) => (
-                    <div class="route-explorer__panel-body">
-                      <div class="route-explorer__chapter-num">
-                        {getLocalizedText(current.stop.number, locale())}
-                      </div>
-                      <div class="route-explorer__chapter-region">
-                        {getLocalizedText(current.stop.region, locale())}
-                      </div>
-                      <h3 class="route-explorer__chapter-title">
-                        {getLocalizedText(current.stop.title, locale())}
-                      </h3>
-                      <p class="route-explorer__chapter-desc">
-                        {getLocalizedText(current.stop.summary, locale())}
-                      </p>
+                  {(current) => {
+                    const media = getStopMedia(current.stop.id);
+                    const stopTitle = () => getLocalizedText(current.stop.title, locale());
+                    const stopRegion = () => getLocalizedText(current.stop.region, locale());
 
-                      <dl class="route-explorer__highlights">
-                        <div class="route-explorer__highlight">
-                          <dt class="route-explorer__highlight-label">
-                            {t("acrossIberia.golfLabel")}
-                          </dt>
-                          <dd class="route-explorer__highlight-value">
-                            {getLocalizedText(current.stop.golf, locale())}
-                          </dd>
+                    return (
+                      <div class="route-explorer__panel-body">
+                        <div class="route-map__stop-media">
+                          <img
+                            class="route-map__stop-image"
+                            src={media.src}
+                            srcset={media.srcSet}
+                            sizes="(max-width: 64rem) 100vw, 45vw"
+                            alt={`${stopTitle()} — ${stopRegion()}`}
+                            width={960}
+                            height={720}
+                            loading="lazy"
+                            decoding="async"
+                          />
                         </div>
-                        <div class="route-explorer__highlight">
-                          <dt class="route-explorer__highlight-label">
-                            {t("acrossIberia.cultureLabel")}
-                          </dt>
-                          <dd class="route-explorer__highlight-value">
-                            {getLocalizedText(current.stop.culture, locale())}
-                          </dd>
+
+                        <div class="route-explorer__chapter-num">
+                          {getLocalizedText(current.stop.number, locale())}
                         </div>
-                        <div class="route-explorer__highlight">
-                          <dt class="route-explorer__highlight-label">
-                            {t("acrossIberia.stayLabel")}
-                          </dt>
-                          <dd class="route-explorer__highlight-value">
-                            {getLocalizedText(current.stop.stay, locale())}
-                          </dd>
+                        <div class="route-explorer__chapter-region">{stopRegion()}</div>
+                        <h3 class="route-explorer__chapter-title">{stopTitle()}</h3>
+                        <p class="route-explorer__chapter-desc">
+                          {getLocalizedText(current.stop.summary, locale())}
+                        </p>
+
+                        <dl class="route-explorer__highlights">
+                          <div class="route-explorer__highlight">
+                            <dt class="route-explorer__highlight-label">
+                              {t("acrossIberia.golfLabel")}
+                            </dt>
+                            <dd class="route-explorer__highlight-value">
+                              {getLocalizedText(current.stop.golf, locale())}
+                            </dd>
+                          </div>
+                          <div class="route-explorer__highlight">
+                            <dt class="route-explorer__highlight-label">
+                              {t("acrossIberia.cultureLabel")}
+                            </dt>
+                            <dd class="route-explorer__highlight-value">
+                              {getLocalizedText(current.stop.culture, locale())}
+                            </dd>
+                          </div>
+                          <div class="route-explorer__highlight">
+                            <dt class="route-explorer__highlight-label">
+                              {t("acrossIberia.stayLabel")}
+                            </dt>
+                            <dd class="route-explorer__highlight-value">
+                              {getLocalizedText(current.stop.stay, locale())}
+                            </dd>
+                          </div>
+                        </dl>
+
+                        <div class="route-map__stop-footer">
+                          <a
+                            class="text-link"
+                            href={localizePath(`/inquire?journey=${props.journey.slug}`)}
+                          >
+                            {t("acrossIberia.inquireChapter")}
+                          </a>
                         </div>
-                      </dl>
-                    </div>
-                  )}
+                      </div>
+                    );
+                  }}
                 </Show>
               </div>
             )}
