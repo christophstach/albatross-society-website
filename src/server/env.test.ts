@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import type { D1Database } from "@cloudflare/workers-types";
+import type { D1Database, R2Bucket } from "@cloudflare/workers-types";
 import { ConfigProvider, Effect } from "effect";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { WebsiteEnv } from "../../alchemy.run.ts";
@@ -10,6 +10,7 @@ import {
   SiteConfig,
   SiteConfigLive,
   extractD1Binding,
+  extractR2Binding,
   getAuthConfig,
   getSiteConfigEffect,
   getSiteUrl,
@@ -138,6 +139,22 @@ describe("src/server/env", () => {
     expect(extractD1Binding({ DB: null })).toBeUndefined();
     expect(extractD1Binding({})).toBeUndefined();
     expect(extractD1Binding(undefined)).toBeUndefined();
+  });
+
+  it("extracts an R2Bucket binding when MEDIA has get, put, delete, and list methods", () => {
+    const fakeR2 = {
+      get: () => Promise.resolve(null),
+      put: () => Promise.resolve(null),
+      delete: () => Promise.resolve(),
+      list: () => Promise.resolve({ objects: [], truncated: false, delimitedPrefixes: [] }),
+    } as unknown as R2Bucket;
+
+    expect(extractR2Binding({ MEDIA: fakeR2 })).toBe(fakeR2);
+    expect(extractR2Binding({ MEDIA: { get: () => null } })).toBeUndefined();
+    expect(extractR2Binding({ MEDIA: "not-an-r2-binding" })).toBeUndefined();
+    expect(extractR2Binding({ MEDIA: null })).toBeUndefined();
+    expect(extractR2Binding({})).toBeUndefined();
+    expect(extractR2Binding(undefined)).toBeUndefined();
   });
 
   it("parses and normalizes Cloudflare Access auth configuration from env", () => {

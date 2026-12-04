@@ -4,6 +4,7 @@ import type {
   JourneyMapConfig,
   JourneyStop,
   LocalizedText,
+  MediaImage,
 } from "../content/journeys/types.ts";
 
 export const journeys = sqliteTable("journeys", {
@@ -31,6 +32,7 @@ export const journeys = sqliteTable("journeys", {
   stops: text("stops", { mode: "json" }).$type<readonly JourneyStop[]>().notNull(),
   inclusions: text("inclusions", { mode: "json" }).$type<readonly JourneyInclusion[]>().notNull(),
   map: text("map", { mode: "json" }).$type<JourneyMapConfig>().notNull(),
+  coverImage: text("cover_image", { mode: "json" }).$type<MediaImage | null>(),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });
@@ -52,8 +54,18 @@ export const inquiries = sqliteTable("inquiries", {
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });
 
+export const siteMedia = sqliteTable("site_media", {
+  slot: text("slot").primaryKey(),
+  imageUrl: text("image_url").notNull(),
+  imageKey: text("image_key"),
+  alt: text("alt", { mode: "json" }).$type<LocalizedText | null>(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+});
+
 export type JourneyRow = typeof journeys.$inferSelect;
 export type NewJourneyRow = typeof journeys.$inferInsert;
 export type InquiryRow = typeof inquiries.$inferSelect;
 export type NewInquiryRow = typeof inquiries.$inferInsert;
 export type InquiryStatus = InquiryRow["status"];
+export type SiteMediaRow = typeof siteMedia.$inferSelect;
+export type NewSiteMediaRow = typeof siteMedia.$inferInsert;

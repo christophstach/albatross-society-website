@@ -1,4 +1,4 @@
-import type { D1Database } from "@cloudflare/workers-types";
+import type { D1Database, R2Bucket } from "@cloudflare/workers-types";
 import { Config, ConfigProvider, Context, Effect, Layer, Option } from "effect";
 
 export const DEFAULT_SITE_URL = "https://albatross-society.org";
@@ -137,6 +137,30 @@ export function extractD1Binding(env?: RuntimeEnvInput): D1Database | undefined 
     typeof candidate.prepare === "function"
   ) {
     return candidate as D1Database;
+  }
+
+  return undefined;
+}
+
+export function extractR2Binding(env?: RuntimeEnvInput): R2Bucket | undefined {
+  if (!env) {
+    return undefined;
+  }
+
+  const candidate = env.MEDIA;
+  if (
+    typeof candidate === "object" &&
+    candidate !== null &&
+    "get" in candidate &&
+    typeof candidate.get === "function" &&
+    "put" in candidate &&
+    typeof candidate.put === "function" &&
+    "delete" in candidate &&
+    typeof candidate.delete === "function" &&
+    "list" in candidate &&
+    typeof candidate.list === "function"
+  ) {
+    return candidate as R2Bucket;
   }
 
   return undefined;

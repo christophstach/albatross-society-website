@@ -108,6 +108,34 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/api/admin/media/:key";
+      page: false;
+      $DELETE: FileRouteLazyRef<Pick<typeof import("./src/routes/api/admin/media/[key]"), Extract<"DELETE", keyof typeof import("./src/routes/api/admin/media/[key]")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/api/admin/media/";
+      page: false;
+      $GET: FileRouteLazyRef<Pick<typeof import("./src/routes/api/admin/media/index"), Extract<"GET", keyof typeof import("./src/routes/api/admin/media/index")>>>;
+      $POST: FileRouteLazyRef<Pick<typeof import("./src/routes/api/admin/media/index"), Extract<"POST", keyof typeof import("./src/routes/api/admin/media/index")>>>;
+      $HEAD: FileRouteLazyRef<Pick<typeof import("./src/routes/api/admin/media/index"), Extract<"GET", keyof typeof import("./src/routes/api/admin/media/index")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/api/admin/site-media/:slot";
+      page: false;
+      $PUT: FileRouteLazyRef<Pick<typeof import("./src/routes/api/admin/site-media/[slot]"), Extract<"PUT", keyof typeof import("./src/routes/api/admin/site-media/[slot]")>>>;
+      $DELETE: FileRouteLazyRef<Pick<typeof import("./src/routes/api/admin/site-media/[slot]"), Extract<"DELETE", keyof typeof import("./src/routes/api/admin/site-media/[slot]")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/api/admin/site-media/";
+      page: false;
+      $GET: FileRouteLazyRef<Pick<typeof import("./src/routes/api/admin/site-media/index"), Extract<"GET", keyof typeof import("./src/routes/api/admin/site-media/index")>>>;
+      $HEAD: FileRouteLazyRef<Pick<typeof import("./src/routes/api/admin/site-media/index"), Extract<"GET", keyof typeof import("./src/routes/api/admin/site-media/index")>>>;
+      $$route?: undefined;
+    },
+    {
       path: "/api/auth/logout";
       page: false;
       $POST: FileRouteLazyRef<Pick<typeof import("./src/routes/api/auth/logout"), Extract<"POST", keyof typeof import("./src/routes/api/auth/logout")>>>;
@@ -131,6 +159,20 @@ declare module "virtual:file-routes" {
       page: false;
       $GET: FileRouteLazyRef<Pick<typeof import("./src/routes/api/journeys"), Extract<"GET", keyof typeof import("./src/routes/api/journeys")>>>;
       $HEAD: FileRouteLazyRef<Pick<typeof import("./src/routes/api/journeys"), Extract<"GET", keyof typeof import("./src/routes/api/journeys")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/api/media/:key";
+      page: false;
+      $GET: FileRouteLazyRef<Pick<typeof import("./src/routes/api/media/[key]"), Extract<"GET", keyof typeof import("./src/routes/api/media/[key]")>>>;
+      $HEAD: FileRouteLazyRef<Pick<typeof import("./src/routes/api/media/[key]"), Extract<"GET", keyof typeof import("./src/routes/api/media/[key]")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/api/site-media";
+      page: false;
+      $GET: FileRouteLazyRef<Pick<typeof import("./src/routes/api/site-media"), Extract<"GET", keyof typeof import("./src/routes/api/site-media")>>>;
+      $HEAD: FileRouteLazyRef<Pick<typeof import("./src/routes/api/site-media"), Extract<"GET", keyof typeof import("./src/routes/api/site-media")>>>;
       $$route?: undefined;
     },
     {

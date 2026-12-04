@@ -35,6 +35,7 @@ export async function ensureSeededJourneys(db: AppDb): Promise<void> {
       stops: ACROSS_IBERIA_JOURNEY.stops,
       inclusions: ACROSS_IBERIA_JOURNEY.inclusions,
       map: ACROSS_IBERIA_JOURNEY.map,
+      coverImage: ACROSS_IBERIA_JOURNEY.coverImage ?? null,
       createdAt: now,
       updatedAt: now,
     })

@@ -52,6 +52,7 @@ function buildJourneyRow(overrides: Partial<JourneyRow> = {}): JourneyRow {
     stops: ACROSS_IBERIA_JOURNEY.stops,
     inclusions: ACROSS_IBERIA_JOURNEY.inclusions,
     map: ACROSS_IBERIA_JOURNEY.map,
+    coverImage: null,
     createdAt: now,
     updatedAt: now,
     ...overrides,
@@ -288,6 +289,56 @@ describe("src/server/journeys", () => {
               ...ACROSS_IBERIA_JOURNEY.map,
               coordinateLabels: [{ x: 10, y: 20, text: "42°N", anchor: "invalid" }],
             },
+          }),
+        ).ok,
+      ).toBe(false);
+    });
+
+    it("accepts valid coverImage and stop image fields and rejects unsafe URLs", () => {
+      const valid = validateJourneyInput(
+        buildValidJourneyInput({
+          coverImage: {
+            url: "/api/media/iberia-cover.webp",
+            key: "iberia-cover.webp",
+            alt: { en: "Iberia coast", "zh-Hans": "伊比利亚海岸", "zh-Hant": "伊比利亞海岸" },
+          },
+          stops: ACROSS_IBERIA_JOURNEY.stops.map((stop, idx) =>
+            idx === 0
+              ? {
+                  ...stop,
+                  image: {
+                    url: "https://cdn.albatross-society.org/stop-1.webp",
+                  },
+                }
+              : stop,
+          ),
+        }),
+      );
+      expect(valid.ok).toBe(true);
+      if (valid.ok) {
+        expect(valid.data.coverImage?.url).toBe("/api/media/iberia-cover.webp");
+        expect(valid.data.stops[0]?.image?.url).toBe(
+          "https://cdn.albatross-society.org/stop-1.webp",
+        );
+      }
+
+      expect(
+        validateJourneyInput(
+          buildValidJourneyInput({
+            coverImage: { url: "javascript:alert(1)" },
+          }),
+        ).ok,
+      ).toBe(false);
+
+      expect(
+        validateJourneyInput(
+          buildValidJourneyInput({
+            stops: [
+              {
+                ...ACROSS_IBERIA_JOURNEY.stops[0],
+                image: { url: "data:image/png;base64,AAAA" },
+              },
+            ],
           }),
         ).ok,
       ).toBe(false);

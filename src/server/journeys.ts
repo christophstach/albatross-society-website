@@ -11,10 +11,12 @@ import {
   type JourneyStop,
   type LocalizedText,
 } from "../content/journeys/index.ts";
-import type { JourneyMapCoordinateLabel } from "../content/journeys/types.ts";
+import type { JourneyMapCoordinateLabel, MediaImage } from "../content/journeys/types.ts";
+import { isSafeImageUrl } from "../content/media.ts";
 import type { AppDb } from "../db/client.ts";
 import { journeys, type JourneyRow } from "../db/schema.ts";
 import { ensureSeededJourneys } from "../db/seed.ts";
+import { isValidMediaKey } from "./media.ts";
 
 export interface JourneyRecord extends Journey {
   readonly id: string;
@@ -113,6 +115,76 @@ function validateStringArray(raw: unknown, fieldName: string): ValidationResult<
   return { ok: true, data: items };
 }
 
+function validateOptionalMediaImage(
+  raw: unknown,
+  fieldName: string,
+): ValidationResult<MediaImage | undefined> {
+  if (raw === undefined || raw === null) {
+    return { ok: true, data: undefined };
+  }
+
+  if (!isPlainObject(raw)) {
+    return { ok: false, error: `${fieldName} must be an object.` };
+  }
+
+  if (typeof raw.url !== "string" || !isSafeImageUrl(raw.url)) {
+    return {
+      ok: false,
+      error: `${fieldName}.url must be a valid relative /images/ or /api/media/ path, or an https:// URL.`,
+    };
+  }
+
+  let key: string | undefined;
+  if (raw.key !== undefined && raw.key !== null) {
+    if (typeof raw.key !== "string") {
+      return { ok: false, error: `${fieldName}.key must be a string.` };
+    }
+    const trimmedKey = raw.key.trim();
+    if (trimmedKey.length > 0) {
+      if (!isValidMediaKey(trimmedKey)) {
+        return { ok: false, error: `${fieldName}.key is not a valid media key.` };
+      }
+      key = trimmedKey;
+    }
+  }
+
+  let alt: LocalizedText | undefined;
+  if (raw.alt !== undefined && raw.alt !== null) {
+    const validatedAlt = validateLocalizedText(raw.alt, `${fieldName}.alt`);
+    if (!validatedAlt.ok) {
+      return validatedAlt;
+    }
+    if (
+      validatedAlt.data.en.length > 0 ||
+      validatedAlt.data["zh-Hans"].length > 0 ||
+      validatedAlt.data["zh-Hant"].length > 0
+    ) {
+      alt = validatedAlt.data;
+    }
+  }
+
+  let srcSet: string | undefined;
+  if (raw.srcSet !== undefined && raw.srcSet !== null) {
+    if (typeof raw.srcSet !== "string") {
+      return { ok: false, error: `${fieldName}.srcSet must be a string.` };
+    }
+    const trimmedSrcSet = raw.srcSet.trim();
+    if (trimmedSrcSet.length > 0) {
+      srcSet = trimmedSrcSet;
+    }
+  }
+
+  return {
+    ok: true,
+    data: {
+      url: raw.url.trim(),
+      ...(key ? { key } : {}),
+      ...(alt ? { alt } : {}),
+      ...(srcSet ? { srcSet } : {}),
+    },
+  };
+}
+
 function validateStops(raw: unknown): ValidationResult<readonly JourneyStop[]> {
   if (!Array.isArray(raw)) {
     return { ok: false, error: "stops must be an array." };
@@ -143,6 +215,8 @@ function validateStops(raw: unknown): ValidationResult<readonly JourneyStop[]> {
     if (!culture.ok) return culture;
     const stay = validateLocalizedText(item.stay, `stops[${i}].stay`);
     if (!stay.ok) return stay;
+    const image = validateOptionalMediaImage(item.image, `stops[${i}].image`);
+    if (!image.ok) return image;
 
     stops.push({
       id: item.id.trim(),
@@ -153,6 +227,7 @@ function validateStops(raw: unknown): ValidationResult<readonly JourneyStop[]> {
       golf: golf.data,
       culture: culture.data,
       stay: stay.data,
+      ...(image.data ? { image: image.data } : {}),
     });
   }
 
@@ -432,6 +507,9 @@ export function validateJourneyInput(raw: unknown): ValidationResult<JourneyInpu
   const map = validateMap(raw.map);
   if (!map.ok) return map;
 
+  const coverImage = validateOptionalMediaImage(raw.coverImage, "coverImage");
+  if (!coverImage.ok) return coverImage;
+
   return {
     ok: true,
     data: {
@@ -456,6 +534,7 @@ export function validateJourneyInput(raw: unknown): ValidationResult<JourneyInpu
       stops: stops.data,
       inclusions: inclusions.data,
       map: map.data,
+      ...(coverImage.data ? { coverImage: coverImage.data } : {}),
     },
   };
 }
@@ -482,6 +561,7 @@ function rowToJourney(row: JourneyRow): Journey {
     stops: row.stops,
     inclusions: row.inclusions,
     map: row.map,
+    ...(row.coverImage ? { coverImage: row.coverImage } : {}),
   };
 }
 
@@ -591,6 +671,7 @@ export async function createJourney(db: AppDb, input: JourneyInput): Promise<Jou
       stops: input.stops,
       inclusions: input.inclusions,
       map: input.map,
+      coverImage: input.coverImage ?? null,
       createdAt: now,
       updatedAt: now,
     })
@@ -640,6 +721,7 @@ export async function updateJourney(
       stops: input.stops,
       inclusions: input.inclusions,
       map: input.map,
+      coverImage: input.coverImage ?? null,
       updatedAt: now,
     })
     .where(eq(journeys.slug, slug))

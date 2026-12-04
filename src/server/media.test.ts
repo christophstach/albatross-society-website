@@ -1,0 +1,243 @@
+// @vitest-environment node
+
+import type { R2Bucket, R2Object, R2ObjectBody } from "@cloudflare/workers-types";
+import type { APIEvent } from "filesystem-routing/api";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { GET as getMediaRoute } from "../routes/api/media/[key].ts";
+import {
+  MAX_MEDIA_FILE_SIZE,
+  deleteMedia,
+  getMediaObject,
+  isValidMediaKey,
+  listMedia,
+  resetInMemoryMediaStore,
+  uploadMedia,
+} from "./media.ts";
+
+function createMockR2Bucket() {
+  const store = new Map<
+    string,
+    {
+      body: ArrayBuffer;
+      httpMetadata?: { contentType?: string; cacheControl?: string };
+      customMetadata?: Record<string, string>;
+      uploaded: Date;
+      etag: string;
+    }
+  >();
+
+  const bucket = {
+    put: vi.fn(
+      async (
+        key: string,
+        value: ArrayBuffer,
+        options?: {
+          httpMetadata?: { contentType?: string; cacheControl?: string };
+          customMetadata?: Record<string, string>;
+        },
+      ) => {
+        store.set(key, {
+          body: value,
+          httpMetadata: options?.httpMetadata,
+          customMetadata: options?.customMetadata,
+          uploaded: new Date("2026-06-01T12:00:00.000Z"),
+          etag: `etag-${key}`,
+        });
+        return {} as R2Object;
+      },
+    ),
+    get: vi.fn(async (key: string) => {
+      const entry = store.get(key);
+      if (!entry) return null;
+      return {
+        key,
+        body: new ReadableStream({
+          start(controller) {
+            controller.enqueue(new Uint8Array(entry.body));
+            controller.close();
+          },
+        }),
+        size: entry.body.byteLength,
+        etag: entry.etag,
+        httpEtag: `"${entry.etag}"`,
+        httpMetadata: entry.httpMetadata,
+        customMetadata: entry.customMetadata,
+        uploaded: entry.uploaded,
+      } as unknown as R2ObjectBody;
+    }),
+    head: vi.fn(async (key: string) => {
+      const entry = store.get(key);
+      if (!entry) return null;
+      return { key, size: entry.body.byteLength } as R2Object;
+    }),
+    delete: vi.fn(async (key: string) => {
+      store.delete(key);
+    }),
+    list: vi.fn(async () => ({
+      objects: [...store.entries()].map(([key, entry]) => ({
+        key,
+        size: entry.body.byteLength,
+        uploaded: entry.uploaded,
+        httpMetadata: entry.httpMetadata,
+        customMetadata: entry.customMetadata,
+      })),
+      truncated: false,
+      delimitedPrefixes: [],
+    })),
+  };
+
+  return { bucket: bucket as unknown as R2Bucket, mocks: bucket };
+}
+
+describe("src/server/media", () => {
+  beforeEach(() => {
+    resetInMemoryMediaStore();
+  });
+
+  describe("isValidMediaKey", () => {
+    it("accepts valid lowercase keys with allowed image extensions", () => {
+      expect(isValidMediaKey("hero-photo-1234.webp")).toBe(true);
+      expect(isValidMediaKey("a.jpg")).toBe(true);
+      expect(isValidMediaKey("course_01.jpeg")).toBe(true);
+      expect(isValidMediaKey("clubhouse-2026.png")).toBe(true);
+      expect(isValidMediaKey("sunset.avif")).toBe(true);
+    });
+
+    it("rejects traversal, slashes, uppercase, SVG, and malformed keys", () => {
+      expect(isValidMediaKey("../secret.webp")).toBe(false);
+      expect(isValidMediaKey("a..b.webp")).toBe(false);
+      expect(isValidMediaKey("dir/file.webp")).toBe(false);
+      expect(isValidMediaKey("dir\\file.webp")).toBe(false);
+      expect(isValidMediaKey("Hero.webp")).toBe(false);
+      expect(isValidMediaKey("vector.svg")).toBe(false);
+      expect(isValidMediaKey("-leading.webp")).toBe(false);
+      expect(isValidMediaKey("")).toBe(false);
+    });
+  });
+
+  describe("validation and in-memory fallback", () => {
+    it("uploads, lists, reads, and deletes media in memory when bucket is undefined", async () => {
+      const file = new File([new Uint8Array([1, 2, 3, 4])], "Fairway Sunrise.WEBP", {
+        type: "image/webp",
+      });
+
+      const uploaded = await uploadMedia(undefined, file, {
+        now: new Date("2026-06-01T10:00:00.000Z"),
+      });
+      expect(uploaded.ok).toBe(true);
+      if (!uploaded.ok) return;
+
+      expect(isValidMediaKey(uploaded.asset.key)).toBe(true);
+      expect(uploaded.asset.url).toBe(`/api/media/${uploaded.asset.key}`);
+      expect(uploaded.asset.contentType).toBe("image/webp");
+      expect(uploaded.asset.size).toBe(4);
+      expect(uploaded.asset.originalName).toBe("Fairway Sunrise.WEBP");
+
+      const listed = await listMedia(undefined);
+      expect(listed).toHaveLength(1);
+      expect(listed[0]?.key).toBe(uploaded.asset.key);
+
+      const obj = await getMediaObject(undefined, uploaded.asset.key);
+      expect(obj).toBeDefined();
+      expect(obj?.contentType).toBe("image/webp");
+      expect(obj?.size).toBe(4);
+
+      expect(await deleteMedia(undefined, uploaded.asset.key)).toBe(true);
+      expect(await deleteMedia(undefined, uploaded.asset.key)).toBe(false);
+      expect(await getMediaObject(undefined, uploaded.asset.key)).toBeUndefined();
+    });
+
+    it("rejects SVG, unsupported MIME types, empty files, and files over 10 MB", async () => {
+      const svgFile = new File(["<svg></svg>"], "xss.svg", { type: "image/svg+xml" });
+      const svgResult = await uploadMedia(undefined, svgFile);
+      expect(svgResult.ok).toBe(false);
+      if (!svgResult.ok) expect(svgResult.status).toBe(400);
+
+      const textFile = new File(["hello"], "note.txt", { type: "text/plain" });
+      const textResult = await uploadMedia(undefined, textFile);
+      expect(textResult.ok).toBe(false);
+      if (!textResult.ok) expect(textResult.status).toBe(400);
+
+      const emptyFile = new File([], "empty.png", { type: "image/png" });
+      const emptyResult = await uploadMedia(undefined, emptyFile);
+      expect(emptyResult.ok).toBe(false);
+      if (!emptyResult.ok) expect(emptyResult.status).toBe(400);
+
+      const oversizedBlob = {
+        type: "image/jpeg",
+        size: MAX_MEDIA_FILE_SIZE + 1,
+        arrayBuffer: async () => new ArrayBuffer(0),
+      } as unknown as Blob;
+      const oversizedResult = await uploadMedia(undefined, oversizedBlob);
+      expect(oversizedResult.ok).toBe(false);
+      if (!oversizedResult.ok) expect(oversizedResult.status).toBe(413);
+    });
+  });
+
+  describe("R2 bucket integration", () => {
+    it("stores, lists, retrieves, and deletes objects through R2Bucket", async () => {
+      const { bucket, mocks } = createMockR2Bucket();
+      const file = new File([new Uint8Array([9, 8, 7])], "Course View.jpg", {
+        type: "image/jpeg",
+      });
+
+      const uploaded = await uploadMedia(bucket, file);
+      expect(uploaded.ok).toBe(true);
+      if (!uploaded.ok) return;
+
+      expect(mocks.put).toHaveBeenCalledTimes(1);
+
+      const listed = await listMedia(bucket);
+      expect(listed).toHaveLength(1);
+      expect(listed[0]?.key).toBe(uploaded.asset.key);
+      expect(listed[0]?.contentType).toBe("image/jpeg");
+
+      const obj = await getMediaObject(bucket, uploaded.asset.key);
+      expect(obj?.key).toBe(uploaded.asset.key);
+      expect(obj?.etag).toBe(`"etag-${uploaded.asset.key}"`);
+
+      expect(await deleteMedia(bucket, uploaded.asset.key)).toBe(true);
+      expect(await deleteMedia(bucket, uploaded.asset.key)).toBe(false);
+    });
+  });
+
+  describe("GET /api/media/[key]", () => {
+    it("returns 400 for invalid key, 404 for missing object, 200 with cache headers, and 304 on ETag match", async () => {
+      const invalidRes = (await getMediaRoute({
+        request: new Request("https://albatross-society.org/api/media/..%2Fevil.webp"),
+        params: { key: "../evil.webp" },
+      } as APIEvent)) as Response;
+      expect(invalidRes.status).toBe(400);
+
+      const missingRes = (await getMediaRoute({
+        request: new Request("https://albatross-society.org/api/media/missing.webp"),
+        params: { key: "missing.webp" },
+      } as APIEvent)) as Response;
+      expect(missingRes.status).toBe(404);
+
+      const file = new File([new Uint8Array([10, 20, 30])], "sample.png", { type: "image/png" });
+      const uploaded = await uploadMedia(undefined, file);
+      expect(uploaded.ok).toBe(true);
+      if (!uploaded.ok) return;
+
+      const okRes = (await getMediaRoute({
+        request: new Request(`https://albatross-society.org/api/media/${uploaded.asset.key}`),
+        params: { key: uploaded.asset.key },
+      } as APIEvent)) as Response;
+      expect(okRes.status).toBe(200);
+      expect(okRes.headers.get("Content-Type")).toBe("image/png");
+      expect(okRes.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+      expect(okRes.headers.get("X-Content-Type-Options")).toBe("nosniff");
+      const etag = okRes.headers.get("ETag");
+      expect(etag).toBeTruthy();
+
+      const notModifiedRes = (await getMediaRoute({
+        request: new Request(`https://albatross-society.org/api/media/${uploaded.asset.key}`, {
+          headers: { "If-None-Match": etag! },
+        }),
+        params: { key: uploaded.asset.key },
+      } as APIEvent)) as Response;
+      expect(notModifiedRes.status).toBe(304);
+    });
+  });
+});

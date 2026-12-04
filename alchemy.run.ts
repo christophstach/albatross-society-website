@@ -22,6 +22,10 @@ export const Database = Cloudflare.D1.Database("Database", {
   },
 });
 
+export const MediaBucket = Cloudflare.R2.Bucket("MediaBucket", {
+  name: "albatross-society-media",
+});
+
 export const Website = Cloudflare.Website.StaticSite("Website", {
   name: "albatross-society",
   command: "pnpm build",
@@ -37,6 +41,7 @@ export const Website = Cloudflare.Website.StaticSite("Website", {
   },
   env: {
     DB: Database,
+    MEDIA: MediaBucket,
     SITE_URL: siteUrl,
     VITE_SITE_URL: siteUrl,
     CF_ACCESS_TEAM_DOMAIN: cfAccessTeamDomain,
@@ -70,11 +75,13 @@ export default Alchemy.Stack(
   },
   Effect.gen(function* () {
     const database = yield* Database;
+    const mediaBucket = yield* MediaBucket;
     const website = yield* Website;
 
     return {
       url: website.url,
       databaseId: database.databaseId,
+      mediaBucketName: mediaBucket.bucketName,
     };
   }),
 );

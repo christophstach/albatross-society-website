@@ -1,4 +1,7 @@
 import type { Locale } from "../../i18n";
+import type { MediaImage } from "../media";
+
+export type { MediaImage } from "../media";
 
 export type LocalizedText = Readonly<Record<Locale, string>>;
 
@@ -13,6 +16,7 @@ export interface JourneyStop {
   readonly golf: LocalizedText;
   readonly culture: LocalizedText;
   readonly stay: LocalizedText;
+  readonly image?: MediaImage;
 }
 
 export interface JourneyInclusion {
@@ -71,6 +75,7 @@ export interface Journey {
   readonly stops: readonly JourneyStop[];
   readonly inclusions: readonly JourneyInclusion[];
   readonly map: JourneyMapConfig;
+  readonly coverImage?: MediaImage;
 }
 
 export function getLocalizedText(text: LocalizedText, locale: Locale): string {
