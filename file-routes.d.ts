@@ -108,20 +108,6 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
-      path: "/api/auth/callback";
-      page: false;
-      $GET: FileRouteLazyRef<Pick<typeof import("./src/routes/api/auth/callback"), Extract<"GET", keyof typeof import("./src/routes/api/auth/callback")>>>;
-      $HEAD: FileRouteLazyRef<Pick<typeof import("./src/routes/api/auth/callback"), Extract<"GET", keyof typeof import("./src/routes/api/auth/callback")>>>;
-      $$route?: undefined;
-    },
-    {
-      path: "/api/auth/google";
-      page: false;
-      $GET: FileRouteLazyRef<Pick<typeof import("./src/routes/api/auth/google"), Extract<"GET", keyof typeof import("./src/routes/api/auth/google")>>>;
-      $HEAD: FileRouteLazyRef<Pick<typeof import("./src/routes/api/auth/google"), Extract<"GET", keyof typeof import("./src/routes/api/auth/google")>>>;
-      $$route?: undefined;
-    },
-    {
       path: "/api/auth/logout";
       page: false;
       $POST: FileRouteLazyRef<Pick<typeof import("./src/routes/api/auth/logout"), Extract<"POST", keyof typeof import("./src/routes/api/auth/logout")>>>;

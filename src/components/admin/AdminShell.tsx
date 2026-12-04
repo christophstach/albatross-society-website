@@ -125,16 +125,28 @@ export function AdminShell(props: AdminShellProps) {
     setSigningOut(true);
     setErrorMessage(null);
 
+    let logoutUrl = "/cdn-cgi/access/logout";
     try {
-      await fetch("/api/auth/logout", {
+      const response = await fetch("/api/auth/logout", {
         method: "POST",
         credentials: "same-origin",
+        headers: { Accept: "application/json" },
       });
+      if (response.ok) {
+        const data = (await response.json()) as { logoutUrl?: string };
+        if (typeof data.logoutUrl === "string" && data.logoutUrl.trim().length > 0) {
+          logoutUrl = data.logoutUrl;
+        }
+      }
+    } catch {
+      // Fall back to Cloudflare Access logout endpoint
     } finally {
       setUser(null);
       setAuthState("redirecting");
       setSigningOut(false);
-      redirectToLogin();
+      if (typeof window !== "undefined") {
+        window.location.assign(logoutUrl);
+      }
     }
   };
 

@@ -3,7 +3,6 @@ import * as Alchemy from "alchemy";
 import * as State from "alchemy/State";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Redacted from "effect/Redacted";
 
 const customDomain = process.env.CUSTOM_DOMAIN?.trim() || undefined;
 const siteUrl = (
@@ -12,8 +11,8 @@ const siteUrl = (
   (customDomain ? `https://${customDomain}` : "https://albatross-society.org")
 ).replace(/\/+$/, "");
 
-const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim() || "";
-const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim() || "";
+const cfAccessTeamDomain = process.env.CF_ACCESS_TEAM_DOMAIN?.trim() || "";
+const cfAccessAud = process.env.CF_ACCESS_AUD?.trim() || "";
 const adminEmails = process.env.ADMIN_EMAILS?.trim() || "";
 
 export const Database = Cloudflare.D1.Database("Database", {
@@ -41,9 +40,9 @@ export const Website = Cloudflare.Website.StaticSite("Website", {
     DB: Database,
     SITE_URL: siteUrl,
     VITE_SITE_URL: siteUrl,
-    GOOGLE_CLIENT_ID: googleClientId,
+    CF_ACCESS_TEAM_DOMAIN: cfAccessTeamDomain,
+    CF_ACCESS_AUD: cfAccessAud,
     ADMIN_EMAILS: adminEmails,
-    ...(googleClientSecret ? { GOOGLE_CLIENT_SECRET: Redacted.make(googleClientSecret) } : {}),
   },
   ...(customDomain ? { domain: customDomain } : {}),
   dev: {

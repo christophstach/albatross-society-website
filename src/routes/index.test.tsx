@@ -552,7 +552,7 @@ describe("sitemap.xml route", () => {
 });
 
 describe("AdminLoginPage", () => {
-  it("renders a single h1, Google OAuth sign-in link, and noindex/nofollow metadata", async () => {
+  it("renders a single h1, Cloudflare Access sign-in link, and noindex/nofollow metadata", async () => {
     const { getAllByRole, getByRole } = render(() => (
       <I18nProvider locale="en">
         <AdminLoginPage />
@@ -562,8 +562,8 @@ describe("AdminLoginPage", () => {
     expect(getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(getByRole("heading", { level: 1, name: "Admin Sign In" })).toBeTruthy();
 
-    const signInLink = getByRole("link", { name: "Sign in with Google" });
-    expect(signInLink.getAttribute("href")).toBe("/api/auth/google");
+    const signInLink = getByRole("link", { name: "Continue with Cloudflare Access" });
+    expect(signInLink.getAttribute("href")).toBe("/admin");
 
     const backLink = getByRole("link", { name: "Return to Albatross Society" });
     expect(backLink.getAttribute("href")).toBe("/");

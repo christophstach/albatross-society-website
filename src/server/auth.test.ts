@@ -1,34 +1,50 @@
 // @vitest-environment node
 import type { D1Database } from "@cloudflare/workers-types";
 import type { APIEvent } from "filesystem-routing/api";
-import { describe, expect, it, vi } from "vitest";
-import type { AppDb } from "../db/client.ts";
-import { GET as googleAuthGet } from "../routes/api/auth/google.ts";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as logoutPost } from "../routes/api/auth/logout.ts";
 import { GET as meGet } from "../routes/api/auth/me.ts";
 import {
-  OAUTH_COOKIE_NAME,
-  SESSION_COOKIE_NAME,
-  buildGoogleAuthUrl,
-  createPkceChallenge,
+  CF_ACCESS_COOKIE_NAME,
+  CF_ACCESS_JWT_HEADER,
+  CF_ACCESS_LOGOUT_URL,
+  bytesToBase64Url,
+  clearJwksCache,
   decodeBase64UrlJson,
   encodeBase64UrlJson,
-  exchangeGoogleCode,
-  fetchGoogleUserInfo,
-  generateRandomToken,
-  getAdminSession,
+  extractCloudflareAccessJwt,
   isAllowedAdminEmail,
   parseCookies,
   requireAdmin,
   serializeCookie,
-  sha256Hex,
+  verifyCloudflareAccessJwt,
   verifySameOrigin,
 } from "./auth.ts";
 
-function createMockD1ForSession(rawRow: readonly unknown[] | null): D1Database {
+const TEAM_DOMAIN = "albatross-test.cloudflareaccess.com";
+const TEST_AUD = "aud-tag-albatross-admin-001";
+const TEST_KID = "test-rsa-key-1";
+
+let signingKeyPair: CryptoKeyPair;
+let publicJwk: JsonWebKey & { kid: string };
+
+async function signRs256Jwt(
+  privateKey: CryptoKey,
+  header: Record<string, unknown>,
+  payload: Record<string, unknown>,
+): Promise<string> {
+  const headerB64 = encodeBase64UrlJson(header);
+  const payloadB64 = encodeBase64UrlJson(payload);
+  const signingInput = new TextEncoder().encode(`${headerB64}.${payloadB64}`);
+  const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", privateKey, signingInput);
+  const signatureB64 = bytesToBase64Url(new Uint8Array(signature));
+  return `${headerB64}.${payloadB64}.${signatureB64}`;
+}
+
+function createMockD1(): D1Database {
   const statement = {
     bind: vi.fn().mockReturnThis(),
-    raw: vi.fn().mockResolvedValue(rawRow ? [rawRow] : []),
+    raw: vi.fn().mockResolvedValue([]),
     all: vi.fn().mockResolvedValue({ results: [], success: true, meta: {} }),
     first: vi.fn().mockResolvedValue(null),
     run: vi.fn().mockResolvedValue({ results: [], success: true, meta: {} }),
@@ -42,77 +58,92 @@ function createMockD1ForSession(rawRow: readonly unknown[] | null): D1Database {
   } as unknown as D1Database;
 }
 
-describe("auth WebCrypto helpers", () => {
-  it("computes SHA-256 hex digest accurately", async () => {
-    const hash = await sha256Hex("hello");
-    expect(hash).toBe("2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824");
-  });
+function createJwksFetchMock(keys: readonly (JsonWebKey & { kid?: string })[]) {
+  return vi.fn<typeof fetch>().mockImplementation(async () => Response.json({ keys }));
+}
 
-  it("computes RFC 7636 PKCE S256 challenge accurately", async () => {
-    const verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
-    const challenge = await createPkceChallenge(verifier);
-    expect(challenge).toBe("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
-  });
+beforeAll(async () => {
+  signingKeyPair = await crypto.subtle.generateKey(
+    {
+      name: "RSASSA-PKCS1-v1_5",
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: "SHA-256",
+    },
+    true,
+    ["sign", "verify"],
+  );
 
-  it("generates unique base64url random tokens", () => {
-    const first = generateRandomToken(32);
-    const second = generateRandomToken(32);
-    expect(first).not.toBe(second);
-    expect(first).toMatch(/^[A-Za-z0-9_-]{43}$/);
-  });
+  const exported = await crypto.subtle.exportKey("jwk", signingKeyPair.publicKey);
+  publicJwk = { ...exported, kid: TEST_KID };
+});
 
+beforeEach(() => {
+  clearJwksCache();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("auth encoding, cookie, and allowlist helpers", () => {
   it("round-trips base64url JSON payloads", () => {
-    const encoded = encodeBase64UrlJson({ state: "abc", codeVerifier: "xyz" });
-    expect(decodeBase64UrlJson<{ state: string; codeVerifier: string }>(encoded)).toEqual({
-      state: "abc",
-      codeVerifier: "xyz",
+    const encoded = encodeBase64UrlJson({ alg: "RS256", kid: TEST_KID });
+    expect(decodeBase64UrlJson<{ alg: string; kid: string }>(encoded)).toEqual({
+      alg: "RS256",
+      kid: TEST_KID,
     });
     expect(decodeBase64UrlJson("not-valid-base64!!!")).toBeNull();
   });
-});
 
-describe("isAllowedAdminEmail", () => {
-  it("matches case-insensitively with whitespace trimmed", () => {
+  it("matches admin emails case-insensitively with whitespace trimmed", () => {
     const allowlist = ["  Founder@Albatross-Society.org ", "ops@albatross-society.org"];
     expect(isAllowedAdminEmail("founder@albatross-society.org", allowlist)).toBe(true);
     expect(isAllowedAdminEmail("  OPS@ALBATROSS-SOCIETY.ORG  ", allowlist)).toBe(true);
     expect(isAllowedAdminEmail("guest@example.com", allowlist)).toBe(false);
     expect(isAllowedAdminEmail("   ", allowlist)).toBe(false);
   });
-});
 
-describe("cookie helpers", () => {
-  it("parses cookie headers and decodes values", () => {
+  it("parses and serializes cookies safely", () => {
     const parsed = parseCookies(
-      `${SESSION_COOKIE_NAME}=tok%2B123; theme=dark; empty=; malformed=%E0%A4%A`,
+      `${CF_ACCESS_COOKIE_NAME}=tok%2B123; theme=dark; empty=; malformed=%E0%A4%A`,
     );
-    expect(parsed[SESSION_COOKIE_NAME]).toBe("tok+123");
+    expect(parsed[CF_ACCESS_COOKIE_NAME]).toBe("tok+123");
     expect(parsed.theme).toBe("dark");
     expect(parsed.empty).toBe("");
     expect(parsed.malformed).toBe("%E0%A4%A");
     expect(parseCookies(null)).toEqual({});
-  });
 
-  it("serializes cookies with security attributes", () => {
-    const header = serializeCookie(SESSION_COOKIE_NAME, "abc/123", {
+    const header = serializeCookie(CF_ACCESS_COOKIE_NAME, "", {
       httpOnly: true,
       sameSite: "Lax",
       path: "/",
-      maxAge: 600,
+      maxAge: 0,
       secure: true,
     });
     expect(header).toBe(
-      `${SESSION_COOKIE_NAME}=abc%2F123; Path=/; Max-Age=600; HttpOnly; SameSite=Lax; Secure`,
+      `${CF_ACCESS_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax; Secure`,
     );
+  });
 
-    const insecure = serializeCookie(OAUTH_COOKIE_NAME, "state-1", {
-      httpOnly: true,
-      sameSite: "Lax",
-      path: "/api/auth",
-      maxAge: 600,
-      secure: false,
+  it("extracts JWT from Cf-Access-Jwt-Assertion header first, falling back to CF_Authorization cookie", () => {
+    const bothReq = new Request("https://albatross-society.org/api/auth/me", {
+      headers: {
+        [CF_ACCESS_JWT_HEADER]: "header-jwt",
+        Cookie: `${CF_ACCESS_COOKIE_NAME}=cookie-jwt`,
+      },
     });
-    expect(insecure).not.toContain("Secure");
+    expect(extractCloudflareAccessJwt(bothReq)).toBe("header-jwt");
+
+    const cookieOnlyReq = new Request("https://albatross-society.org/api/auth/me", {
+      headers: {
+        Cookie: `${CF_ACCESS_COOKIE_NAME}=cookie-jwt`,
+      },
+    });
+    expect(extractCloudflareAccessJwt(cookieOnlyReq)).toBe("cookie-jwt");
+
+    const noneReq = new Request("https://albatross-society.org/api/auth/me");
+    expect(extractCloudflareAccessJwt(noneReq)).toBeNull();
   });
 });
 
@@ -160,105 +191,265 @@ describe("verifySameOrigin", () => {
   });
 });
 
-describe("Google OAuth helpers", () => {
-  it("builds Google OAuth 2.0 authorization URL with PKCE S256", () => {
-    const rawUrl = buildGoogleAuthUrl({
-      clientId: "client-123",
-      redirectUri: "https://albatross-society.org/api/auth/callback",
-      state: "state-xyz",
-      codeChallenge: "challenge-abc",
-    });
+describe("verifyCloudflareAccessJwt", () => {
+  const now = 1_800_000_000;
 
-    const parsed = new URL(rawUrl);
-    expect(parsed.origin + parsed.pathname).toBe("https://accounts.google.com/o/oauth2/v2/auth");
-    expect(parsed.searchParams.get("client_id")).toBe("client-123");
-    expect(parsed.searchParams.get("redirect_uri")).toBe(
-      "https://albatross-society.org/api/auth/callback",
-    );
-    expect(parsed.searchParams.get("response_type")).toBe("code");
-    expect(parsed.searchParams.get("scope")).toBe("openid email profile");
-    expect(parsed.searchParams.get("state")).toBe("state-xyz");
-    expect(parsed.searchParams.get("code_challenge")).toBe("challenge-abc");
-    expect(parsed.searchParams.get("code_challenge_method")).toBe("S256");
-  });
-
-  it("exchanges authorization code for access token", async () => {
-    const mockFetch = vi.fn<typeof fetch>().mockResolvedValue(
-      Response.json({
-        access_token: "ya29.mock-token",
-        token_type: "Bearer",
-        expires_in: 3600,
-      }),
+  it("verifies a valid RS256 JWT against JWKS and caches certs", async () => {
+    const token = await signRs256Jwt(
+      signingKeyPair.privateKey,
+      { alg: "RS256", kid: TEST_KID, typ: "JWT" },
+      {
+        iss: `https://${TEAM_DOMAIN}`,
+        aud: [TEST_AUD],
+        exp: now + 3600,
+        nbf: now - 10,
+        sub: "cf-sub-1",
+        email: "Founder@Albatross-Society.org",
+        name: "Christoph Stach",
+      },
     );
 
-    const token = await exchangeGoogleCode({
-      code: "auth-code",
-      codeVerifier: "verifier-1",
-      clientId: "client-id",
-      clientSecret: "client-secret",
-      redirectUri: "https://albatross-society.org/api/auth/callback",
+    const mockFetch = createJwksFetchMock([publicJwk]);
+
+    const first = await verifyCloudflareAccessJwt({
+      token,
+      teamDomain: TEAM_DOMAIN,
+      aud: TEST_AUD,
       fetchFn: mockFetch,
+      nowSeconds: now,
+    });
+    expect(first).toEqual({
+      email: "founder@albatross-society.org",
+      sub: "cf-sub-1",
+      name: "Christoph Stach",
     });
 
-    expect(token.access_token).toBe("ya29.mock-token");
+    const second = await verifyCloudflareAccessJwt({
+      token,
+      teamDomain: TEAM_DOMAIN,
+      aud: TEST_AUD,
+      fetchFn: mockFetch,
+      nowSeconds: now,
+    });
+    expect(second).toEqual(first);
     expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(mockFetch).toHaveBeenCalledWith(
+      `https://${TEAM_DOMAIN}/cdn-cgi/access/certs`,
+      expect.objectContaining({ method: "GET" }),
+    );
   });
 
-  it("fetches Google userinfo", async () => {
-    const mockFetch = vi.fn<typeof fetch>().mockResolvedValue(
-      Response.json({
-        sub: "google-sub-1",
-        email: "admin@albatross-society.org",
-        email_verified: true,
-        name: "Admin User",
-        picture: "https://lh3.googleusercontent.com/avatar",
-      }),
+  it("refreshes JWKS once on unknown kid cache miss", async () => {
+    const rotatedKeyPair = await crypto.subtle.generateKey(
+      {
+        name: "RSASSA-PKCS1-v1_5",
+        modulusLength: 2048,
+        publicExponent: new Uint8Array([1, 0, 1]),
+        hash: "SHA-256",
+      },
+      true,
+      ["sign", "verify"],
+    );
+    const rotatedPublicJwk = {
+      ...(await crypto.subtle.exportKey("jwk", rotatedKeyPair.publicKey)),
+      kid: "rotated-key-2",
+    };
+
+    const mockFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ keys: [publicJwk] }))
+      .mockResolvedValueOnce(Response.json({ keys: [publicJwk, rotatedPublicJwk] }));
+
+    const token = await signRs256Jwt(
+      rotatedKeyPair.privateKey,
+      { alg: "RS256", kid: "rotated-key-2" },
+      {
+        iss: `https://${TEAM_DOMAIN}`,
+        aud: TEST_AUD,
+        exp: now + 3600,
+        sub: "cf-sub-2",
+        email: "ops@albatross-society.org",
+      },
     );
 
-    const profile = await fetchGoogleUserInfo("ya29.mock-token", mockFetch);
-    expect(profile).toEqual({
-      sub: "google-sub-1",
-      email: "admin@albatross-society.org",
-      email_verified: true,
-      name: "Admin User",
-      picture: "https://lh3.googleusercontent.com/avatar",
+    const verified = await verifyCloudflareAccessJwt({
+      token,
+      teamDomain: TEAM_DOMAIN,
+      aud: TEST_AUD,
+      fetchFn: mockFetch,
+      nowSeconds: now,
     });
+
+    expect(verified).toEqual({
+      email: "ops@albatross-society.org",
+      sub: "cf-sub-2",
+      name: "ops@albatross-society.org",
+    });
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects tampered signatures", async () => {
+    const token = await signRs256Jwt(
+      signingKeyPair.privateKey,
+      { alg: "RS256", kid: TEST_KID },
+      {
+        iss: `https://${TEAM_DOMAIN}`,
+        aud: [TEST_AUD],
+        exp: now + 3600,
+        sub: "cf-sub-1",
+        email: "admin@albatross-society.org",
+      },
+    );
+
+    const [headerB64, payloadB64, signatureB64] = token.split(".");
+    const tamperedPayload = encodeBase64UrlJson({
+      iss: `https://${TEAM_DOMAIN}`,
+      aud: [TEST_AUD],
+      exp: now + 3600,
+      sub: "cf-sub-1",
+      email: "attacker@evil.example",
+    });
+    const tamperedToken = `${headerB64}.${tamperedPayload}.${signatureB64}`;
+    expect(tamperedToken).not.toBe(`${headerB64}.${payloadB64}.${signatureB64}`);
+
+    const result = await verifyCloudflareAccessJwt({
+      token: tamperedToken,
+      teamDomain: TEAM_DOMAIN,
+      aud: TEST_AUD,
+      fetchFn: createJwksFetchMock([publicJwk]),
+      nowSeconds: now,
+    });
+    expect(result).toBeNull();
+  });
+
+  it("rejects wrong aud, wrong iss, expired exp, future nbf, non-RS256 alg, and missing email", async () => {
+    const mockFetch = createJwksFetchMock([publicJwk]);
+
+    const wrongAudToken = await signRs256Jwt(
+      signingKeyPair.privateKey,
+      { alg: "RS256", kid: TEST_KID },
+      {
+        iss: `https://${TEAM_DOMAIN}`,
+        aud: ["other-aud"],
+        exp: now + 3600,
+        email: "admin@albatross-society.org",
+      },
+    );
+    expect(
+      await verifyCloudflareAccessJwt({
+        token: wrongAudToken,
+        teamDomain: TEAM_DOMAIN,
+        aud: TEST_AUD,
+        fetchFn: mockFetch,
+        nowSeconds: now,
+      }),
+    ).toBeNull();
+
+    const wrongIssToken = await signRs256Jwt(
+      signingKeyPair.privateKey,
+      { alg: "RS256", kid: TEST_KID },
+      {
+        iss: "https://other-team.cloudflareaccess.com",
+        aud: [TEST_AUD],
+        exp: now + 3600,
+        email: "admin@albatross-society.org",
+      },
+    );
+    expect(
+      await verifyCloudflareAccessJwt({
+        token: wrongIssToken,
+        teamDomain: TEAM_DOMAIN,
+        aud: TEST_AUD,
+        fetchFn: mockFetch,
+        nowSeconds: now,
+      }),
+    ).toBeNull();
+
+    const expiredToken = await signRs256Jwt(
+      signingKeyPair.privateKey,
+      { alg: "RS256", kid: TEST_KID },
+      {
+        iss: `https://${TEAM_DOMAIN}`,
+        aud: [TEST_AUD],
+        exp: now - 1,
+        email: "admin@albatross-society.org",
+      },
+    );
+    expect(
+      await verifyCloudflareAccessJwt({
+        token: expiredToken,
+        teamDomain: TEAM_DOMAIN,
+        aud: TEST_AUD,
+        fetchFn: mockFetch,
+        nowSeconds: now,
+      }),
+    ).toBeNull();
+
+    const futureNbfToken = await signRs256Jwt(
+      signingKeyPair.privateKey,
+      { alg: "RS256", kid: TEST_KID },
+      {
+        iss: `https://${TEAM_DOMAIN}`,
+        aud: [TEST_AUD],
+        exp: now + 3600,
+        nbf: now + 120,
+        email: "admin@albatross-society.org",
+      },
+    );
+    expect(
+      await verifyCloudflareAccessJwt({
+        token: futureNbfToken,
+        teamDomain: TEAM_DOMAIN,
+        aud: TEST_AUD,
+        fetchFn: mockFetch,
+        nowSeconds: now,
+      }),
+    ).toBeNull();
+
+    const wrongAlgToken = await signRs256Jwt(
+      signingKeyPair.privateKey,
+      { alg: "HS256", kid: TEST_KID },
+      {
+        iss: `https://${TEAM_DOMAIN}`,
+        aud: [TEST_AUD],
+        exp: now + 3600,
+        email: "admin@albatross-society.org",
+      },
+    );
+    expect(
+      await verifyCloudflareAccessJwt({
+        token: wrongAlgToken,
+        teamDomain: TEAM_DOMAIN,
+        aud: TEST_AUD,
+        fetchFn: mockFetch,
+        nowSeconds: now,
+      }),
+    ).toBeNull();
+
+    const missingEmailToken = await signRs256Jwt(
+      signingKeyPair.privateKey,
+      { alg: "RS256", kid: TEST_KID },
+      {
+        iss: `https://${TEAM_DOMAIN}`,
+        aud: [TEST_AUD],
+        exp: now + 3600,
+        sub: "cf-sub-no-email",
+      },
+    );
+    expect(
+      await verifyCloudflareAccessJwt({
+        token: missingEmailToken,
+        teamDomain: TEAM_DOMAIN,
+        aud: TEST_AUD,
+        fetchFn: mockFetch,
+        nowSeconds: now,
+      }),
+    ).toBeNull();
   });
 });
 
-describe("session lookup and requireAdmin", () => {
-  it("returns null for expired sessions in getAdminSession", async () => {
-    const expiredDate = new Date(Date.now() - 60_000);
-    const mockDb = {
-      select: vi.fn().mockReturnValue({
-        from: vi.fn().mockReturnValue({
-          innerJoin: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              limit: vi.fn().mockResolvedValue([
-                {
-                  sessionId: "sess-expired",
-                  expiresAt: expiredDate,
-                  userId: "user-1",
-                  email: "admin@albatross-society.org",
-                  name: "Admin",
-                  avatarUrl: null,
-                },
-              ]),
-            }),
-          }),
-        }),
-      }),
-    } as unknown as AppDb;
-
-    const request = new Request("https://albatross-society.org/api/auth/me", {
-      headers: { Cookie: `${SESSION_COOKIE_NAME}=valid-looking-token` },
-    });
-
-    const session = await getAdminSession(request, mockDb);
-    expect(session).toBeNull();
-  });
-
-  it("returns 403 on CSRF mismatch, 503 when DB is missing, 401 when unauthenticated, and ok when valid", async () => {
+describe("requireAdmin", () => {
+  it("returns 403 on CSRF mismatch and 503 when DB is missing", async () => {
     const csrfEvent: APIEvent = {
       request: new Request("https://albatross-society.org/api/admin/journeys", {
         method: "POST",
@@ -279,77 +470,139 @@ describe("session lookup and requireAdmin", () => {
     if (!noDbResult.ok) {
       expect(noDbResult.response.status).toBe(503);
     }
+  });
 
-    const unauthEvent: APIEvent = {
-      request: new Request("https://albatross-society.org/api/auth/me"),
-      env: { DB: createMockD1ForSession(null) },
-    };
-    const unauthResult = await requireAdmin(unauthEvent);
-    expect(unauthResult.ok).toBe(false);
-    if (!unauthResult.ok) {
-      expect(unauthResult.response.status).toBe(401);
-    }
+  it("allows localhost dev fallback only when CF Access is unconfigured on localhost/127.0.0.1, and fails closed with 503 on remote hosts", async () => {
+    const d1 = createMockD1();
 
-    const futureMs = Date.now() + 3_600_000;
-    const validD1 = createMockD1ForSession([
-      "sess-1",
-      futureMs,
-      "user-1",
-      "admin@albatross-society.org",
-      "Admin User",
-      "https://example.com/avatar.png",
-    ]);
-    const validEvent: APIEvent = {
-      request: new Request("https://albatross-society.org/api/auth/me", {
-        headers: { Cookie: `${SESSION_COOKIE_NAME}=session-token-123` },
-      }),
-      env: { DB: validD1 },
-    };
-    const validResult = await requireAdmin(validEvent);
-    expect(validResult.ok).toBe(true);
-    if (validResult.ok) {
-      expect(validResult.user).toEqual({
-        id: "user-1",
-        email: "admin@albatross-society.org",
-        name: "Admin User",
-        avatarUrl: "https://example.com/avatar.png",
+    const localDefault = await requireAdmin({
+      request: new Request("http://localhost:5173/api/auth/me"),
+      env: { DB: d1 },
+    });
+    expect(localDefault.ok).toBe(true);
+    if (localDefault.ok) {
+      expect(localDefault.user).toEqual({
+        id: "dev-local",
+        email: "admin@localhost",
+        name: "Local Dev Admin",
+        avatarUrl: null,
       });
     }
+
+    const loopbackCustom = await requireAdmin({
+      request: new Request("http://127.0.0.1:5173/api/auth/me"),
+      env: { DB: d1, DEV_ADMIN_EMAIL: "dev@albatross-society.org" },
+    });
+    expect(loopbackCustom.ok).toBe(true);
+    if (loopbackCustom.ok) {
+      expect(loopbackCustom.user.email).toBe("dev@albatross-society.org");
+    }
+
+    const remoteUnconfigured = await requireAdmin({
+      request: new Request("https://albatross-society.org/api/auth/me"),
+      env: { DB: d1 },
+    });
+    expect(remoteUnconfigured.ok).toBe(false);
+    if (!remoteUnconfigured.ok) {
+      expect(remoteUnconfigured.response.status).toBe(503);
+    }
+
+    const partialConfigLocal = await requireAdmin({
+      request: new Request("http://localhost:5173/api/auth/me"),
+      env: { DB: d1, CF_ACCESS_TEAM_DOMAIN: TEAM_DOMAIN },
+    });
+    expect(partialConfigLocal.ok).toBe(false);
+    if (!partialConfigLocal.ok) {
+      expect(partialConfigLocal.response.status).toBe(503);
+    }
+  });
+
+  it("verifies JWT from header or CF_Authorization cookie and enforces optional ADMIN_EMAILS allowlist", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      Response.json({ keys: [publicJwk] }),
+    );
+
+    const d1 = createMockD1();
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const validToken = await signRs256Jwt(
+      signingKeyPair.privateKey,
+      { alg: "RS256", kid: TEST_KID },
+      {
+        iss: `https://${TEAM_DOMAIN}`,
+        aud: [TEST_AUD],
+        exp,
+        sub: "cf-user-1",
+        email: "admin@albatross-society.org",
+        name: "Admin User",
+      },
+    );
+
+    const unauth = await requireAdmin({
+      request: new Request("https://albatross-society.org/api/auth/me"),
+      env: {
+        DB: d1,
+        CF_ACCESS_TEAM_DOMAIN: TEAM_DOMAIN,
+        CF_ACCESS_AUD: TEST_AUD,
+      },
+    });
+    expect(unauth.ok).toBe(false);
+    if (!unauth.ok) {
+      expect(unauth.response.status).toBe(401);
+    }
+
+    const fromCookie = await requireAdmin({
+      request: new Request("https://albatross-society.org/api/auth/me", {
+        headers: { Cookie: `${CF_ACCESS_COOKIE_NAME}=${validToken}` },
+      }),
+      env: {
+        DB: d1,
+        CF_ACCESS_TEAM_DOMAIN: TEAM_DOMAIN,
+        CF_ACCESS_AUD: TEST_AUD,
+      },
+    });
+    expect(fromCookie.ok).toBe(true);
+    if (fromCookie.ok) {
+      expect(fromCookie.user).toEqual({
+        id: "cf-user-1",
+        email: "admin@albatross-society.org",
+        name: "Admin User",
+        avatarUrl: null,
+      });
+    }
+
+    const deniedByAllowlist = await requireAdmin({
+      request: new Request("https://albatross-society.org/api/auth/me", {
+        headers: { [CF_ACCESS_JWT_HEADER]: validToken },
+      }),
+      env: {
+        DB: d1,
+        CF_ACCESS_TEAM_DOMAIN: TEAM_DOMAIN,
+        CF_ACCESS_AUD: TEST_AUD,
+        ADMIN_EMAILS: "founder@albatross-society.org",
+      },
+    });
+    expect(deniedByAllowlist.ok).toBe(false);
+    if (!deniedByAllowlist.ok) {
+      expect(deniedByAllowlist.response.status).toBe(403);
+    }
+
+    const allowedByAllowlist = await requireAdmin({
+      request: new Request("https://albatross-society.org/api/auth/me", {
+        headers: { [CF_ACCESS_JWT_HEADER]: validToken },
+      }),
+      env: {
+        DB: d1,
+        CF_ACCESS_TEAM_DOMAIN: TEAM_DOMAIN,
+        CF_ACCESS_AUD: TEST_AUD,
+        ADMIN_EMAILS: "founder@albatross-society.org, admin@albatross-society.org",
+      },
+    });
+    expect(allowedByAllowlist.ok).toBe(true);
   });
 });
 
 describe("auth API routes", () => {
-  it("redirects to /admin/login?error=not_configured when Google OAuth env vars are missing", async () => {
-    const response = (await googleAuthGet({
-      request: new Request("https://albatross-society.org/api/auth/google"),
-      env: {},
-    })) as Response;
-
-    expect(response.status).toBe(302);
-    expect(response.headers.get("location")).toBe("/admin/login?error=not_configured");
-  });
-
-  it("starts Google OAuth flow and sets HttpOnly OAuth state cookie", async () => {
-    const response = (await googleAuthGet({
-      request: new Request("https://albatross-society.org/api/auth/google"),
-      env: {
-        GOOGLE_CLIENT_ID: "test-client-id",
-        GOOGLE_CLIENT_SECRET: "test-client-secret",
-      },
-    })) as Response;
-
-    expect(response.status).toBe(302);
-    const location = response.headers.get("location");
-    expect(location).toContain("https://accounts.google.com/o/oauth2/v2/auth");
-    const setCookie = response.headers.get("set-cookie");
-    expect(setCookie).toContain(`${OAUTH_COOKIE_NAME}=`);
-    expect(setCookie).toContain("HttpOnly");
-    expect(setCookie).toContain("SameSite=Lax");
-    expect(setCookie).toContain("Path=/api/auth");
-    expect(setCookie).toContain("Secure");
-  });
-
-  it("rejects cross-origin POST /api/auth/logout and clears session cookie on same-origin", async () => {
+  it("rejects cross-origin POST /api/auth/logout and clears CF_Authorization cookie with appropriate logoutUrl", async () => {
     const forbidden = (await logoutPost({
       request: new Request("https://albatross-society.org/api/auth/logout", {
         method: "POST",
@@ -358,40 +611,66 @@ describe("auth API routes", () => {
     })) as Response;
     expect(forbidden.status).toBe(403);
 
-    const ok = (await logoutPost({
+    const prodLogout = (await logoutPost({
       request: new Request("https://albatross-society.org/api/auth/logout", {
         method: "POST",
         headers: { Origin: "https://albatross-society.org" },
       }),
+      env: {
+        CF_ACCESS_TEAM_DOMAIN: TEAM_DOMAIN,
+        CF_ACCESS_AUD: TEST_AUD,
+      },
     })) as Response;
-    expect(ok.status).toBe(200);
-    expect(await ok.json()).toEqual({ ok: true });
-    expect(ok.headers.get("set-cookie")).toContain(`${SESSION_COOKIE_NAME}=;`);
-    expect(ok.headers.get("set-cookie")).toContain("Max-Age=0");
+    expect(prodLogout.status).toBe(200);
+    expect(await prodLogout.json()).toEqual({ ok: true, logoutUrl: CF_ACCESS_LOGOUT_URL });
+    expect(prodLogout.headers.get("set-cookie")).toContain(`${CF_ACCESS_COOKIE_NAME}=;`);
+    expect(prodLogout.headers.get("set-cookie")).toContain("Max-Age=0");
+    expect(prodLogout.headers.get("set-cookie")).toContain("Secure");
+
+    const localLogout = (await logoutPost({
+      request: new Request("http://localhost:5173/api/auth/logout", {
+        method: "POST",
+        headers: { Origin: "http://localhost:5173" },
+      }),
+      env: {},
+    })) as Response;
+    expect(localLogout.status).toBe(200);
+    expect(await localLogout.json()).toEqual({ ok: true, logoutUrl: "/admin/login" });
   });
 
-  it("returns 200 with admin user on GET /api/auth/me when authenticated", async () => {
-    const futureMs = Date.now() + 3_600_000;
-    const validD1 = createMockD1ForSession([
-      "sess-2",
-      futureMs,
-      "user-2",
-      "founder@albatross-society.org",
-      "Founder",
-      null,
-    ]);
+  it("returns 200 with admin user on GET /api/auth/me when authenticated via Cloudflare Access JWT", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      Response.json({ keys: [publicJwk] }),
+    );
+
+    const token = await signRs256Jwt(
+      signingKeyPair.privateKey,
+      { alg: "RS256", kid: TEST_KID },
+      {
+        iss: `https://${TEAM_DOMAIN}`,
+        aud: [TEST_AUD],
+        exp: Math.floor(Date.now() / 1000) + 3600,
+        sub: "cf-founder-1",
+        email: "founder@albatross-society.org",
+        name: "Founder",
+      },
+    );
 
     const response = (await meGet({
       request: new Request("https://albatross-society.org/api/auth/me", {
-        headers: { Cookie: `${SESSION_COOKIE_NAME}=valid-token` },
+        headers: { [CF_ACCESS_JWT_HEADER]: token },
       }),
-      env: { DB: validD1 },
+      env: {
+        DB: createMockD1(),
+        CF_ACCESS_TEAM_DOMAIN: TEAM_DOMAIN,
+        CF_ACCESS_AUD: TEST_AUD,
+      },
     })) as Response;
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       user: {
-        id: "user-2",
+        id: "cf-founder-1",
         email: "founder@albatross-society.org",
         name: "Founder",
         avatarUrl: null,

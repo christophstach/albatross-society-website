@@ -1,17 +1,12 @@
-import { and, eq, gt, or } from "drizzle-orm";
 import type { APIEvent } from "filesystem-routing/api";
 import { createDb, type AppDb } from "../db/client.ts";
-import { adminSessions, adminUsers } from "../db/schema.ts";
-import { extractD1Binding, type RuntimeEnvInput } from "./env.ts";
+import { extractD1Binding, getAuthConfig, type RuntimeEnvInput } from "./env.ts";
 
-export const SESSION_COOKIE_NAME = "albatross_admin_session";
-export const OAUTH_COOKIE_NAME = "albatross_oauth_state";
-export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-export const OAUTH_STATE_TTL_SECONDS = 600;
-
-const GOOGLE_AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth";
-const GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
-const GOOGLE_USERINFO_ENDPOINT = "https://openidconnect.googleapis.com/v1/userinfo";
+export const CF_ACCESS_JWT_HEADER = "Cf-Access-Jwt-Assertion";
+export const CF_ACCESS_COOKIE_NAME = "CF_Authorization";
+export const CF_ACCESS_LOGOUT_URL = "/cdn-cgi/access/logout";
+export const JWKS_CACHE_TTL_MS = 5 * 60 * 1000;
+const NBF_CLOCK_SKEW_SECONDS = 60;
 
 const SAFE_HTTP_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -22,12 +17,6 @@ export interface AdminUser {
   readonly avatarUrl: string | null;
 }
 
-export interface AdminSessionResult {
-  readonly sessionId: string;
-  readonly expiresAt: Date;
-  readonly user: AdminUser;
-}
-
 export interface CookieOptions {
   readonly httpOnly?: boolean;
   readonly sameSite?: "Lax" | "Strict" | "None";
@@ -36,43 +25,48 @@ export interface CookieOptions {
   readonly secure?: boolean;
 }
 
-export interface GoogleAuthUrlParams {
-  readonly clientId: string;
-  readonly redirectUri: string;
-  readonly state: string;
-  readonly codeChallenge: string;
-}
-
-export interface ExchangeGoogleCodeParams {
-  readonly code: string;
-  readonly codeVerifier: string;
-  readonly clientId: string;
-  readonly clientSecret: string;
-  readonly redirectUri: string;
+export interface VerifyCloudflareAccessJwtParams {
+  readonly token: string;
+  readonly teamDomain: string;
+  readonly aud: string;
   readonly fetchFn?: typeof fetch;
+  readonly nowSeconds?: number;
 }
 
-export interface GoogleTokenResponse {
-  readonly access_token: string;
-  readonly token_type: string;
-  readonly expires_in?: number;
-  readonly scope?: string;
-  readonly id_token?: string;
-}
-
-export interface GoogleUserInfo {
+export interface VerifiedCloudflareAccessClaims {
+  readonly email: string;
   readonly sub: string;
-  readonly email: string;
-  readonly email_verified: boolean;
   readonly name: string;
-  readonly picture: string | null;
 }
 
-export interface UpsertAdminUserProfile {
-  readonly email: string;
-  readonly googleSub: string;
-  readonly name: string;
-  readonly avatarUrl: string | null;
+interface JwkWithKid extends JsonWebKey {
+  readonly kid?: string;
+}
+
+interface JwksCacheEntry {
+  readonly keys: readonly JwkWithKid[];
+  readonly expiresAt: number;
+}
+
+interface JwtHeader {
+  readonly alg?: unknown;
+  readonly kid?: unknown;
+}
+
+interface JwtPayload {
+  readonly iss?: unknown;
+  readonly aud?: unknown;
+  readonly exp?: unknown;
+  readonly nbf?: unknown;
+  readonly email?: unknown;
+  readonly sub?: unknown;
+  readonly name?: unknown;
+}
+
+const jwksCache = new Map<string, JwksCacheEntry>();
+
+export function clearJwksCache(): void {
+  jwksCache.clear();
 }
 
 function isRecord(value: unknown): value is RuntimeEnvInput {
@@ -100,7 +94,7 @@ export function bytesToBase64Url(bytes: Uint8Array): string {
   return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 }
 
-export function base64UrlToBytes(input: string): Uint8Array | null {
+export function base64UrlToBytes(input: string): Uint8Array<ArrayBuffer> | null {
   try {
     const normalized = input.replaceAll("-", "+").replaceAll("_", "/");
     const padLength = (4 - (normalized.length % 4)) % 4;
@@ -133,42 +127,6 @@ export function decodeBase64UrlJson<T>(input: string): T | null {
   } catch {
     return null;
   }
-}
-
-export function generateRandomToken(bytes = 32): string {
-  const buffer = new Uint8Array(bytes);
-  crypto.getRandomValues(buffer);
-  return bytesToBase64Url(buffer);
-}
-
-export async function sha256Hex(input: string): Promise<string> {
-  const encoded = new TextEncoder().encode(input);
-  const digest = await crypto.subtle.digest("SHA-256", encoded);
-  const bytes = new Uint8Array(digest);
-  let hex = "";
-  for (const byte of bytes) {
-    hex += byte.toString(16).padStart(2, "0");
-  }
-  return hex;
-}
-
-export async function createPkceChallenge(verifier: string): Promise<string> {
-  const encoded = new TextEncoder().encode(verifier);
-  const digest = await crypto.subtle.digest("SHA-256", encoded);
-  return bytesToBase64Url(new Uint8Array(digest));
-}
-
-export function timingSafeEqualStrings(a: string, b: string): boolean {
-  const aBytes = new TextEncoder().encode(a);
-  const bBytes = new TextEncoder().encode(b);
-  if (aBytes.length !== bBytes.length) {
-    return false;
-  }
-  let diff = 0;
-  for (let i = 0; i < aBytes.length; i += 1) {
-    diff |= (aBytes[i] ?? 0) ^ (bBytes[i] ?? 0);
-  }
-  return diff === 0;
 }
 
 export function parseCookies(header: string | null | undefined): Record<string, string> {
@@ -234,6 +192,15 @@ export function isHttpsRequest(request: Request): boolean {
   }
 }
 
+export function isLocalhostRequest(request: Request): boolean {
+  try {
+    const hostname = new URL(request.url).hostname.toLowerCase();
+    return hostname === "localhost" || hostname === "127.0.0.1";
+  } catch {
+    return false;
+  }
+}
+
 export function isAllowedAdminEmail(email: string, allowlist: readonly string[]): boolean {
   const normalized = email.trim().toLowerCase();
   if (!normalized) {
@@ -262,130 +229,199 @@ export function verifySameOrigin(request: Request): boolean {
   }
 }
 
-export async function createSession(
-  db: AppDb,
-  userId: string,
-): Promise<{ readonly token: string; readonly expiresAt: Date }> {
-  const token = generateRandomToken(32);
-  const tokenHash = await sha256Hex(token);
-  const now = new Date();
-  const expiresAt = new Date(now.getTime() + SESSION_TTL_MS);
+export function extractCloudflareAccessJwt(request: Request): string | null {
+  const headerToken = request.headers.get(CF_ACCESS_JWT_HEADER)?.trim();
+  if (headerToken) {
+    return headerToken;
+  }
 
-  await db.insert(adminSessions).values({
-    id: crypto.randomUUID(),
-    userId,
-    tokenHash,
-    expiresAt,
-    createdAt: now,
-  });
-
-  return { token, expiresAt };
-}
-
-export async function getAdminSession(
-  request: Request,
-  db: AppDb,
-): Promise<AdminSessionResult | null> {
   const cookies = parseCookies(request.headers.get("cookie"));
-  const token = cookies[SESSION_COOKIE_NAME];
-  if (!token) {
-    return null;
-  }
-
-  const tokenHash = await sha256Hex(token);
-  const now = new Date();
-
-  const rows = await db
-    .select({
-      sessionId: adminSessions.id,
-      expiresAt: adminSessions.expiresAt,
-      userId: adminUsers.id,
-      email: adminUsers.email,
-      name: adminUsers.name,
-      avatarUrl: adminUsers.avatarUrl,
-    })
-    .from(adminSessions)
-    .innerJoin(adminUsers, eq(adminSessions.userId, adminUsers.id))
-    .where(and(eq(adminSessions.tokenHash, tokenHash), gt(adminSessions.expiresAt, now)))
-    .limit(1);
-
-  const row = rows[0];
-  if (!row || row.expiresAt.getTime() <= now.getTime()) {
-    return null;
-  }
-
-  return {
-    sessionId: row.sessionId,
-    expiresAt: row.expiresAt,
-    user: {
-      id: row.userId,
-      email: row.email,
-      name: row.name,
-      avatarUrl: row.avatarUrl,
-    },
-  };
+  const cookieToken = cookies[CF_ACCESS_COOKIE_NAME]?.trim();
+  return cookieToken || null;
 }
 
-export async function deleteSessionByToken(db: AppDb, token: string): Promise<void> {
-  if (!token) {
-    return;
-  }
-
-  const tokenHash = await sha256Hex(token);
-  await db.delete(adminSessions).where(eq(adminSessions.tokenHash, tokenHash));
+function normalizeTeamDomain(teamDomain: string): string {
+  return teamDomain
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/+$/, "");
 }
 
-export async function upsertAdminUser(
-  db: AppDb,
-  profile: UpsertAdminUserProfile,
-): Promise<AdminUser> {
-  const email = profile.email.trim().toLowerCase();
-  const name = profile.name.trim() || email;
-  const now = new Date();
+function matchesAudience(claimAud: unknown, expectedAud: string): boolean {
+  if (typeof claimAud === "string") {
+    return claimAud === expectedAud;
+  }
+  if (Array.isArray(claimAud)) {
+    return claimAud.some((entry) => typeof entry === "string" && entry === expectedAud);
+  }
+  return false;
+}
 
-  const existingRows = await db
-    .select({ id: adminUsers.id })
-    .from(adminUsers)
-    .where(or(eq(adminUsers.googleSub, profile.googleSub), eq(adminUsers.email, email)))
-    .limit(1);
+async function fetchJwksKeys(
+  teamDomain: string,
+  fetchFn: typeof fetch,
+  forceRefresh: boolean,
+): Promise<readonly JwkWithKid[] | null> {
+  const cacheKey = teamDomain.toLowerCase();
+  const nowMs = Date.now();
 
-  const existing = existingRows[0];
-  if (existing) {
-    await db
-      .update(adminUsers)
-      .set({
-        email,
-        googleSub: profile.googleSub,
-        name,
-        avatarUrl: profile.avatarUrl,
-        lastLoginAt: now,
-      })
-      .where(eq(adminUsers.id, existing.id));
-
-    return {
-      id: existing.id,
-      email,
-      name,
-      avatarUrl: profile.avatarUrl,
-    };
+  if (!forceRefresh) {
+    const cached = jwksCache.get(cacheKey);
+    if (cached && cached.expiresAt > nowMs) {
+      return cached.keys;
+    }
   }
 
-  const id = crypto.randomUUID();
-  await db.insert(adminUsers).values({
-    id,
-    email,
-    googleSub: profile.googleSub,
-    name,
-    avatarUrl: profile.avatarUrl,
-    lastLoginAt: now,
-    createdAt: now,
+  const certsUrl = `https://${teamDomain}/cdn-cgi/access/certs`;
+  const response = await fetchFn(certsUrl, {
+    method: "GET",
+    headers: { Accept: "application/json" },
   });
 
+  if (!response.ok) {
+    return null;
+  }
+
+  const data: unknown = await response.json();
+  if (!isRecord(data) || !Array.isArray(data.keys)) {
+    return null;
+  }
+
+  const keys = data.keys.filter((key): key is JwkWithKid => isRecord(key));
+  jwksCache.set(cacheKey, {
+    keys,
+    expiresAt: nowMs + JWKS_CACHE_TTL_MS,
+  });
+
+  return keys;
+}
+
+async function findJwkByKid(
+  teamDomain: string,
+  kid: string,
+  fetchFn: typeof fetch,
+): Promise<JwkWithKid | null> {
+  const keys = await fetchJwksKeys(teamDomain, fetchFn, false);
+  const existing = keys?.find((key) => key.kid === kid);
+  if (existing) {
+    return existing;
+  }
+
+  const refreshedKeys = await fetchJwksKeys(teamDomain, fetchFn, true);
+  return refreshedKeys?.find((key) => key.kid === kid) ?? null;
+}
+
+export async function verifyCloudflareAccessJwt(
+  params: VerifyCloudflareAccessJwtParams,
+): Promise<VerifiedCloudflareAccessClaims | null> {
+  const normalizedDomain = normalizeTeamDomain(params.teamDomain);
+  const expectedAud = params.aud.trim();
+  if (!normalizedDomain || !expectedAud) {
+    return null;
+  }
+
+  const parts = params.token.trim().split(".");
+  if (parts.length !== 3) {
+    return null;
+  }
+
+  const [headerB64, payloadB64, signatureB64] = parts;
+  if (!headerB64 || !payloadB64 || !signatureB64) {
+    return null;
+  }
+
+  const header = decodeBase64UrlJson<JwtHeader>(headerB64);
+  if (
+    !header ||
+    !isRecord(header) ||
+    header.alg !== "RS256" ||
+    typeof header.kid !== "string" ||
+    header.kid.trim().length === 0
+  ) {
+    return null;
+  }
+
+  const payload = decodeBase64UrlJson<JwtPayload>(payloadB64);
+  if (!payload || !isRecord(payload)) {
+    return null;
+  }
+
+  const expectedIss = `https://${normalizedDomain}`;
+  if (payload.iss !== expectedIss) {
+    return null;
+  }
+
+  if (!matchesAudience(payload.aud, expectedAud)) {
+    return null;
+  }
+
+  const now = params.nowSeconds ?? Math.floor(Date.now() / 1000);
+  if (typeof payload.exp !== "number" || !Number.isFinite(payload.exp) || payload.exp <= now) {
+    return null;
+  }
+
+  if (payload.nbf !== undefined) {
+    if (
+      typeof payload.nbf !== "number" ||
+      !Number.isFinite(payload.nbf) ||
+      payload.nbf > now + NBF_CLOCK_SKEW_SECONDS
+    ) {
+      return null;
+    }
+  }
+
+  const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
+  if (!email) {
+    return null;
+  }
+
+  const signatureBytes = base64UrlToBytes(signatureB64);
+  if (!signatureBytes) {
+    return null;
+  }
+
+  const fetchFn = params.fetchFn ?? fetch;
+
+  try {
+    const jwk = await findJwkByKid(normalizedDomain, header.kid, fetchFn);
+    if (!jwk) {
+      return null;
+    }
+
+    const publicKey = await crypto.subtle.importKey(
+      "jwk",
+      jwk,
+      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+      false,
+      ["verify"],
+    );
+
+    const signingInput = new TextEncoder().encode(`${headerB64}.${payloadB64}`);
+    const isValid = await crypto.subtle.verify(
+      "RSASSA-PKCS1-v1_5",
+      publicKey,
+      signatureBytes,
+      signingInput,
+    );
+
+    if (!isValid) {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+
+  const sub =
+    typeof payload.sub === "string" && payload.sub.trim().length > 0 ? payload.sub.trim() : email;
+  const name =
+    typeof payload.name === "string" && payload.name.trim().length > 0
+      ? payload.name.trim()
+      : email;
+
   return {
-    id,
     email,
+    sub,
     name,
-    avatarUrl: profile.avatarUrl,
   };
 }
 
@@ -405,7 +441,8 @@ export async function requireAdmin(
     };
   }
 
-  const d1 = extractD1Binding(extractRuntimeEnv(event));
+  const runtimeEnv = extractRuntimeEnv(event);
+  const d1 = extractD1Binding(runtimeEnv);
   if (!d1) {
     return {
       ok: false,
@@ -417,8 +454,45 @@ export async function requireAdmin(
   }
 
   const db = createDb(d1);
-  const session = await getAdminSession(event.request, db);
-  if (!session) {
+  const authConfig = getAuthConfig(runtimeEnv);
+  const hasTeamDomain = Boolean(authConfig.cfAccessTeamDomain);
+  const hasAud = Boolean(authConfig.cfAccessAud);
+
+  if (!hasTeamDomain && !hasAud) {
+    if (isLocalhostRequest(event.request)) {
+      return {
+        ok: true,
+        user: {
+          id: "dev-local",
+          email: authConfig.devAdminEmail || "admin@localhost",
+          name: "Local Dev Admin",
+          avatarUrl: null,
+        },
+        db,
+      };
+    }
+
+    return {
+      ok: false,
+      response: Response.json(
+        { error: "Cloudflare Access is not configured" },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      ),
+    };
+  }
+
+  if (!authConfig.cfAccessTeamDomain || !authConfig.cfAccessAud) {
+    return {
+      ok: false,
+      response: Response.json(
+        { error: "Cloudflare Access is not configured" },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      ),
+    };
+  }
+
+  const token = extractCloudflareAccessJwt(event.request);
+  if (!token) {
     return {
       ok: false,
       response: Response.json(
@@ -428,103 +502,43 @@ export async function requireAdmin(
     };
   }
 
+  const claims = await verifyCloudflareAccessJwt({
+    token,
+    teamDomain: authConfig.cfAccessTeamDomain,
+    aud: authConfig.cfAccessAud,
+  });
+
+  if (!claims) {
+    return {
+      ok: false,
+      response: Response.json(
+        { error: "Unauthorized" },
+        { status: 401, headers: { "Cache-Control": "no-store" } },
+      ),
+    };
+  }
+
+  if (
+    authConfig.adminEmails.length > 0 &&
+    !isAllowedAdminEmail(claims.email, authConfig.adminEmails)
+  ) {
+    return {
+      ok: false,
+      response: Response.json(
+        { error: "Forbidden: account is not authorized" },
+        { status: 403, headers: { "Cache-Control": "no-store" } },
+      ),
+    };
+  }
+
   return {
     ok: true,
-    user: session.user,
+    user: {
+      id: claims.sub,
+      email: claims.email,
+      name: claims.name,
+      avatarUrl: null,
+    },
     db,
-  };
-}
-
-export function buildGoogleAuthUrl(params: GoogleAuthUrlParams): string {
-  const url = new URL(GOOGLE_AUTH_ENDPOINT);
-  url.searchParams.set("client_id", params.clientId);
-  url.searchParams.set("redirect_uri", params.redirectUri);
-  url.searchParams.set("response_type", "code");
-  url.searchParams.set("scope", "openid email profile");
-  url.searchParams.set("state", params.state);
-  url.searchParams.set("code_challenge", params.codeChallenge);
-  url.searchParams.set("code_challenge_method", "S256");
-  url.searchParams.set("prompt", "select_account");
-  return url.toString();
-}
-
-export async function exchangeGoogleCode(
-  params: ExchangeGoogleCodeParams,
-): Promise<GoogleTokenResponse> {
-  const fetchFn = params.fetchFn ?? fetch;
-  const body = new URLSearchParams({
-    code: params.code,
-    code_verifier: params.codeVerifier,
-    client_id: params.clientId,
-    client_secret: params.clientSecret,
-    redirect_uri: params.redirectUri,
-    grant_type: "authorization_code",
-  });
-
-  const response = await fetchFn(GOOGLE_TOKEN_ENDPOINT, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-      Accept: "application/json",
-    },
-    body: body.toString(),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Google token exchange failed with status ${response.status}`);
-  }
-
-  const data: unknown = await response.json();
-  if (!isRecord(data) || typeof data.access_token !== "string" || !data.access_token) {
-    throw new Error("Google token response missing access_token");
-  }
-
-  return {
-    access_token: data.access_token,
-    token_type: typeof data.token_type === "string" ? data.token_type : "Bearer",
-    expires_in: typeof data.expires_in === "number" ? data.expires_in : undefined,
-    scope: typeof data.scope === "string" ? data.scope : undefined,
-    id_token: typeof data.id_token === "string" ? data.id_token : undefined,
-  };
-}
-
-export async function fetchGoogleUserInfo(
-  accessToken: string,
-  fetchFn: typeof fetch = fetch,
-): Promise<GoogleUserInfo> {
-  const response = await fetchFn(GOOGLE_USERINFO_ENDPOINT, {
-    method: "GET",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      Accept: "application/json",
-    },
-  });
-
-  if (!response.ok) {
-    throw new Error(`Google userinfo request failed with status ${response.status}`);
-  }
-
-  const data: unknown = await response.json();
-  if (
-    !isRecord(data) ||
-    typeof data.sub !== "string" ||
-    !data.sub ||
-    typeof data.email !== "string" ||
-    !data.email
-  ) {
-    throw new Error("Google userinfo response missing required fields");
-  }
-
-  const name =
-    typeof data.name === "string" && data.name.trim().length > 0 ? data.name.trim() : data.email;
-  const picture =
-    typeof data.picture === "string" && data.picture.trim().length > 0 ? data.picture.trim() : null;
-
-  return {
-    sub: data.sub,
-    email: data.email,
-    email_verified: data.email_verified === true,
-    name,
-    picture,
   };
 }

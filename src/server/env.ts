@@ -11,9 +11,10 @@ export interface SiteConfigShape {
 }
 
 export interface AuthEnvConfig {
-  readonly googleClientId: string | undefined;
-  readonly googleClientSecret: string | undefined;
+  readonly cfAccessTeamDomain: string | undefined;
+  readonly cfAccessAud: string | undefined;
   readonly adminEmails: readonly string[];
+  readonly devAdminEmail: string | undefined;
 }
 
 export class SiteConfig extends Context.Service<SiteConfig, SiteConfigShape>()(
@@ -23,6 +24,19 @@ export class SiteConfig extends Context.Service<SiteConfig, SiteConfigShape>()(
 export type RuntimeEnvInput = Readonly<Record<string, unknown>>;
 
 const normalizeSiteUrl = (url: string): string => url.trim().replace(/\/+$/, "");
+
+const normalizeTeamDomain = (raw: string | undefined): string | undefined => {
+  if (!raw) {
+    return undefined;
+  }
+
+  const normalized = raw
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/+$/, "");
+
+  return normalized.length > 0 ? normalized : undefined;
+};
 
 const parseAdminEmails = (raw: string | undefined): readonly string[] => {
   if (!raw) {
@@ -77,14 +91,16 @@ const siteConfigProgram: Effect.Effect<SiteConfigShape, Config.ConfigError> = Ef
 
 const authConfigProgram: Effect.Effect<AuthEnvConfig, Config.ConfigError> = Effect.gen(
   function* () {
-    const rawClientId = yield* Config.option(Config.NonEmptyString("GOOGLE_CLIENT_ID"));
-    const rawClientSecret = yield* Config.option(Config.NonEmptyString("GOOGLE_CLIENT_SECRET"));
+    const rawTeamDomain = yield* Config.option(Config.NonEmptyString("CF_ACCESS_TEAM_DOMAIN"));
+    const rawAud = yield* Config.option(Config.NonEmptyString("CF_ACCESS_AUD"));
     const rawAdminEmails = yield* Config.option(Config.NonEmptyString("ADMIN_EMAILS"));
+    const rawDevAdminEmail = yield* Config.option(Config.NonEmptyString("DEV_ADMIN_EMAIL"));
 
     return {
-      googleClientId: Option.getOrUndefined(rawClientId)?.trim() || undefined,
-      googleClientSecret: Option.getOrUndefined(rawClientSecret)?.trim() || undefined,
+      cfAccessTeamDomain: normalizeTeamDomain(Option.getOrUndefined(rawTeamDomain)),
+      cfAccessAud: Option.getOrUndefined(rawAud)?.trim() || undefined,
       adminEmails: parseAdminEmails(Option.getOrUndefined(rawAdminEmails)),
+      devAdminEmail: Option.getOrUndefined(rawDevAdminEmail)?.trim() || undefined,
     };
   },
 );
@@ -146,9 +162,10 @@ export function getAuthConfig(env?: RuntimeEnvInput): AuthEnvConfig {
   return Effect.runSync(
     getAuthConfigEffect(env).pipe(
       Effect.orElseSucceed((): AuthEnvConfig => ({
-        googleClientId: undefined,
-        googleClientSecret: undefined,
+        cfAccessTeamDomain: undefined,
+        cfAccessAud: undefined,
         adminEmails: [],
+        devAdminEmail: undefined,
       })),
     ),
   );

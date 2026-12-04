@@ -140,38 +140,43 @@ describe("src/server/env", () => {
     expect(extractD1Binding(undefined)).toBeUndefined();
   });
 
-  it("parses and normalizes auth configuration from env", () => {
+  it("parses and normalizes Cloudflare Access auth configuration from env", () => {
     expect(
       getAuthConfig({
-        GOOGLE_CLIENT_ID: "  client-id-123  ",
-        GOOGLE_CLIENT_SECRET: "  secret-xyz  ",
+        CF_ACCESS_TEAM_DOMAIN: "  https://albatross.cloudflareaccess.com///  ",
+        CF_ACCESS_AUD: "  aud-tag-123  ",
         ADMIN_EMAILS: " Alice@Example.com , , BOB@example.com, alice@example.com ",
+        DEV_ADMIN_EMAIL: "  dev@localhost  ",
       }),
     ).toEqual({
-      googleClientId: "client-id-123",
-      googleClientSecret: "secret-xyz",
+      cfAccessTeamDomain: "albatross.cloudflareaccess.com",
+      cfAccessAud: "aud-tag-123",
       adminEmails: ["alice@example.com", "bob@example.com"],
+      devAdminEmail: "dev@localhost",
     });
   });
 
   it("returns empty auth configuration when auth env values are absent or blank", () => {
     expect(
       getAuthConfig({
-        GOOGLE_CLIENT_ID: "   ",
-        GOOGLE_CLIENT_SECRET: "",
+        CF_ACCESS_TEAM_DOMAIN: "   ",
+        CF_ACCESS_AUD: "",
         ADMIN_EMAILS: " ,  , ",
+        DEV_ADMIN_EMAIL: "   ",
       }),
     ).toEqual({
-      googleClientId: undefined,
-      googleClientSecret: undefined,
+      cfAccessTeamDomain: undefined,
+      cfAccessAud: undefined,
       adminEmails: [],
+      devAdminEmail: undefined,
     });
   });
 
-  it("infers typed SITE_URL, VITE_SITE_URL, GOOGLE_CLIENT_ID, and ADMIN_EMAILS bindings from WebsiteEnv", () => {
+  it("infers typed SITE_URL, VITE_SITE_URL, CF_ACCESS_TEAM_DOMAIN, CF_ACCESS_AUD, and ADMIN_EMAILS bindings from WebsiteEnv", () => {
     expectTypeOf<WebsiteEnv["SITE_URL"]>().toEqualTypeOf<string>();
     expectTypeOf<WebsiteEnv["VITE_SITE_URL"]>().toEqualTypeOf<string>();
-    expectTypeOf<WebsiteEnv["GOOGLE_CLIENT_ID"]>().toEqualTypeOf<string>();
+    expectTypeOf<WebsiteEnv["CF_ACCESS_TEAM_DOMAIN"]>().toEqualTypeOf<string>();
+    expectTypeOf<WebsiteEnv["CF_ACCESS_AUD"]>().toEqualTypeOf<string>();
     expectTypeOf<WebsiteEnv["ADMIN_EMAILS"]>().toEqualTypeOf<string>();
   });
 });

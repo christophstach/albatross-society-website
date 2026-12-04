@@ -5,11 +5,8 @@ import { BrandMark } from "../../components/BrandMark";
 import { SeoHead } from "../../lib/SeoHead";
 
 const ERROR_MESSAGES: Readonly<Record<string, string>> = {
-  unauthorized:
-    "Your Google account is not authorized to access the Albatross Society admin workspace.",
-  not_configured: "Google sign-in is not yet configured for this environment.",
-  invalid_state: "Your sign-in session expired or could not be verified. Please try again.",
-  oauth_failed: "Google sign-in could not be completed. Please try again.",
+  unauthorized: "Your account is not authorized to access the Albatross Society admin workspace.",
+  not_configured: "Cloudflare Access is not yet configured for this environment.",
   db_unavailable: "The admin database is currently unavailable. Please try again later.",
 };
 
@@ -80,8 +77,8 @@ export default function AdminLoginPage() {
               style={{ display: "flex", "flex-direction": "column", gap: "var(--space-5)" }}
             >
               <p class="admin-hint" style={{ margin: "0", "font-size": "var(--text-sm)" }}>
-                Sign in with an authorized Google account to manage curated golf journeys and
-                private travel inquiries.
+                The admin workspace is protected by Cloudflare Zero Trust. Continue to authenticate
+                via Cloudflare Access and manage curated golf journeys and private travel inquiries.
               </p>
 
               <Show when={errorMessage()}>
@@ -96,8 +93,8 @@ export default function AdminLoginPage() {
                 )}
               </Show>
 
-              <a href="/api/auth/google" class="admin-btn admin-btn--primary">
-                Sign in with Google
+              <a href="/admin" class="admin-btn admin-btn--primary">
+                Continue with Cloudflare Access
               </a>
 
               <div style={{ "text-align": "center" }}>

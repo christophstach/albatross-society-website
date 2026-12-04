@@ -95,6 +95,33 @@ describe("AdminShell", () => {
       expect(getByText("Redirecting to admin sign-in…")).toBeTruthy();
     });
   });
+
+  it("posts to /api/auth/logout on Sign Out", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse({ user: SAMPLE_USER }))
+      .mockResolvedValueOnce(jsonResponse({ ok: true, logoutUrl: "/cdn-cgi/access/logout" }));
+
+    const { getByRole, getByText } = render(() => (
+      <AdminShell activePath="/admin">
+        <h1>Dashboard</h1>
+      </AdminShell>
+    ));
+
+    await waitFor(() => {
+      expect(getByRole("button", { name: "Sign Out" })).toBeTruthy();
+    });
+
+    fireEvent.click(getByRole("button", { name: "Sign Out" }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/auth/logout",
+        expect.objectContaining({ method: "POST", credentials: "same-origin" }),
+      );
+      expect(getByText("Redirecting to admin sign-in…")).toBeTruthy();
+    });
+  });
 });
 
 describe("JourneyEditor", () => {

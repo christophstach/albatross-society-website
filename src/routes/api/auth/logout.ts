@@ -1,15 +1,14 @@
 import type { APIHandler } from "filesystem-routing/api";
-import { createDb } from "../../../db/client.ts";
 import {
-  SESSION_COOKIE_NAME,
-  deleteSessionByToken,
+  CF_ACCESS_COOKIE_NAME,
+  CF_ACCESS_LOGOUT_URL,
   extractRuntimeEnv,
   isHttpsRequest,
-  parseCookies,
+  isLocalhostRequest,
   serializeCookie,
   verifySameOrigin,
 } from "../../../server/auth.ts";
-import { extractD1Binding } from "../../../server/env.ts";
+import { getAuthConfig } from "../../../server/env.ts";
 
 export const POST: APIHandler = async (event) => {
   if (!verifySameOrigin(event.request)) {
@@ -19,17 +18,13 @@ export const POST: APIHandler = async (event) => {
     );
   }
 
-  const cookies = parseCookies(event.request.headers.get("cookie"));
-  const token = cookies[SESSION_COOKIE_NAME];
+  const authConfig = getAuthConfig(extractRuntimeEnv(event));
+  const isLocalWithoutAccess =
+    !authConfig.cfAccessTeamDomain && !authConfig.cfAccessAud && isLocalhostRequest(event.request);
 
-  if (token) {
-    const d1 = extractD1Binding(extractRuntimeEnv(event));
-    if (d1) {
-      await deleteSessionByToken(createDb(d1), token);
-    }
-  }
+  const logoutUrl = isLocalWithoutAccess ? "/admin/login" : CF_ACCESS_LOGOUT_URL;
 
-  const clearedCookie = serializeCookie(SESSION_COOKIE_NAME, "", {
+  const clearedCookie = serializeCookie(CF_ACCESS_COOKIE_NAME, "", {
     httpOnly: true,
     sameSite: "Lax",
     path: "/",
@@ -38,7 +33,7 @@ export const POST: APIHandler = async (event) => {
   });
 
   return Response.json(
-    { ok: true },
+    { ok: true, logoutUrl },
     {
       status: 200,
       headers: {
