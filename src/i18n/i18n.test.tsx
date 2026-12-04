@@ -215,14 +215,23 @@ describe("dictionaries, translation, interpolation, and Intl formatters", () => 
       expect.arrayContaining([
         "a11y.loading",
         "a11y.skipToContent",
-        "home.greeting",
+        "a11y.themeToggle",
         "meta.homeTitle",
+        "meta.privacyTitle",
         "meta.notFoundTitle",
         "meta.siteName",
         "notFound.heading",
         "hero.title",
         "acrossIberia.stops.lisbon.title",
+        "acrossIberia.inquireChapter",
         "inquiry.submitCta",
+        "inquiry.privacyLink",
+        "process.steps.consult.title",
+        "faq.items.handicap.q",
+        "concierge.email.value",
+        "experiencesPage.timeline.slots.morning.golferTitle",
+        "privacyPage.sections.collection.title",
+        "footer.privacy",
         "footer.copyright",
       ]),
     );
@@ -238,8 +247,8 @@ describe("dictionaries, translation, interpolation, and Intl formatters", () => 
   });
 
   it("translates keys for each locale and falls back safely for unknown runtime keys", () => {
-    expect(translate("en", "home.greeting")).toBe("Hallo World");
-    expect(translate("zh-Hans", "home.greeting")).toBe("你好，世界");
+    expect(translate("en", "meta.siteName")).toBe("Albatross Society");
+    expect(translate("zh-Hans", "meta.privacyTitle")).toBe("隐私与保密承诺");
     expect(translate("zh-Hant", "meta.notFoundTitle")).toBe("找不到頁面");
 
     const tZhHans = createTranslator("zh-Hans");
@@ -304,7 +313,7 @@ function FallbackConsumer() {
     <div>
       <span data-testid="locale">{i18n.locale()}</span>
       <span data-testid="native">{i18n.meta().nativeName}</span>
-      <span data-testid="greeting">{i18n.t("home.greeting")}</span>
+      <span data-testid="site-name">{i18n.t("meta.siteName")}</span>
       <span data-testid="path">{i18n.localizePath("/tours")}</span>
       <span data-testid="path-zh">{i18n.localizePath("/tours", "zh-Hans")}</span>
       <span data-testid="number">{i18n.formatNumber(1234.5)}</span>
@@ -337,7 +346,7 @@ describe("I18nProvider and useI18n", () => {
     const { getByTestId } = render(() => <FallbackConsumer />);
     expect(getByTestId("locale").textContent).toBe("en");
     expect(getByTestId("native").textContent).toBe("English");
-    expect(getByTestId("greeting").textContent).toBe("Hallo World");
+    expect(getByTestId("site-name").textContent).toBe("Albatross Society");
     expect(getByTestId("path").textContent).toBe("/tours");
     expect(getByTestId("path-zh").textContent).toBe("/zh-hans/tours");
     expect(getByTestId("number").textContent).toBe(formatNumber("en", 1234.5));

@@ -8,6 +8,10 @@ export const en = {
     footerNav: "Footer navigation",
     languageSwitcher: "Language selector",
     routeMapLabel: "Iberian journey route across four regions",
+    themeToggle: "Color theme",
+    themeLight: "Light theme",
+    themeDark: "Dark theme",
+    themeSystem: "System theme",
   },
   meta: {
     siteName: "Albatross Society",
@@ -26,6 +30,9 @@ export const en = {
     inquireTitle: "Private Inquiry",
     inquireDescription:
       "Begin a private conversation with our Iberian travel concierge to shape a bespoke golf and lifestyle journey for your circle.",
+    privacyTitle: "Privacy & Confidentiality",
+    privacyDescription:
+      "How Albatross Society safeguards your personal information, private inquiries, and travel preferences with discretion.",
     notFoundTitle: "Page Not Found",
   },
   nav: {
@@ -34,9 +41,6 @@ export const en = {
     about: "About",
     inquire: "Inquire",
     exploreCta: "Begin a Conversation",
-  },
-  home: {
-    greeting: "Hallo World",
   },
   hero: {
     eyebrow: "Portugal & Spain · Private Golf & Lifestyle",
@@ -81,6 +85,7 @@ export const en = {
     stayLabel: "Stay",
     playRoute: "Play Journey",
     pauseRoute: "Pause Journey",
+    inquireChapter: "Inquire about this chapter",
     stops: {
       lisbon: {
         number: "01",
@@ -208,6 +213,7 @@ export const en = {
     submittingCta: "Sending Inquiry…",
     privacyNote:
       "Your details are held in strict confidence and used solely to prepare your private consultation.",
+    privacyLink: "Read our privacy policy",
     errorNameRequired: "Please share your name so we know how to address you.",
     errorEmailInvalid: "Please enter a valid email address so our concierge can reply.",
     errorSubmitFailed: "We could not send your inquiry right now. Please try again in a moment.",
@@ -283,6 +289,53 @@ export const en = {
         body: "Thalassotherapy rituals, private sailboat outings, and unhurried afternoons beside dune-fringed pools.",
       },
     },
+    pillarHighlights: {
+      golf: "Every round is sequenced to match the coastal wind, morning light, and your circle's natural cadence—whether walking historic links beside the Atlantic or riding quiet pine-lined fairways in southern Spain, with club logistics handled invisibly from doorstep to first tee.",
+      destinations:
+        "We bypass crowded sightseeing circuits in favor of private keys and quiet introductions: a ceramicist's courtyard in Lisbon, an equestrian estate outside Jerez, or a master fallero's workshop in Valencia weeks before the March festival ignites.",
+      gastronomy:
+        "Tables are secured months in advance at Iberia's most sought-after Michelin dining rooms, balanced by barefoot beach grills in Comporta, private bodega tastings of rare aged sherry, and seasonal tasting menus hosted inside historic estates.",
+      stays:
+        "Rather than checking into anonymous resorts, your circle settles into restored palaces, architectural dune sanctuaries, and family-owned country fincas—staying long enough in each place to feel genuinely at home.",
+    },
+    timeline: {
+      eyebrow: "A Day in Balance",
+      heading: "How a signature day unfolds.",
+      lead: "Designed so golfers and non-golfing companions each experience the very best of the region—before coming together naturally at the table.",
+      golferLabel: "On the Fairways",
+      companionLabel: "Parallel Program",
+      sharedLabel: "Together",
+      slots: {
+        morning: {
+          time: "08:30 – 12:30",
+          golferTitle: "Prime Morning Tee Time",
+          golferBody:
+            "Chauffeured transfer to a championship coastal or cork-oak course, with clubs staged, warm-up range access, and an unhurried round in crisp morning light.",
+          companionTitle: "Private Cultural Immersion",
+          companionBody:
+            "An unhurried architectural walk with a local historian, a private palace opening, or a morning market and ceramic studio visit tailored to personal interests.",
+        },
+        midday: {
+          time: "13:00 – 15:00",
+          title: "Long Regional Lunch",
+          body: "Reunite on a sunlit terrace or cliffside dining room for Atlantic catch, olive oil from neighboring groves, and unhurried conversation over chilled regional whites.",
+        },
+        afternoon: {
+          time: "15:30 – 18:00",
+          golferTitle: "Short Game, Spa or Estate Leisure",
+          golferBody:
+            "Return to the sanctuary for a restorative massage, a quiet swim, or an optional afternoon nine or practice session at leisure.",
+          companionTitle: "Coastal Calm & Craft",
+          companionBody:
+            "A thalassotherapy ritual, private sailboat outing along the coast, or an intimate cellar tasting with a local winemaker.",
+        },
+        evening: {
+          time: "20:00 onwards",
+          title: "Michelin & Estate Dining",
+          body: "Gather as dusk settles for a seasonal tasting menu, private courtyard dinner, or curated cellar pairing—unrushed and entirely yours.",
+        },
+      },
+    },
   },
   aboutPage: {
     eyebrow: "Our Philosophy",
@@ -314,6 +367,104 @@ export const en = {
     heading: "Private Inquiry",
     lead: "Every journey begins with an unhurried conversation. Share your thoughts below, and our Iberian travel director will respond personally.",
   },
+  process: {
+    eyebrow: "How It Works",
+    heading: "From first conversation to first tee.",
+    lead: "Every Albatross Society journey is privately composed—never pulled from a shelf—through three quiet, unhurried stages.",
+    steps: {
+      consult: {
+        number: "01",
+        title: "Private Consultation",
+        body: "We begin with a direct conversation about your preferred season, travel circle, golf ambitions, and the cultural or culinary moments that inspire you most.",
+      },
+      compose: {
+        number: "02",
+        title: "Bespoke Composition",
+        body: "Within days, we craft a tailored route balancing prime tee times, boutique estates, Michelin tables, and parallel companion programs—refined together until effortless.",
+      },
+      depart: {
+        number: "03",
+        title: "Unhurried Departure",
+        body: "From seamless club logistics and private chauffeurs to on-the-ground concierge stewardship across Portugal and Spain, every detail moves quietly behind the scenes.",
+      },
+    },
+  },
+  faq: {
+    eyebrow: "Essential Details",
+    heading: "Questions our travelers often ask.",
+    lead: "Practical clarity on handicaps, club logistics, companion programs, and timing—so planning feels as effortless as the journey itself.",
+    items: {
+      handicap: {
+        q: "What handicap level is required to play Iberia's championship courses?",
+        a: "Most premier clubs in Portugal and Spain welcome golfers with an official handicap certificate (typically up to 28 for men and 36 for women, with a few storied championship venues asking for 24/32). We tailor course selection and tee placements to ensure every member of your circle enjoys the round.",
+      },
+      clubs: {
+        q: "How are golf clubs, transfers, and caddies arranged?",
+        a: "Your clubs travel seamlessly from airport arrival to each fairway via our private chauffeured vehicles or dedicated luggage transfer, and are cleaned and staged before every round. Forecaddies, walking caddies, or buggies are reserved in advance according to club tradition and your preference.",
+      },
+      companions: {
+        q: "How do the parallel programs work for non-golfing companions?",
+        a: "Non-golfing partners receive a dedicated itinerary crafted with the exact same depth—private art historians, culinary artisans, coastal wellness, and estate visits—timed so everyone reunites effortlessly for lunch or aperitivo.",
+      },
+      seasons: {
+        q: "When is the best time of year for an Iberian golf and lifestyle journey?",
+        a: "Spring (March through May, including Valencia's Las Fallas in mid-March) and autumn (September through November) offer the finest course conditions, gentle Atlantic and Mediterranean warmth, and vibrant harvest or festival calendars.",
+      },
+      booking: {
+        q: "How far in advance should we begin planning?",
+        a: "We recommend reaching out three to six months ahead—especially for spring Las Fallas departures, autumn peak weeks, and coveted Michelin dining rooms or private estate buyouts. Closer-in bespoke departures can often be arranged depending on availability.",
+      },
+    },
+  },
+  concierge: {
+    eyebrow: "Direct Access",
+    heading: "Speak directly with our Iberian concierge.",
+    lead: "Prefer a brief message before scheduling a call? Reach our travel directors through your preferred channel.",
+    email: {
+      label: "Email",
+      value: "concierge@albatross-society.com",
+      note: "Personal reply within 48 hours",
+    },
+    whatsapp: {
+      label: "WhatsApp",
+      value: "+34 910 000 000",
+      note: "Direct concierge desk · CET",
+    },
+    wechat: {
+      label: "WeChat",
+      value: "AlbatrossSociety",
+      note: "Mandarin & English concierge",
+    },
+  },
+  privacyPage: {
+    eyebrow: "Discretion & Trust",
+    heading: "Privacy & Confidentiality",
+    lead: "Discretion is foundational to private travel. This policy explains what limited information we collect when you inquire with Albatross Society and how we protect it.",
+    updatedLabel: "Last updated",
+    updatedDate: "April 1, 2026",
+    sections: {
+      collection: {
+        title: "1. Information We Collect",
+        body: "When you submit a private inquiry or correspond with our concierge, we collect only the details you voluntarily share—such as your name, email address, preferred travel season, circle size, journey interests, and any personal notes you provide to help us shape your itinerary. We do not use intrusive third-party advertising trackers.",
+      },
+      use: {
+        title: "2. How We Use Your Information",
+        body: "Your information is used strictly to respond to your consultation request, compose bespoke travel proposals, and coordinate confirmed reservations with our trusted Iberian golf clubs, boutique estates, dining venues, and private transfer partners. We never sell, rent, or trade client data.",
+      },
+      retention: {
+        title: "3. Confidentiality & Retention",
+        body: "All client correspondence and travel preferences are stored securely and accessed only by authorized Albatross Society travel directors. We retain inquiry records only as long as necessary to serve your travel planning or fulfill applicable legal obligations, after which they are securely deleted.",
+      },
+      rights: {
+        title: "4. Your Privacy Rights",
+        body: "Under applicable European (GDPR) and international data protection laws, you may request access to, correction of, or deletion of your personal information at any time, as well as withdraw consent for future correspondence. Every request is honored promptly and without friction.",
+      },
+      contact: {
+        title: "5. Contact Our Concierge",
+        body: "For any privacy inquiry, data access request, or confidentiality question, please write directly to concierge@albatross-society.com and our travel director will respond personally.",
+      },
+    },
+  },
   notFound: {
     heading: "404",
     description:
@@ -326,6 +477,7 @@ export const en = {
     societyHeading: "The Society",
     exploreJourney: "Iberian Journeys",
     contactUs: "Private Inquiry",
+    privacy: "Privacy & Confidentiality",
     copyright: "© 2026 Albatross Society. All rights reserved.",
   },
 } as const;
