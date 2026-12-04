@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, waitFor } from "@solidjs/testing-library";
 import { createSignal, flush } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACROSS_IBERIA_JOURNEY } from "../../content/journeys/across-iberia";
+import AdminDashboardPage from "../../routes/admin/index";
 import { AdminShell } from "./AdminShell";
 import { InquiryList } from "./InquiryList";
 import { JourneyEditor } from "./JourneyEditor";
@@ -371,6 +372,172 @@ describe("InquiryList", () => {
       );
       expect(queryByText("Claire Lin")).toBeNull();
     });
+  });
+
+  it("shows live status counts on filter tabs and filters client-side by status and search query", async () => {
+    const multiInquiries: AdminInquiryDto[] = [
+      SAMPLE_INQUIRIES[0]!,
+      {
+        id: "inq-2",
+        name: "Marcus Weber",
+        email: "marcus@golfclub.de",
+        journeySlug: null,
+        groupSize: "couple",
+        preferredSeason: "autumn",
+        message: "Looking for a private autumn itinerary in Scotland.",
+        locale: "en",
+        status: "contacted",
+        adminNotes: "Followed up by email.",
+        createdAt: "2026-12-02T11:00:00.000Z",
+        updatedAt: "2026-12-02T11:30:00.000Z",
+      },
+      {
+        id: "inq-3",
+        name: "Mei-Ling Chen",
+        email: "meiling@taipei.tw",
+        journeySlug: "scotland-links",
+        groupSize: "private-group",
+        preferredSeason: "summer",
+        message: "Group of 8 players.",
+        locale: "zh-Hant",
+        status: "archived",
+        adminNotes: "Completed.",
+        createdAt: "2026-12-01T08:00:00.000Z",
+        updatedAt: "2026-12-01T10:00:00.000Z",
+      },
+    ];
+
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse({ inquiries: multiInquiries }));
+
+    const { getByLabelText, getByRole, getByText, queryByText } = render(() => <InquiryList />);
+
+    await waitFor(() => {
+      expect(getByText("Claire Lin")).toBeTruthy();
+      expect(getByText("Marcus Weber")).toBeTruthy();
+      expect(getByText("Mei-Ling Chen")).toBeTruthy();
+    });
+
+    // Live count badges on filter tabs
+    expect(getByRole("tab", { name: /All/ }).textContent).toContain("3");
+    expect(getByRole("tab", { name: /New/ }).textContent).toContain("1");
+    expect(getByRole("tab", { name: /Contacted/ }).textContent).toContain("1");
+    expect(getByRole("tab", { name: /Archived/ }).textContent).toContain("1");
+
+    // Client-side status tab filtering (does not re-fetch)
+    fireEvent.click(getByRole("tab", { name: /Contacted/ }));
+    flush();
+
+    expect(queryByText("Claire Lin")).toBeNull();
+    expect(getByText("Marcus Weber")).toBeTruthy();
+    expect(queryByText("Mei-Ling Chen")).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // Switch back to All and search by name, email, and journey
+    fireEvent.click(getByRole("tab", { name: /All/ }));
+    flush();
+
+    const searchInput = getByLabelText("Search inquiries") as HTMLInputElement;
+    fireEvent.input(searchInput, { target: { value: "taipei.tw" } });
+    flush();
+
+    expect(queryByText("Claire Lin")).toBeNull();
+    expect(queryByText("Marcus Weber")).toBeNull();
+    expect(getByText("Mei-Ling Chen")).toBeTruthy();
+
+    fireEvent.input(searchInput, { target: { value: "bespoke" } });
+    flush();
+
+    expect(getByText("Marcus Weber")).toBeTruthy();
+    expect(queryByText("Mei-Ling Chen")).toBeNull();
+
+    fireEvent.input(searchInput, { target: { value: "no-such-match" } });
+    flush();
+
+    expect(getByText("No inquiries match the current filter or search.")).toBeTruthy();
+
+    // Clear search button restores all inquiries
+    fireEvent.click(getByRole("button", { name: "Clear" }));
+    flush();
+
+    expect(searchInput.value).toBe("");
+    expect(getByText("Claire Lin")).toBeTruthy();
+    expect(getByText("Marcus Weber")).toBeTruthy();
+    expect(getByText("Mei-Ling Chen")).toBeTruthy();
+  });
+});
+
+describe("AdminDashboardPage", () => {
+  it("renders journeys, duplicates a journey as a draft copy, and shows an Edit Copy link", async () => {
+    const duplicatedJourney: AdminJourneyDto = {
+      ...SAMPLE_JOURNEY,
+      id: "journey-2",
+      slug: "across-iberia-copy",
+      status: "draft",
+      featured: false,
+      sortOrder: 2,
+      title: {
+        en: `${SAMPLE_JOURNEY.title.en} (Copy)`,
+        "zh-Hans": `${SAMPLE_JOURNEY.title["zh-Hans"]}（副本）`,
+        "zh-Hant": `${SAMPLE_JOURNEY.title["zh-Hant"]}（副本）`,
+      },
+    };
+
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      const method = init?.method ?? "GET";
+
+      if (url === "/api/auth/me") {
+        return jsonResponse({ user: SAMPLE_USER });
+      }
+      if (url === "/api/admin/journeys" && method === "GET") {
+        return jsonResponse({ journeys: [SAMPLE_JOURNEY] });
+      }
+      if (url === "/api/admin/inquiries" && method === "GET") {
+        return jsonResponse({ inquiries: SAMPLE_INQUIRIES });
+      }
+      if (url === "/api/admin/journeys" && method === "POST") {
+        return jsonResponse({ journey: duplicatedJourney }, 201);
+      }
+      return new Response(null, { status: 404 });
+    });
+
+    const { getByRole, getByText } = render(() => <AdminDashboardPage />);
+
+    await waitFor(() => {
+      expect(getByText(SAMPLE_JOURNEY.title.en)).toBeTruthy();
+    });
+
+    fireEvent.click(getByRole("button", { name: "Duplicate" }));
+
+    await waitFor(() => {
+      expect(getByText(/Created draft copy “across-iberia-copy”\./)).toBeTruthy();
+    });
+
+    const postCall = fetchMock.mock.calls.find(
+      ([url, init]) => url === "/api/admin/journeys" && init?.method === "POST",
+    );
+    expect(postCall).toBeDefined();
+
+    const parsedBody = JSON.parse(String(postCall?.[1]?.body)) as {
+      slug: string;
+      status: string;
+      featured: boolean;
+      sortOrder: number;
+      title: Record<string, string>;
+    };
+    expect(parsedBody.slug).toBe("across-iberia-copy");
+    expect(parsedBody.status).toBe("draft");
+    expect(parsedBody.featured).toBe(false);
+    expect(parsedBody.sortOrder).toBe(2);
+    expect(parsedBody.title.en).toBe(`${SAMPLE_JOURNEY.title.en} (Copy)`);
+    expect(parsedBody.title["zh-Hans"]).toBe(`${SAMPLE_JOURNEY.title["zh-Hans"]}（副本）`);
+    expect(parsedBody.title["zh-Hant"]).toBe(`${SAMPLE_JOURNEY.title["zh-Hant"]}（副本）`);
+
+    const editCopyLink = getByRole("link", { name: "Edit Copy" });
+    expect(editCopyLink.getAttribute("href")).toBe("/admin/journeys/across-iberia-copy");
+    expect(getByText("across-iberia-copy")).toBeTruthy();
   });
 });
 

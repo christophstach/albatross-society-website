@@ -1,5 +1,5 @@
 import { isServer } from "@solidjs/web";
-import { For, Show, createEffect, createSignal } from "solid-js";
+import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 import type { AdminInquiryDto, AdminInquiryStatus } from "./types";
 
 type InquiryFilter = "all" | AdminInquiryStatus;
@@ -39,6 +39,7 @@ async function extractErrorMessage(response: Response, fallback: string): Promis
 
 export function InquiryList() {
   const [filter, setFilter] = createSignal<InquiryFilter>("all");
+  const [searchQuery, setSearchQuery] = createSignal("");
   const [inquiries, setInquiries] = createSignal<AdminInquiryDto[]>([]);
   const [loading, setLoading] = createSignal(true);
   const [errorMessage, setErrorMessage] = createSignal<string | null>(null);
@@ -54,25 +55,19 @@ export function InquiryList() {
   const [deletingId, setDeletingId] = createSignal<string | null>(null);
 
   createEffect(
-    () => (isServer ? null : { activeFilter: filter(), token: refreshToken() }),
-    (query) => {
-      if (query === null || typeof window === "undefined") {
+    () => (isServer ? null : refreshToken()),
+    (token) => {
+      if (token === null || typeof window === "undefined") {
         return;
       }
 
-      const { activeFilter } = query;
       const controller = new AbortController();
       setLoading(true);
       setErrorMessage(null);
 
-      const url =
-        activeFilter === "all"
-          ? "/api/admin/inquiries"
-          : `/api/admin/inquiries?status=${encodeURIComponent(activeFilter)}`;
-
       void (async () => {
         try {
-          const response = await fetch(url, {
+          const response = await fetch("/api/admin/inquiries", {
             credentials: "same-origin",
             headers: { Accept: "application/json" },
             signal: controller.signal,
@@ -123,6 +118,56 @@ export function InquiryList() {
     },
   );
 
+  const statusCounts = createMemo<Record<InquiryFilter, number>>(() => {
+    const items = inquiries();
+    let newCount = 0;
+    let contactedCount = 0;
+    let archivedCount = 0;
+
+    for (const item of items) {
+      if (item.status === "new") {
+        newCount += 1;
+      } else if (item.status === "contacted") {
+        contactedCount += 1;
+      } else if (item.status === "archived") {
+        archivedCount += 1;
+      }
+    }
+
+    return {
+      all: items.length,
+      new: newCount,
+      contacted: contactedCount,
+      archived: archivedCount,
+    };
+  });
+
+  const filteredInquiries = createMemo(() => {
+    const activeFilter = filter();
+    const query = searchQuery().trim().toLowerCase();
+
+    return inquiries().filter((inquiry) => {
+      if (activeFilter !== "all" && inquiry.status !== activeFilter) {
+        return false;
+      }
+
+      if (!query) {
+        return true;
+      }
+
+      const haystack = [
+        inquiry.name,
+        inquiry.email,
+        inquiry.journeySlug ?? "bespoke",
+        inquiry.message,
+      ]
+        .join(" ")
+        .toLowerCase();
+
+      return haystack.includes(query);
+    });
+  });
+
   const handleToggleSelect = (inquiry: AdminInquiryDto) => {
     setFeedbackMessage(null);
     setConfirmDeleteId(null);
@@ -172,12 +217,11 @@ export function InquiryList() {
       const payload = (await response.json()) as { inquiry?: AdminInquiryDto };
       const updated = payload.inquiry;
       if (updated) {
+        setInquiries((prev) => prev.map((item) => (item.id === inquiryId ? updated : item)));
         const activeFilter = filter();
         if (activeFilter !== "all" && updated.status !== activeFilter) {
-          setInquiries((prev) => prev.filter((item) => item.id !== inquiryId));
           setSelectedId(null);
         } else {
-          setInquiries((prev) => prev.map((item) => (item.id === inquiryId ? updated : item)));
           setDraftStatus(updated.status);
           setDraftNotes(updated.adminNotes);
         }
@@ -246,9 +290,30 @@ export function InquiryList() {
                 }}
               >
                 {tab.label}
+                <span class="admin-tab__count">{statusCounts()[tab.value]}</span>
               </button>
             )}
           </For>
+        </div>
+
+        <div class="admin-filters__search">
+          <input
+            type="search"
+            class="admin-input admin-filters__search-input"
+            aria-label="Search inquiries"
+            placeholder="Search name, email, journey…"
+            value={searchQuery()}
+            onInput={(event) => setSearchQuery(event.currentTarget.value)}
+          />
+          <Show when={searchQuery().length > 0}>
+            <button
+              type="button"
+              class="admin-btn admin-btn--ghost admin-btn--sm"
+              onClick={() => setSearchQuery("")}
+            >
+              Clear
+            </button>
+          </Show>
         </div>
 
         <button
@@ -286,11 +351,17 @@ export function InquiryList() {
         }
       >
         <Show
-          when={inquiries().length > 0}
-          fallback={<p class="admin-empty">No inquiries found for this filter.</p>}
+          when={filteredInquiries().length > 0}
+          fallback={
+            <p class="admin-empty">
+              {inquiries().length > 0
+                ? "No inquiries match the current filter or search."
+                : "No inquiries have been received yet."}
+            </p>
+          }
         >
           <div class="admin-inquiry-list">
-            <For each={inquiries()}>
+            <For each={filteredInquiries()}>
               {(inquiry) => {
                 const isExpanded = () => selectedId() === inquiry.id;
                 const isConfirmingDelete = () => confirmDeleteId() === inquiry.id;
