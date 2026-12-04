@@ -1,8 +1,8 @@
-import type { APIEvent, APIHandler } from "filesystem-routing/api";
+import type { APIHandler } from "filesystem-routing/api";
 import { createDb } from "../db/client.ts";
 import { SUPPORTED_LOCALES, localizePath } from "../i18n";
 import { buildAlternateLinks, buildCanonicalUrl } from "../lib/seo";
-import { extractD1Binding, getSiteUrl, type RuntimeEnvInput } from "../server/env";
+import { extractD1Binding, extractRuntimeEnv, getSiteUrl } from "../server/env";
 import { listPublishedJourneySlugsFromDb } from "../server/journeys.ts";
 
 const STATIC_ROUTES: readonly string[] = ["/", "/journeys", "/experiences", "/about", "/inquire"];
@@ -14,23 +14,6 @@ function escapeXml(value: string): string {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&apos;");
-}
-
-function isRecord(value: unknown): value is RuntimeEnvInput {
-  return typeof value === "object" && value !== null;
-}
-
-function extractRuntimeEnv(event: APIEvent): RuntimeEnvInput | undefined {
-  if (isRecord(event.env)) {
-    return event.env;
-  }
-
-  const context = event.context;
-  if (isRecord(context) && isRecord(context.cloudflare) && isRecord(context.cloudflare.env)) {
-    return context.cloudflare.env;
-  }
-
-  return undefined;
 }
 
 export const GET: APIHandler = async (event) => {

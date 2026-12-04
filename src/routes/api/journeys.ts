@@ -1,24 +1,7 @@
-import type { APIEvent, APIHandler } from "filesystem-routing/api";
+import type { APIHandler } from "filesystem-routing/api";
 import { createDb } from "../../db/client.ts";
-import { extractD1Binding, type RuntimeEnvInput } from "../../server/env.ts";
+import { extractD1Binding, extractRuntimeEnv } from "../../server/env.ts";
 import { listPublicJourneys } from "../../server/journeys.ts";
-
-function isRecord(value: unknown): value is RuntimeEnvInput {
-  return typeof value === "object" && value !== null;
-}
-
-function extractRuntimeEnv(event: APIEvent): RuntimeEnvInput | undefined {
-  if (isRecord(event.env)) {
-    return event.env;
-  }
-
-  const context = event.context;
-  if (isRecord(context) && isRecord(context.cloudflare) && isRecord(context.cloudflare.env)) {
-    return context.cloudflare.env;
-  }
-
-  return undefined;
-}
 
 export const GET: APIHandler = async (event) => {
   const d1 = extractD1Binding(extractRuntimeEnv(event));

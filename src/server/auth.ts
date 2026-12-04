@@ -1,6 +1,6 @@
 import type { APIEvent } from "filesystem-routing/api";
 import { createDb, type AppDb } from "../db/client.ts";
-import { extractD1Binding, getAuthConfig, type RuntimeEnvInput } from "./env.ts";
+import { extractD1Binding, extractRuntimeEnv, getAuthConfig, type RuntimeEnvInput } from "./env.ts";
 
 export const CF_ACCESS_JWT_HEADER = "Cf-Access-Jwt-Assertion";
 export const CF_ACCESS_COOKIE_NAME = "CF_Authorization";
@@ -73,18 +73,7 @@ function isRecord(value: unknown): value is RuntimeEnvInput {
   return typeof value === "object" && value !== null;
 }
 
-export function extractRuntimeEnv(event: APIEvent): RuntimeEnvInput | undefined {
-  if (isRecord(event.env)) {
-    return event.env;
-  }
-
-  const context = event.context;
-  if (isRecord(context) && isRecord(context.cloudflare) && isRecord(context.cloudflare.env)) {
-    return context.cloudflare.env;
-  }
-
-  return undefined;
-}
+export { extractRuntimeEnv } from "./env.ts";
 
 export function bytesToBase64Url(bytes: Uint8Array): string {
   let binary = "";

@@ -158,6 +158,43 @@ export function extractD1Binding(env?: RuntimeEnvInput): D1Database | undefined 
   return undefined;
 }
 
+export function extractRuntimeEnv(event: {
+  readonly env?: unknown;
+  readonly context?: unknown;
+  readonly request?: unknown;
+}): RuntimeEnvInput | undefined {
+  const isObj = (value: unknown): value is RuntimeEnvInput =>
+    typeof value === "object" && value !== null;
+
+  if (isObj(event.env)) {
+    return event.env;
+  }
+
+  if (
+    isObj(event.context) &&
+    isObj(event.context.cloudflare) &&
+    isObj(event.context.cloudflare.env)
+  ) {
+    return event.context.cloudflare.env;
+  }
+
+  if (
+    isObj(event.request) &&
+    isObj(event.request.runtime) &&
+    isObj(event.request.runtime.cloudflare) &&
+    isObj(event.request.runtime.cloudflare.env)
+  ) {
+    return event.request.runtime.cloudflare.env;
+  }
+
+  const globalEnv = (globalThis as { readonly __env__?: unknown }).__env__;
+  if (isObj(globalEnv)) {
+    return globalEnv;
+  }
+
+  return undefined;
+}
+
 export function getAuthConfig(env?: RuntimeEnvInput): AuthEnvConfig {
   return Effect.runSync(
     getAuthConfigEffect(env).pipe(
