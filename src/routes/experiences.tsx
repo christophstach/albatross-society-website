@@ -1,5 +1,5 @@
 import { For } from "solid-js";
-import type { SiteMediaSlotId } from "../content/media";
+import { resolveMediaSrcSet, type SiteMediaSlotId } from "../content/media";
 import { useI18n, type TranslationKey } from "../i18n";
 import { SeoHead } from "../lib/SeoHead";
 import { resolveMediaAlt, useSiteMedia } from "../lib/siteMediaStore";
@@ -125,8 +125,10 @@ export default function ExperiencesPage() {
                     <img
                       class="split-feature__image"
                       src={image().url}
-                      srcset={image().srcSet || undefined}
-                      sizes={image().srcSet ? "(max-width: 64rem) 100vw, 50vw" : undefined}
+                      srcset={resolveMediaSrcSet(image())}
+                      sizes={
+                        resolveMediaSrcSet(image()) ? "(max-width: 64rem) 100vw, 50vw" : undefined
+                      }
                       width={960}
                       height={720}
                       alt={resolveMediaAlt(image(), locale(), t(feature.imageAltKey))}

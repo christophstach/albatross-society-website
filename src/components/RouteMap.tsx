@@ -6,6 +6,7 @@ import {
   type JourneyMapStop,
   type JourneyStop,
 } from "../content/journeys";
+import { resolveMediaSrcSet } from "../content/media";
 import { useI18n } from "../i18n";
 import { resolveMediaAlt } from "../lib/siteMediaStore";
 
@@ -54,7 +55,7 @@ const STOP_MEDIA_BY_ID: Record<string, StopMedia> = {
 function getStopMedia(stop: JourneyStop): StopMedia {
   const customUrl = stop.image?.url?.trim();
   if (customUrl) {
-    const customSrcSet = stop.image?.srcSet?.trim();
+    const customSrcSet = resolveMediaSrcSet(stop.image);
     return {
       src: customUrl,
       ...(customSrcSet ? { srcSet: customSrcSet } : {}),

@@ -1,5 +1,6 @@
 import { For, Show } from "solid-js";
 import { getLocalizedText, type Journey } from "../content/journeys";
+import { resolveMediaSrcSet } from "../content/media";
 import { useI18n } from "../i18n";
 import { resolveMediaAlt } from "../lib/siteMediaStore";
 
@@ -18,25 +19,28 @@ export function JourneyCard(props: JourneyCardProps) {
   return (
     <article class="journey-card">
       <Show when={coverImage()}>
-        {(image) => (
-          <div class="journey-card__media">
-            <img
-              class="journey-card__image"
-              src={image().url}
-              srcset={image().srcSet || undefined}
-              sizes={image().srcSet ? "(max-width: 64rem) 100vw, 50vw" : undefined}
-              width={960}
-              height={600}
-              alt={resolveMediaAlt(
-                image(),
-                locale(),
-                getLocalizedText(props.journey.title, locale()),
-              )}
-              loading="lazy"
-              decoding="async"
-            />
-          </div>
-        )}
+        {(image) => {
+          const srcSet = () => resolveMediaSrcSet(image());
+          return (
+            <div class="journey-card__media">
+              <img
+                class="journey-card__image"
+                src={image().url}
+                srcset={srcSet()}
+                sizes={srcSet() ? "(max-width: 64rem) 100vw, 50vw" : undefined}
+                width={960}
+                height={600}
+                alt={resolveMediaAlt(
+                  image(),
+                  locale(),
+                  getLocalizedText(props.journey.title, locale()),
+                )}
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+          );
+        }}
       </Show>
 
       <div class="journey-card__body">

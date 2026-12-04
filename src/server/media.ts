@@ -347,3 +347,103 @@ export async function deleteMedia(bucket: R2Bucket | undefined, key: string): Pr
   await bucket.delete(key);
   return true;
 }
+
+export const ALLOWED_IMAGE_WIDTHS = [400, 640, 800, 960, 1200, 1600, 1920] as const;
+export const DEFAULT_IMAGE_QUALITY = 82;
+export const MIN_IMAGE_QUALITY = 60;
+export const MAX_IMAGE_QUALITY = 90;
+
+export type TransformedImageFormat = "image/avif" | "image/webp" | "image/jpeg";
+
+export interface ImageTransformParams {
+  readonly width?: number;
+  readonly quality: number;
+  readonly format: TransformedImageFormat;
+  readonly negotiatedFormat: boolean;
+}
+
+function snapToAllowedWidth(requested: number): number {
+  let closest: number = ALLOWED_IMAGE_WIDTHS[0];
+  let bestDiff = Math.abs(requested - closest);
+
+  for (const candidate of ALLOWED_IMAGE_WIDTHS) {
+    const diff = Math.abs(requested - candidate);
+    if (diff < bestDiff) {
+      closest = candidate;
+      bestDiff = diff;
+    }
+  }
+
+  return closest;
+}
+
+function negotiateImageFormat(acceptHeader: string | null): TransformedImageFormat {
+  const accept = (acceptHeader ?? "").toLowerCase();
+  if (accept.includes("image/avif")) {
+    return "image/avif";
+  }
+  if (accept.includes("image/webp")) {
+    return "image/webp";
+  }
+  return "image/jpeg";
+}
+
+export function parseImageTransformParams(
+  url: URL,
+  acceptHeader: string | null,
+): ImageTransformParams | null {
+  const rawWidth = url.searchParams.get("w")?.trim();
+  const rawQuality = url.searchParams.get("q")?.trim();
+  const rawFormat = url.searchParams.get("f")?.trim().toLowerCase();
+
+  if (!rawWidth && !rawQuality && !rawFormat) {
+    return null;
+  }
+
+  let width: number | undefined;
+  if (rawWidth) {
+    const parsed = Number.parseInt(rawWidth, 10);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      width = snapToAllowedWidth(parsed);
+    }
+  }
+
+  let quality = DEFAULT_IMAGE_QUALITY;
+  if (rawQuality) {
+    const parsed = Number.parseInt(rawQuality, 10);
+    if (Number.isFinite(parsed)) {
+      quality = Math.min(MAX_IMAGE_QUALITY, Math.max(MIN_IMAGE_QUALITY, parsed));
+    }
+  }
+
+  let format: TransformedImageFormat;
+  let negotiatedFormat = false;
+  if (rawFormat === "avif") {
+    format = "image/avif";
+  } else if (rawFormat === "webp") {
+    format = "image/webp";
+  } else if (rawFormat === "jpeg" || rawFormat === "jpg") {
+    format = "image/jpeg";
+  } else {
+    format = negotiateImageFormat(acceptHeader);
+    negotiatedFormat = true;
+  }
+
+  if (width === undefined && !rawQuality && !rawFormat) {
+    return null;
+  }
+
+  return {
+    ...(width !== undefined ? { width } : {}),
+    quality,
+    format,
+    negotiatedFormat,
+  };
+}
+
+export function buildTransformedEtag(baseEtag: string, params: ImageTransformParams): string {
+  const stripped = baseEtag.replace(/^W\//, "").replace(/^"+|"+$/g, "");
+  const formatTag = params.format.slice("image/".length);
+  const widthTag = params.width !== undefined ? `w${params.width}` : "orig";
+  return `"${stripped}-${widthTag}-q${params.quality}-${formatTag}"`;
+}

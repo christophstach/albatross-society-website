@@ -834,7 +834,7 @@ describe("siteMediaStore and dynamic public media", () => {
     expect(resolveMediaAlt(undefined, "en", "Fallback")).toBe("Fallback");
   });
 
-  it("wires custom site-media slots into HomePage, ExperiencesPage, and AboutPage without srcset when absent", async () => {
+  it("wires custom site-media slots into HomePage, ExperiencesPage, and AboutPage with responsive /api/media/ srcset", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
       if (url === "/api/site-media") {
@@ -852,7 +852,7 @@ describe("siteMediaStore and dynamic public media", () => {
                 url: "/api/media/custom-exp-golf.webp",
               },
               "about.editorial": {
-                url: "/api/media/custom-about.webp",
+                url: "https://cdn.example.com/custom-about.webp",
                 alt: { en: "Courtyard morning light", "zh-Hans": "", "zh-Hant": "" },
               },
             },
@@ -872,7 +872,9 @@ describe("siteMediaStore and dynamic public media", () => {
     await waitFor(() => {
       const heroImg = homeContainer.querySelector("img.hero__image");
       expect(heroImg?.getAttribute("src")).toBe("/api/media/custom-hero.webp");
-      expect(heroImg?.getAttribute("srcset")).toBeNull();
+      expect(heroImg?.getAttribute("srcset")).toBe(
+        "/api/media/custom-hero.webp?w=640 640w, /api/media/custom-hero.webp?w=960 960w, /api/media/custom-hero.webp?w=1200 1200w, /api/media/custom-hero.webp?w=1600 1600w",
+      );
       expect(heroImg?.getAttribute("alt")).toBe("Sunset over Iberian links");
 
       const ogImage = document.head.querySelector('meta[property="og:image"]');
@@ -880,7 +882,9 @@ describe("siteMediaStore and dynamic public media", () => {
 
       const firstPillarImg = homeContainer.querySelector("img.experience-card__image");
       expect(firstPillarImg?.getAttribute("src")).toBe("/api/media/custom-pillar-golf.webp");
-      expect(firstPillarImg?.getAttribute("srcset")).toBeNull();
+      expect(firstPillarImg?.getAttribute("srcset")).toContain(
+        "/api/media/custom-pillar-golf.webp?w=640 640w",
+      );
     });
 
     cleanup();
@@ -894,7 +898,9 @@ describe("siteMediaStore and dynamic public media", () => {
 
     const firstExpImg = expContainer.querySelector("img.split-feature__image");
     expect(firstExpImg?.getAttribute("src")).toBe("/api/media/custom-exp-golf.webp");
-    expect(firstExpImg?.getAttribute("srcset")).toBeNull();
+    expect(firstExpImg?.getAttribute("srcset")).toContain(
+      "/api/media/custom-exp-golf.webp?w=640 640w",
+    );
 
     cleanup();
     flush();
@@ -906,12 +912,12 @@ describe("siteMediaStore and dynamic public media", () => {
     ));
 
     const aboutImg = aboutContainer.querySelector("img.split-feature__image");
-    expect(aboutImg?.getAttribute("src")).toBe("/api/media/custom-about.webp");
+    expect(aboutImg?.getAttribute("src")).toBe("https://cdn.example.com/custom-about.webp");
     expect(aboutImg?.getAttribute("srcset")).toBeNull();
     expect(aboutImg?.getAttribute("alt")).toBe("Courtyard morning light");
   });
 
-  it("prefers custom stop.image over static stop media in RouteMap and omits srcset when absent", () => {
+  it("prefers custom stop.image over static stop media in RouteMap and generates responsive srcset for /api/media/ URLs", () => {
     const customJourney: Journey = {
       ...ACROSS_IBERIA_JOURNEY,
       stops: ACROSS_IBERIA_JOURNEY.stops.map((stop, idx) =>
@@ -939,7 +945,9 @@ describe("siteMediaStore and dynamic public media", () => {
 
     const firstStopImg = container.querySelector("img.route-map__stop-image");
     expect(firstStopImg?.getAttribute("src")).toBe("/api/media/lisbon-custom.webp");
-    expect(firstStopImg?.getAttribute("srcset")).toBeNull();
+    expect(firstStopImg?.getAttribute("srcset")).toContain(
+      "/api/media/lisbon-custom.webp?w=640 640w",
+    );
     expect(firstStopImg?.getAttribute("alt")).toBe("Custom Lisbon view");
 
     // Switch to second stop (no custom stop.image -> falls back to static media with srcset)
@@ -951,7 +959,7 @@ describe("siteMediaStore and dynamic public media", () => {
     expect(secondStopImg?.getAttribute("srcset")).toContain("iberia-comporta-dunes-sm.webp");
   });
 
-  it("renders JourneyCard and JourneyDetailPage coverImage cleanly and falls back when unset", async () => {
+  it("renders JourneyCard and JourneyDetailPage coverImage cleanly with responsive srcset and falls back when unset", async () => {
     const { container: noCoverContainer } = render(() => (
       <I18nProvider locale="en">
         <JourneyCard journey={ACROSS_IBERIA_JOURNEY} />
@@ -981,7 +989,7 @@ describe("siteMediaStore and dynamic public media", () => {
     ));
     const cardImg = withCoverContainer.querySelector("img.journey-card__image");
     expect(cardImg?.getAttribute("src")).toBe("/api/media/iberia-cover.webp");
-    expect(cardImg?.getAttribute("srcset")).toBeNull();
+    expect(cardImg?.getAttribute("srcset")).toContain("/api/media/iberia-cover.webp?w=640 640w");
     expect(cardImg?.getAttribute("alt")).toBe("Iberian coast at dawn");
 
     cleanup();
@@ -1004,7 +1012,9 @@ describe("siteMediaStore and dynamic public media", () => {
     await waitFor(() => {
       const heroBannerImg = detailContainer.querySelector("img.journey-hero-media__image");
       expect(heroBannerImg?.getAttribute("src")).toBe("/api/media/iberia-cover.webp");
-      expect(heroBannerImg?.getAttribute("srcset")).toBeNull();
+      expect(heroBannerImg?.getAttribute("srcset")).toContain(
+        "/api/media/iberia-cover.webp?w=640 640w",
+      );
       expect(heroBannerImg?.getAttribute("alt")).toBe("Iberian coast at dawn");
 
       const ogImage = document.head.querySelector('meta[property="og:image"]');

@@ -1,5 +1,6 @@
 import { For, Show } from "solid-js";
 import { getLocalizedText, type Journey } from "../content/journeys";
+import { resolveMediaSrcSet } from "../content/media";
 import { useI18n } from "../i18n";
 import { resolveMediaAlt } from "../lib/siteMediaStore";
 import { RouteMap } from "./RouteMap";
@@ -62,25 +63,28 @@ export function JourneyDetail(props: JourneyDetailProps) {
           </dl>
 
           <Show when={coverImage()}>
-            {(image) => (
-              <figure class="journey-hero-media">
-                <img
-                  class="journey-hero-media__image"
-                  src={image().url}
-                  srcset={image().srcSet || undefined}
-                  sizes={image().srcSet ? "(max-width: 64rem) 100vw, 80vw" : undefined}
-                  width={1600}
-                  height={900}
-                  alt={resolveMediaAlt(
-                    image(),
-                    locale(),
-                    getLocalizedText(props.journey.title, locale()),
-                  )}
-                  fetchpriority="high"
-                  decoding="async"
-                />
-              </figure>
-            )}
+            {(image) => {
+              const srcSet = () => resolveMediaSrcSet(image());
+              return (
+                <figure class="journey-hero-media">
+                  <img
+                    class="journey-hero-media__image"
+                    src={image().url}
+                    srcset={srcSet()}
+                    sizes={srcSet() ? "(max-width: 64rem) 100vw, 80vw" : undefined}
+                    width={1600}
+                    height={900}
+                    alt={resolveMediaAlt(
+                      image(),
+                      locale(),
+                      getLocalizedText(props.journey.title, locale()),
+                    )}
+                    fetchpriority="high"
+                    decoding="async"
+                  />
+                </figure>
+              );
+            }}
           </Show>
         </div>
       </section>

@@ -1,15 +1,17 @@
 // @vitest-environment node
 
-import type { R2Bucket, R2Object, R2ObjectBody } from "@cloudflare/workers-types";
+import type { ImagesBinding, R2Bucket, R2Object, R2ObjectBody } from "@cloudflare/workers-types";
 import type { APIEvent } from "filesystem-routing/api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as getMediaRoute } from "../routes/api/media/[key].ts";
 import {
   MAX_MEDIA_FILE_SIZE,
+  buildTransformedEtag,
   deleteMedia,
   getMediaObject,
   isValidMediaKey,
   listMedia,
+  parseImageTransformParams,
   resetInMemoryMediaStore,
   uploadMedia,
 } from "./media.ts";
@@ -238,6 +240,138 @@ describe("src/server/media", () => {
         params: { key: uploaded.asset.key },
       } as APIEvent)) as Response;
       expect(notModifiedRes.status).toBe(304);
+    });
+
+    it("parses and snaps width, clamps quality, and negotiates AVIF/WebP/JPEG from Accept", () => {
+      expect(
+        parseImageTransformParams(
+          new URL("https://albatross-society.org/api/media/photo.webp"),
+          "image/avif,image/webp,*/*",
+        ),
+      ).toBeNull();
+
+      expect(
+        parseImageTransformParams(
+          new URL("https://albatross-society.org/api/media/photo.webp?w=700"),
+          "image/avif,image/webp,*/*",
+        ),
+      ).toEqual({
+        width: 640,
+        quality: 82,
+        format: "image/avif",
+        negotiatedFormat: true,
+      });
+
+      expect(
+        parseImageTransformParams(
+          new URL("https://albatross-society.org/api/media/photo.webp?w=5000&q=10&f=webp"),
+          "image/avif,*/*",
+        ),
+      ).toEqual({
+        width: 1920,
+        quality: 60,
+        format: "image/webp",
+        negotiatedFormat: false,
+      });
+
+      expect(
+        parseImageTransformParams(
+          new URL("https://albatross-society.org/api/media/photo.webp?w=960&q=99"),
+          "text/html,*/*",
+        ),
+      ).toEqual({
+        width: 960,
+        quality: 90,
+        format: "image/jpeg",
+        negotiatedFormat: true,
+      });
+
+      expect(
+        buildTransformedEtag('"abc123"', {
+          width: 640,
+          quality: 82,
+          format: "image/avif",
+          negotiatedFormat: true,
+        }),
+      ).toBe('"abc123-w640-q82-avif"');
+    });
+
+    it("transforms via Cloudflare IMAGES binding when query params are present and falls back on error", async () => {
+      const file = new File([new Uint8Array([1, 2, 3, 4])], "golf.jpg", { type: "image/jpeg" });
+      const uploaded = await uploadMedia(undefined, file);
+      expect(uploaded.ok).toBe(true);
+      if (!uploaded.ok) return;
+
+      const transformSpy = vi.fn();
+      const outputSpy = vi.fn().mockResolvedValue({
+        contentType: () => "image/avif",
+        response: (opts?: { headers?: HeadersInit }) =>
+          new Response(new Uint8Array([9, 8]), { status: 200, headers: opts?.headers }),
+      });
+
+      const mockImages = {
+        input: vi.fn(() => {
+          const transformer = {
+            transform: (t: unknown) => {
+              transformSpy(t);
+              return transformer;
+            },
+            output: outputSpy,
+          };
+          return transformer;
+        }),
+      } as unknown as ImagesBinding;
+
+      const res = (await getMediaRoute({
+        request: new Request(
+          `https://albatross-society.org/api/media/${uploaded.asset.key}?w=640`,
+          {
+            headers: { Accept: "image/avif,image/webp,*/*" },
+          },
+        ),
+        params: { key: uploaded.asset.key },
+        context: { cloudflare: { env: { IMAGES: mockImages } } },
+      } as unknown as APIEvent)) as Response;
+
+      expect(res.status).toBe(200);
+      expect(res.headers.get("Content-Type")).toBe("image/avif");
+      expect(res.headers.get("Vary")).toBe("Accept");
+      expect(res.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+      expect(transformSpy).toHaveBeenCalledWith({ width: 640, fit: "scale-down" });
+      expect(outputSpy).toHaveBeenCalledWith({ format: "image/avif", quality: 82 });
+
+      const variantEtag = res.headers.get("ETag");
+      expect(variantEtag).toContain("-w640-q82-avif");
+
+      const cached304 = (await getMediaRoute({
+        request: new Request(
+          `https://albatross-society.org/api/media/${uploaded.asset.key}?w=640`,
+          {
+            headers: { Accept: "image/avif,image/webp,*/*", "If-None-Match": variantEtag! },
+          },
+        ),
+        params: { key: uploaded.asset.key },
+        context: { cloudflare: { env: { IMAGES: mockImages } } },
+      } as unknown as APIEvent)) as Response;
+      expect(cached304.status).toBe(304);
+
+      // When IMAGES throws, gracefully fall back to the original bytes.
+      const failingImages = {
+        input: vi.fn(() => ({
+          transform: () => ({
+            output: vi.fn().mockRejectedValue(new Error("transform failed")),
+          }),
+        })),
+      } as unknown as ImagesBinding;
+
+      const fallbackRes = (await getMediaRoute({
+        request: new Request(`https://albatross-society.org/api/media/${uploaded.asset.key}?w=640`),
+        params: { key: uploaded.asset.key },
+        context: { cloudflare: { env: { IMAGES: failingImages } } },
+      } as unknown as APIEvent)) as Response;
+
+      expect(fallbackRes.status).toBe(200);
+      expect(fallbackRes.headers.get("Content-Type")).toBe("image/jpeg");
     });
   });
 });

@@ -202,3 +202,33 @@ export function isSafeImageUrl(url: string): boolean {
 
   return false;
 }
+
+export const RESPONSIVE_MEDIA_WIDTHS = [640, 960, 1200, 1600] as const;
+
+export function buildResponsiveMediaSrcSet(
+  url: string,
+  widths: readonly number[] = RESPONSIVE_MEDIA_WIDTHS,
+): string | undefined {
+  const trimmed = url.trim();
+  if (!trimmed.startsWith("/api/media/") || trimmed.includes("?") || trimmed.includes("#")) {
+    return undefined;
+  }
+
+  return widths.map((w) => `${trimmed}?w=${w} ${w}w`).join(", ");
+}
+
+export function resolveMediaSrcSet(
+  image: Pick<MediaImage, "url" | "srcSet"> | undefined,
+  widths: readonly number[] = RESPONSIVE_MEDIA_WIDTHS,
+): string | undefined {
+  if (!image) {
+    return undefined;
+  }
+
+  const explicit = image.srcSet?.trim();
+  if (explicit) {
+    return explicit;
+  }
+
+  return buildResponsiveMediaSrcSet(image.url, widths);
+}

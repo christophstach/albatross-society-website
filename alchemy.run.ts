@@ -42,6 +42,7 @@ export const Website = Cloudflare.Website.StaticSite("Website", {
   env: {
     DB: Database,
     MEDIA: MediaBucket,
+    IMAGES: Cloudflare.Images.Images("IMAGES"),
     SITE_URL: siteUrl,
     VITE_SITE_URL: siteUrl,
     CF_ACCESS_TEAM_DOMAIN: cfAccessTeamDomain,

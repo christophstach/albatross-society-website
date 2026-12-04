@@ -4,7 +4,7 @@ import { JourneyCard } from "../components/JourneyCard";
 import { ProcessSteps } from "../components/ProcessSteps";
 import { RouteMap } from "../components/RouteMap";
 import { ACROSS_IBERIA_JOURNEY, getLocalizedText } from "../content/journeys";
-import type { SiteMediaSlotId } from "../content/media";
+import { resolveMediaSrcSet, type SiteMediaSlotId } from "../content/media";
 import { useI18n, type TranslationKey } from "../i18n";
 import { SeoHead } from "../lib/SeoHead";
 import { useJourneys } from "../lib/journeysStore";
@@ -144,8 +144,8 @@ export default function HomePage() {
           <img
             class="hero__image"
             src={heroImage().url}
-            srcset={heroImage().srcSet || undefined}
-            sizes={heroImage().srcSet ? "100vw" : undefined}
+            srcset={resolveMediaSrcSet(heroImage())}
+            sizes={resolveMediaSrcSet(heroImage()) ? "100vw" : undefined}
             width={1600}
             height={900}
             alt={heroAlt()}
@@ -218,8 +218,10 @@ export default function HomePage() {
               <img
                 class="split-feature__image"
                 src={featuredImage().url}
-                srcset={featuredImage().srcSet || undefined}
-                sizes={featuredImage().srcSet ? "(max-width: 64rem) 100vw, 50vw" : undefined}
+                srcset={resolveMediaSrcSet(featuredImage())}
+                sizes={
+                  resolveMediaSrcSet(featuredImage()) ? "(max-width: 64rem) 100vw, 50vw" : undefined
+                }
                 width={960}
                 height={720}
                 alt={featuredImageAlt()}
@@ -315,8 +317,10 @@ export default function HomePage() {
                       <img
                         class="experience-card__image"
                         src={image().url}
-                        srcset={image().srcSet || undefined}
-                        sizes={image().srcSet ? "(max-width: 48rem) 100vw, 25vw" : undefined}
+                        srcset={resolveMediaSrcSet(image())}
+                        sizes={
+                          resolveMediaSrcSet(image()) ? "(max-width: 48rem) 100vw, 25vw" : undefined
+                        }
                         width={960}
                         height={720}
                         alt={resolveMediaAlt(image(), locale(), t(card.imageAltKey))}

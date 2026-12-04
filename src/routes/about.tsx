@@ -1,5 +1,6 @@
 import { For, createMemo } from "solid-js";
 import { ProcessSteps } from "../components/ProcessSteps";
+import { resolveMediaSrcSet } from "../content/media";
 import { useI18n, type TranslationKey } from "../i18n";
 import { SeoHead } from "../lib/SeoHead";
 import { createOrganizationJsonLd } from "../lib/seo";
@@ -68,8 +69,12 @@ export default function AboutPage() {
               <img
                 class="split-feature__image"
                 src={editorialImage().url}
-                srcset={editorialImage().srcSet || undefined}
-                sizes={editorialImage().srcSet ? "(max-width: 64rem) 100vw, 50vw" : undefined}
+                srcset={resolveMediaSrcSet(editorialImage())}
+                sizes={
+                  resolveMediaSrcSet(editorialImage())
+                    ? "(max-width: 64rem) 100vw, 50vw"
+                    : undefined
+                }
                 width={960}
                 height={720}
                 alt={resolveMediaAlt(
