@@ -15,8 +15,10 @@ import type {
   JourneyStop,
   LocalizedText,
 } from "../../content/journeys/types";
+import type { MediaImage } from "../../content/media";
 import { I18nProvider, SUPPORTED_LOCALES, type Locale } from "../../i18n";
 import { RouteMap } from "../RouteMap";
+import { ImageUploadField } from "./ImageUploadField";
 import { RouteMapBuilder } from "./RouteMapBuilder";
 import { getMapPresetById } from "./mapPresets";
 import {
@@ -256,6 +258,7 @@ export function JourneyEditor(props: JourneyEditorProps) {
   const [touristTypesText, setTouristTypesText] = createSignal(
     "Golfers, Cultural Travelers, Luxury Travelers",
   );
+  const [coverImage, setCoverImage] = createSignal<MediaImage | undefined>(undefined);
 
   // Localized text fields
   const [localizedFields, setLocalizedFields] = createSignal<
@@ -376,6 +379,7 @@ export function JourneyEditor(props: JourneyEditorProps) {
       stops: plainStops(),
       inclusions: plainInclusions(),
       map: mapConfig(),
+      ...(coverImage() ? { coverImage: coverImage() } : {}),
     };
   });
 
@@ -412,6 +416,7 @@ export function JourneyEditor(props: JourneyEditorProps) {
       setSelectedStopId(journey.stops[0]?.id ?? null);
       setInclusions(journey.inclusions.map((inclusion) => makeInclusionItem(inclusion)));
       setMapConfig(journey.map);
+      setCoverImage(journey.coverImage ?? undefined);
       setMapJsonError(null);
       setConfirmDelete(false);
     },
@@ -500,6 +505,16 @@ export function JourneyEditor(props: JourneyEditorProps) {
         [locale]: value,
       },
     }));
+  };
+
+  const updateStopImage = (item: EditableStopItem, image: MediaImage | undefined): void => {
+    item.setValue((prev) => {
+      if (!image) {
+        const { image: _removed, ...rest } = prev;
+        return rest;
+      }
+      return { ...prev, image };
+    });
   };
 
   const handleAddStop = (): void => {
@@ -690,6 +705,7 @@ export function JourneyEditor(props: JourneyEditorProps) {
       stops: plainStops(),
       inclusions: plainInclusions(),
       map: mapConfig(),
+      coverImage: coverImage() ?? null,
     };
 
     setSubmitting(true);
@@ -993,6 +1009,17 @@ export function JourneyEditor(props: JourneyEditorProps) {
                   <span>Featured journey on home page</span>
                 </label>
               </div>
+
+              <div class="admin-field admin-field--full">
+                <ImageUploadField
+                  label="Cover Image"
+                  description="Primary editorial photograph displayed on journey cards and the tour detail header."
+                  value={coverImage()}
+                  onChange={setCoverImage}
+                  allowAltText
+                  disabled={submitting() || deleting()}
+                />
+              </div>
             </div>
 
             <details class="admin-advanced-panel">
@@ -1283,6 +1310,17 @@ export function JourneyEditor(props: JourneyEditorProps) {
                               onInput={(event) =>
                                 updateStopLocalizedField(item, "stay", event.currentTarget.value)
                               }
+                            />
+                          </div>
+
+                          <div class="admin-field admin-field--full">
+                            <ImageUploadField
+                              label="Stop Image"
+                              description="Optional chapter photograph displayed alongside this stop."
+                              value={item.value().image}
+                              onChange={(next) => updateStopImage(item, next)}
+                              allowAltText
+                              disabled={submitting() || deleting()}
                             />
                           </div>
                         </div>

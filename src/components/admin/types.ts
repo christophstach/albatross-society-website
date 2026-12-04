@@ -1,4 +1,5 @@
 import type { Journey } from "../../content/journeys/types";
+import type { MediaImage, SiteMediaSlotGroup, SiteMediaSlotId } from "../../content/media";
 
 export interface AdminUserDto {
   readonly id: string;
@@ -7,12 +8,33 @@ export interface AdminUserDto {
   readonly avatarUrl: string | null;
 }
 
-export type AdminJourneyDto = Journey & {
+export type AdminJourneyDto = Omit<Journey, "coverImage"> & {
   readonly id: string;
   readonly sortOrder: number;
   readonly createdAt: string;
   readonly updatedAt: string;
+  readonly coverImage?: MediaImage | null;
 };
+
+export interface AdminMediaAssetDto {
+  readonly key: string;
+  readonly url: string;
+  readonly contentType: string;
+  readonly size: number;
+  readonly uploadedAt: string;
+  readonly originalName?: string;
+}
+
+export interface AdminSiteMediaSlotDto {
+  readonly slot: SiteMediaSlotId;
+  readonly group: SiteMediaSlotGroup;
+  readonly label: string;
+  readonly description: string;
+  readonly image: MediaImage;
+  readonly defaultImage: MediaImage;
+  readonly isCustomized: boolean;
+  readonly updatedAt?: string;
+}
 
 export type AdminInquiryStatus = "new" | "contacted" | "archived";
 
