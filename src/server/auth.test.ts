@@ -13,7 +13,6 @@ import {
   decodeBase64UrlJson,
   encodeBase64UrlJson,
   extractCloudflareAccessJwt,
-  isAllowedAdminEmail,
   parseCookies,
   requireAdmin,
   serializeCookie,
@@ -94,14 +93,6 @@ describe("auth encoding, cookie, and allowlist helpers", () => {
       kid: TEST_KID,
     });
     expect(decodeBase64UrlJson("not-valid-base64!!!")).toBeNull();
-  });
-
-  it("matches admin emails case-insensitively with whitespace trimmed", () => {
-    const allowlist = ["  Founder@Albatross-Society.org ", "ops@albatross-society.org"];
-    expect(isAllowedAdminEmail("founder@albatross-society.org", allowlist)).toBe(true);
-    expect(isAllowedAdminEmail("  OPS@ALBATROSS-SOCIETY.ORG  ", allowlist)).toBe(true);
-    expect(isAllowedAdminEmail("guest@example.com", allowlist)).toBe(false);
-    expect(isAllowedAdminEmail("   ", allowlist)).toBe(false);
   });
 
   it("parses and serializes cookies safely", () => {
@@ -517,7 +508,7 @@ describe("requireAdmin", () => {
     }
   });
 
-  it("verifies JWT from header or CF_Authorization cookie and enforces optional ADMIN_EMAILS allowlist", async () => {
+  it("verifies JWT from header or CF_Authorization cookie", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
       Response.json({ keys: [publicJwk] }),
     );
@@ -570,7 +561,7 @@ describe("requireAdmin", () => {
       });
     }
 
-    const deniedByAllowlist = await requireAdmin({
+    const fromHeader = await requireAdmin({
       request: new Request("https://albatross-society.org/api/auth/me", {
         headers: { [CF_ACCESS_JWT_HEADER]: validToken },
       }),
@@ -578,31 +569,14 @@ describe("requireAdmin", () => {
         DB: d1,
         CF_ACCESS_TEAM_DOMAIN: TEAM_DOMAIN,
         CF_ACCESS_AUD: TEST_AUD,
-        ADMIN_EMAILS: "founder@albatross-society.org",
       },
     });
-    expect(deniedByAllowlist.ok).toBe(false);
-    if (!deniedByAllowlist.ok) {
-      expect(deniedByAllowlist.response.status).toBe(403);
-    }
-
-    const allowedByAllowlist = await requireAdmin({
-      request: new Request("https://albatross-society.org/api/auth/me", {
-        headers: { [CF_ACCESS_JWT_HEADER]: validToken },
-      }),
-      env: {
-        DB: d1,
-        CF_ACCESS_TEAM_DOMAIN: TEAM_DOMAIN,
-        CF_ACCESS_AUD: TEST_AUD,
-        ADMIN_EMAILS: "founder@albatross-society.org, admin@albatross-society.org",
-      },
-    });
-    expect(allowedByAllowlist.ok).toBe(true);
+    expect(fromHeader.ok).toBe(true);
   });
 });
 
 describe("auth API routes", () => {
-  it("rejects cross-origin POST /api/auth/logout and clears CF_Authorization cookie with appropriate logoutUrl", async () => {
+  it("rejects cross-origin POST /api/auth/logout and delegates cookie revocation to Cloudflare Access in production", async () => {
     const forbidden = (await logoutPost({
       request: new Request("https://albatross-society.org/api/auth/logout", {
         method: "POST",
@@ -623,9 +597,7 @@ describe("auth API routes", () => {
     })) as Response;
     expect(prodLogout.status).toBe(200);
     expect(await prodLogout.json()).toEqual({ ok: true, logoutUrl: CF_ACCESS_LOGOUT_URL });
-    expect(prodLogout.headers.get("set-cookie")).toContain(`${CF_ACCESS_COOKIE_NAME}=;`);
-    expect(prodLogout.headers.get("set-cookie")).toContain("Max-Age=0");
-    expect(prodLogout.headers.get("set-cookie")).toContain("Secure");
+    expect(prodLogout.headers.get("set-cookie")).toBeNull();
 
     const localLogout = (await logoutPost({
       request: new Request("http://localhost:5173/api/auth/logout", {
@@ -636,6 +608,8 @@ describe("auth API routes", () => {
     })) as Response;
     expect(localLogout.status).toBe(200);
     expect(await localLogout.json()).toEqual({ ok: true, logoutUrl: "/admin/login" });
+    expect(localLogout.headers.get("set-cookie")).toContain(`${CF_ACCESS_COOKIE_NAME}=;`);
+    expect(localLogout.headers.get("set-cookie")).toContain("Max-Age=0");
   });
 
   it("returns 200 with admin user on GET /api/auth/me when authenticated via Cloudflare Access JWT", async () => {

@@ -13,7 +13,6 @@ const siteUrl = (
 
 const cfAccessTeamDomain = process.env.CF_ACCESS_TEAM_DOMAIN?.trim() || "";
 const cfAccessAud = process.env.CF_ACCESS_AUD?.trim() || "";
-const adminEmails = process.env.ADMIN_EMAILS?.trim() || "";
 
 export const Database = Cloudflare.D1.Database("Database", {
   name: "albatross-society-db",
@@ -42,7 +41,6 @@ export const Website = Cloudflare.Website.StaticSite("Website", {
     VITE_SITE_URL: siteUrl,
     CF_ACCESS_TEAM_DOMAIN: cfAccessTeamDomain,
     CF_ACCESS_AUD: cfAccessAud,
-    ADMIN_EMAILS: adminEmails,
   },
   ...(customDomain ? { domain: customDomain } : {}),
   dev: {

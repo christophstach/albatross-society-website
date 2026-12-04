@@ -13,7 +13,6 @@ export interface SiteConfigShape {
 export interface AuthEnvConfig {
   readonly cfAccessTeamDomain: string | undefined;
   readonly cfAccessAud: string | undefined;
-  readonly adminEmails: readonly string[];
   readonly devAdminEmail: string | undefined;
 }
 
@@ -36,19 +35,6 @@ const normalizeTeamDomain = (raw: string | undefined): string | undefined => {
     .replace(/\/+$/, "");
 
   return normalized.length > 0 ? normalized : undefined;
-};
-
-const parseAdminEmails = (raw: string | undefined): readonly string[] => {
-  if (!raw) {
-    return [];
-  }
-
-  const normalized = raw
-    .split(",")
-    .map((entry) => entry.trim().toLowerCase())
-    .filter((entry) => entry.length > 0);
-
-  return Array.from(new Set(normalized));
 };
 
 const extractStringEnv = (env: RuntimeEnvInput): Record<string, string | undefined> => {
@@ -93,13 +79,11 @@ const authConfigProgram: Effect.Effect<AuthEnvConfig, Config.ConfigError> = Effe
   function* () {
     const rawTeamDomain = yield* Config.option(Config.NonEmptyString("CF_ACCESS_TEAM_DOMAIN"));
     const rawAud = yield* Config.option(Config.NonEmptyString("CF_ACCESS_AUD"));
-    const rawAdminEmails = yield* Config.option(Config.NonEmptyString("ADMIN_EMAILS"));
     const rawDevAdminEmail = yield* Config.option(Config.NonEmptyString("DEV_ADMIN_EMAIL"));
 
     return {
       cfAccessTeamDomain: normalizeTeamDomain(Option.getOrUndefined(rawTeamDomain)),
       cfAccessAud: Option.getOrUndefined(rawAud)?.trim() || undefined,
-      adminEmails: parseAdminEmails(Option.getOrUndefined(rawAdminEmails)),
       devAdminEmail: Option.getOrUndefined(rawDevAdminEmail)?.trim() || undefined,
     };
   },
@@ -201,7 +185,6 @@ export function getAuthConfig(env?: RuntimeEnvInput): AuthEnvConfig {
       Effect.orElseSucceed((): AuthEnvConfig => ({
         cfAccessTeamDomain: undefined,
         cfAccessAud: undefined,
-        adminEmails: [],
         devAdminEmail: undefined,
       })),
     ),

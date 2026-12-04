@@ -190,15 +190,6 @@ export function isLocalhostRequest(request: Request): boolean {
   }
 }
 
-export function isAllowedAdminEmail(email: string, allowlist: readonly string[]): boolean {
-  const normalized = email.trim().toLowerCase();
-  if (!normalized) {
-    return false;
-  }
-
-  return allowlist.some((entry) => entry.trim().toLowerCase() === normalized);
-}
-
 export function verifySameOrigin(request: Request): boolean {
   if (SAFE_HTTP_METHODS.has(request.method.toUpperCase())) {
     return true;
@@ -503,19 +494,6 @@ export async function requireAdmin(
       response: Response.json(
         { error: "Unauthorized" },
         { status: 401, headers: { "Cache-Control": "no-store" } },
-      ),
-    };
-  }
-
-  if (
-    authConfig.adminEmails.length > 0 &&
-    !isAllowedAdminEmail(claims.email, authConfig.adminEmails)
-  ) {
-    return {
-      ok: false,
-      response: Response.json(
-        { error: "Forbidden: account is not authorized" },
-        { status: 403, headers: { "Cache-Control": "no-store" } },
       ),
     };
   }

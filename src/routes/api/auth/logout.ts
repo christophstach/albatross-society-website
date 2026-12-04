@@ -24,22 +24,25 @@ export const POST: APIHandler = async (event) => {
 
   const logoutUrl = isLocalWithoutAccess ? "/admin/login" : CF_ACCESS_LOGOUT_URL;
 
-  const clearedCookie = serializeCookie(CF_ACCESS_COOKIE_NAME, "", {
-    httpOnly: true,
-    sameSite: "Lax",
-    path: "/",
-    maxAge: 0,
-    secure: isHttpsRequest(event.request),
-  });
+  const headers: Record<string, string> = {
+    "Cache-Control": "no-store",
+  };
+
+  if (isLocalWithoutAccess) {
+    headers["Set-Cookie"] = serializeCookie(CF_ACCESS_COOKIE_NAME, "", {
+      httpOnly: true,
+      sameSite: "Lax",
+      path: "/",
+      maxAge: 0,
+      secure: isHttpsRequest(event.request),
+    });
+  }
 
   return Response.json(
     { ok: true, logoutUrl },
     {
       status: 200,
-      headers: {
-        "Set-Cookie": clearedCookie,
-        "Cache-Control": "no-store",
-      },
+      headers,
     },
   );
 };
