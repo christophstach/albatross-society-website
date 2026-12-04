@@ -1515,18 +1515,42 @@
 
     .admin-brand {
       order: 1;
+      gap: var(--space-2);
+      min-inline-size: 0;
+    }
+
+    .admin-brand__eyebrow {
+      display: none;
     }
 
     .admin-header__user {
       order: 2;
       gap: var(--space-2);
       flex-wrap: nowrap;
+      flex-shrink: 0;
+      align-items: center;
+    }
+
+    .admin-user-pill {
+      padding: var(--space-1);
+      gap: var(--space-0);
+    }
+
+    .admin-user-pill__meta {
+      display: none;
+    }
+
+    .admin-logout-btn {
+      min-inline-size: 7.25rem;
+      padding-inline: var(--space-2);
     }
 
     .admin-nav {
       order: 3;
       inline-size: 100%;
       min-inline-size: 0;
+      padding-block-start: var(--space-2);
+      border-block-start: var(--border-width-default) solid var(--color-border-on-dark);
     }
 
     .admin-nav__list {
@@ -1544,10 +1568,6 @@
     .admin-nav__link {
       flex-shrink: 0;
       white-space: nowrap;
-    }
-
-    .admin-user-pill__email {
-      display: none;
     }
 
     .admin-filters__search {
