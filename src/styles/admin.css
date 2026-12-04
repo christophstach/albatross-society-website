@@ -937,6 +937,418 @@
   }
 
   /* ==========================================================================
+     Guided Journey Editor Toolbar & Stepper
+     ========================================================================== */
+
+  .admin-editor-toolbar {
+    position: sticky;
+    inset-block-start: var(--header-height);
+    z-index: calc(var(--z-sticky) - 10);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-block: var(--space-3);
+    padding-inline: var(--space-4);
+    background-color: var(--color-surface);
+    border: var(--border-width-default) solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .admin-stepper {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .admin-step-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-block: var(--space-2);
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-md);
+    border: var(--border-width-default) solid transparent;
+    background-color: transparent;
+    color: var(--color-text-muted);
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-wide);
+    cursor: pointer;
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-ease-default),
+      border-color var(--motion-duration-fast) var(--motion-ease-default),
+      color var(--motion-duration-fast) var(--motion-ease-default);
+  }
+
+  .admin-step-btn:hover {
+    color: var(--color-text);
+    background-color: var(--color-bg-subtle);
+  }
+
+  .admin-step-btn--active {
+    background-color: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-accent-fg);
+  }
+
+  .admin-step-btn--active:hover {
+    background-color: var(--color-accent-hover);
+    border-color: var(--color-accent-hover);
+    color: var(--color-accent-fg);
+  }
+
+  .admin-step-btn__num {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.85;
+  }
+
+  .admin-locale-badge {
+    display: inline-flex;
+    align-items: center;
+    padding-block: var(--space-0);
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-full);
+    background-color: var(--color-bg-subtle);
+    border: var(--border-width-default) solid var(--color-border);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+  }
+
+  .admin-locale-badge--ready {
+    color: var(--color-success);
+    border-color: var(--color-success);
+    background-color: color-mix(in srgb, var(--color-success) 10%, var(--color-surface));
+  }
+
+  .admin-slug-pill {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+
+  .admin-slug-pill code {
+    font-family: var(--font-code);
+    padding-block: var(--space-0);
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-bg-subtle);
+    border: var(--border-width-default) solid var(--color-border);
+    color: var(--color-text);
+  }
+
+  /* ==========================================================================
+     Visual Route Map Builder & 2-Column Workspace
+     ========================================================================== */
+
+  .admin-route-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  @media (min-width: 64rem) {
+    .admin-route-workspace {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    }
+  }
+
+  .admin-map-builder {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .admin-map-builder__header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .admin-map-builder__preset-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .admin-map-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    border: var(--border-width-none);
+    margin: var(--space-0);
+    padding: var(--space-0);
+  }
+
+  .admin-map-preset-btn {
+    text-transform: none;
+    letter-spacing: var(--tracking-normal);
+  }
+
+  .admin-map-preset-btn--active {
+    background-color: var(--color-interactive);
+    border-color: var(--color-interactive);
+    color: var(--color-interactive-fg);
+  }
+
+  .admin-map-preset-btn--active:hover {
+    background-color: var(--color-interactive-hover);
+    border-color: var(--color-interactive-hover);
+    color: var(--color-interactive-fg);
+  }
+
+  .admin-map-builder__tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .admin-map-canvas {
+    background-color: var(--color-surface-dark);
+    color: var(--color-text-on-dark);
+    border: var(--border-width-default) solid var(--color-border-on-dark);
+    border-radius: var(--radius-lg);
+    padding: var(--space-3);
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .admin-map-canvas--placing {
+    cursor: crosshair;
+    border-color: var(--color-accent);
+  }
+
+  .admin-map-canvas--dragging {
+    cursor: grabbing;
+  }
+
+  .admin-map-canvas__svg {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    touch-action: none;
+  }
+
+  .admin-map-pin {
+    cursor: grab;
+    outline: none;
+  }
+
+  .admin-map-pin--dragging {
+    cursor: grabbing;
+  }
+
+  .admin-map-pin__core,
+  .admin-map-pin__halo {
+    transition:
+      r var(--motion-duration-fast) var(--motion-ease-default),
+      fill var(--motion-duration-fast) var(--motion-ease-default),
+      stroke var(--motion-duration-fast) var(--motion-ease-default);
+  }
+
+  .admin-map-inspector {
+    padding: var(--space-4);
+    background-color: var(--color-bg-subtle);
+    border: var(--border-width-default) solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+
+  .admin-map-inspector__content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .admin-map-inspector__title {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    font-size: var(--text-sm);
+    color: var(--color-text);
+  }
+
+  .admin-map-inspector__coords {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .admin-map-inspector__coord-field {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .admin-input--compact {
+    inline-size: var(--space-20);
+    padding-block: var(--space-1);
+    padding-inline: var(--space-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .admin-map-inspector__placement {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  /* Stop Cards & Quick-Add Starters */
+
+  .admin-stop-card {
+    transition:
+      border-color var(--motion-duration-fast) var(--motion-ease-default),
+      box-shadow var(--motion-duration-fast) var(--motion-ease-default);
+  }
+
+  .admin-stop-card--selected {
+    border-color: var(--color-accent);
+    box-shadow: var(--shadow-md);
+    background-color: var(--color-surface);
+  }
+
+  .admin-stop-card__select-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1);
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .admin-stop-card__select-btn:hover {
+    color: var(--color-accent);
+  }
+
+  .admin-stop-card__num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding-block: var(--space-0);
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-full);
+    background-color: var(--color-bg);
+    border: var(--border-width-default) solid var(--color-border-strong);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+  }
+
+  .admin-quick-adds {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: var(--space-0);
+    margin-block-end: var(--space-4);
+    padding: var(--space-3);
+    background-color: var(--color-bg-subtle);
+    border: var(--border-width-default) solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+
+  /* Collapsible Advanced Details Panels */
+
+  .admin-advanced-panel {
+    margin-block-start: var(--space-4);
+    border: var(--border-width-default) solid var(--color-border);
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg-subtle);
+  }
+
+  .admin-advanced-panel--compact {
+    margin-block-start: var(--space-3);
+    background-color: var(--color-surface);
+  }
+
+  .admin-advanced-panel__summary {
+    padding-block: var(--space-3);
+    padding-inline: var(--space-4);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-wider);
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    list-style: disclosure-closed inside;
+  }
+
+  .admin-advanced-panel[open] > .admin-advanced-panel__summary {
+    list-style: disclosure-open inside;
+    border-block-end: var(--border-width-default) solid var(--color-border);
+    color: var(--color-text);
+  }
+
+  .admin-advanced-panel__body {
+    padding: var(--space-4);
+  }
+
+  /* Step 4: Publish Stack, Translation Checklist & Live Preview */
+
+  .admin-publish-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .admin-checklist {
+    list-style: none;
+    margin: var(--space-0);
+    padding: var(--space-0);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .admin-checklist__item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-block: var(--space-3);
+    padding-inline: var(--space-4);
+    border-radius: var(--radius-md);
+    border: var(--border-width-default) solid var(--color-border);
+    background-color: var(--color-bg-subtle);
+  }
+
+  .admin-checklist__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--text-sm);
+    color: var(--color-text);
+  }
+
+  .admin-preview-frame {
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    border: var(--border-width-default) solid var(--color-border);
+    background-color: var(--color-bg);
+  }
+
+  /* ==========================================================================
      Focus & Forced Colors Accessibility Overrides
      ========================================================================== */
 
@@ -944,6 +1356,9 @@
   .admin-logout-btn:focus-visible,
   .admin-btn:focus-visible,
   .admin-tab:focus-visible,
+  .admin-step-btn:focus-visible,
+  .admin-stop-card__select-btn:focus-visible,
+  .admin-advanced-panel__summary:focus-visible,
   .admin-input:focus-visible,
   .admin-select:focus-visible,
   .admin-textarea:focus-visible,
@@ -952,10 +1367,19 @@
     outline-offset: var(--focus-ring-offset);
   }
 
+  .admin-map-pin:focus-visible .admin-map-pin__halo {
+    stroke: var(--color-focus-ring);
+    stroke-opacity: 1;
+    stroke-width: 2.5;
+  }
+
   @media (forced-colors: active) {
     .admin-badge,
     .admin-tab--active,
+    .admin-step-btn--active,
+    .admin-map-preset-btn--active,
     .admin-nav__link--active,
+    .admin-stop-card--selected,
     .admin-alert,
     .admin-confirm {
       forced-color-adjust: auto;
