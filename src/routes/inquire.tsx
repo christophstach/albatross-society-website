@@ -1,3 +1,5 @@
+import { ConciergeChannels } from "../components/ConciergeChannels";
+import { FaqAccordion } from "../components/FaqAccordion";
 import { InquiryForm } from "../components/InquiryForm";
 import { useI18n } from "../i18n";
 import { SeoHead } from "../lib/SeoHead";
@@ -53,6 +55,28 @@ export default function InquirePage() {
 
             <InquiryForm idPrefix="inquire-page" />
           </div>
+        </div>
+      </section>
+
+      <section class="section section--subtle" aria-labelledby="inquire-concierge-heading">
+        <div class="container">
+          <span class="eyebrow">{t("concierge.eyebrow")}</span>
+          <h2 id="inquire-concierge-heading" class="section-heading">
+            {t("concierge.heading")}
+          </h2>
+          <p class="section-lead">{t("concierge.lead")}</p>
+          <ConciergeChannels />
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="inquire-faq-heading">
+        <div class="container">
+          <span class="eyebrow">{t("faq.eyebrow")}</span>
+          <h2 id="inquire-faq-heading" class="section-heading">
+            {t("faq.heading")}
+          </h2>
+          <p class="section-lead">{t("faq.lead")}</p>
+          <FaqAccordion idPrefix="inquire-faq" />
         </div>
       </section>
     </>

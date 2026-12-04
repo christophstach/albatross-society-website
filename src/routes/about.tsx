@@ -1,4 +1,5 @@
 import { For, createMemo } from "solid-js";
+import { ProcessSteps } from "../components/ProcessSteps";
 import { useI18n, type TranslationKey } from "../i18n";
 import { SeoHead } from "../lib/SeoHead";
 import { createOrganizationJsonLd } from "../lib/seo";
@@ -63,8 +64,8 @@ export default function AboutPage() {
             <figure class="split-feature__media">
               <img
                 class="split-feature__image"
-                src="/images/iberia-boutique-estate.webp"
-                srcset="/images/iberia-boutique-estate-sm.webp 640w, /images/iberia-boutique-estate.webp 960w"
+                src="/images/iberia-sotogrande-courtyard.webp"
+                srcset="/images/iberia-sotogrande-courtyard-sm.webp 640w, /images/iberia-sotogrande-courtyard.webp 960w"
                 sizes="(max-width: 64rem) 100vw, 50vw"
                 width={960}
                 height={720}
@@ -105,6 +106,8 @@ export default function AboutPage() {
           </div>
         </div>
       </section>
+
+      <ProcessSteps headingId="about-process-heading" />
 
       <section class="section section--stone" aria-label={t("quote.attribution")}>
         <div class="container">

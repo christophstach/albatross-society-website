@@ -1,9 +1,16 @@
 import { cleanup, fireEvent, render, waitFor } from "@solidjs/testing-library";
 import { flush, type Component } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { FaqAccordion } from "../components/FaqAccordion";
 import { IberiaRouteMap } from "../components/IberiaRouteMap";
 import { InquiryForm } from "../components/InquiryForm";
+import { ACROSS_IBERIA_JOURNEY } from "../content/journeys";
 import { I18nProvider, type Locale } from "../i18n";
+import {
+  resetJourneysCacheForTests,
+  useJourneys,
+  usePublishedJourneys,
+} from "../lib/journeysStore";
 import NotFoundPage from "./[...404]";
 import AboutPage from "./about";
 import AdminLoginPage from "./admin/login";
@@ -12,6 +19,7 @@ import HomePage from "./index";
 import InquirePage from "./inquire";
 import JourneyDetailPage from "./journeys/[slug]";
 import JourneysPage from "./journeys/index";
+import PrivacyPage from "./privacy";
 import { GET as getSitemap } from "./sitemap.xml";
 import ZhHansAboutPage from "./zh-hans/about";
 import ZhHansExperiencesPage from "./zh-hans/experiences";
@@ -19,16 +27,19 @@ import ZhHansHomePage from "./zh-hans/index";
 import ZhHansInquirePage from "./zh-hans/inquire";
 import ZhHansJourneyDetailPage from "./zh-hans/journeys/[slug]";
 import ZhHansJourneysPage from "./zh-hans/journeys/index";
+import ZhHansPrivacyPage from "./zh-hans/privacy";
 import ZhHantAboutPage from "./zh-hant/about";
 import ZhHantExperiencesPage from "./zh-hant/experiences";
 import ZhHantHomePage from "./zh-hant/index";
 import ZhHantInquirePage from "./zh-hant/inquire";
 import ZhHantJourneyDetailPage from "./zh-hant/journeys/[slug]";
 import ZhHantJourneysPage from "./zh-hant/journeys/index";
+import ZhHantPrivacyPage from "./zh-hant/privacy";
 
 afterEach(() => {
   cleanup();
   flush();
+  resetJourneysCacheForTests();
   vi.restoreAllMocks();
   document.documentElement.lang = "";
   document.documentElement.dir = "";
@@ -277,6 +288,86 @@ describe("InquiryForm", () => {
     const slugSelect = getByLabelTextSlug("Journey of Interest") as HTMLSelectElement;
     expect(slugSelect.value).toBe("across-iberia");
   });
+
+  it("preserves the selected journey emphasis in the submitted message", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes("/api/inquiries")) {
+        return Response.json({ ok: true, id: "inq-emphasis-1" }, { status: 201 });
+      }
+      return Response.json({ journeys: [] }, { status: 200 });
+    });
+
+    const { getByRole, getByLabelText } = render(() => (
+      <I18nProvider locale="en">
+        <InquiryForm idPrefix="emphasis-inquiry" />
+      </I18nProvider>
+    ));
+
+    fireEvent.input(getByLabelText("Your Name"), { target: { value: "Daniel Tan" } });
+    fireEvent.input(getByLabelText("Email Address"), { target: { value: "daniel@example.com" } });
+    fireEvent.change(getByLabelText("Journey Emphasis"), {
+      target: { value: "parallel-program" },
+    });
+    fireEvent.input(getByLabelText("Notes & Aspirations"), {
+      target: { value: "Traveling with my non-golfing spouse." },
+    });
+    flush();
+
+    fireEvent.click(getByRole("button", { name: "Send Private Inquiry" }));
+    flush();
+
+    await waitFor(() => {
+      expect(
+        getByRole("heading", { level: 3, name: "Thank you—your inquiry has been received." }),
+      ).toBeTruthy();
+    });
+
+    const postCall = fetchMock.mock.calls.find(
+      ([url, init]) => String(url) === "/api/inquiries" && init?.method === "POST",
+    );
+    expect(postCall).toBeTruthy();
+    expect(JSON.parse(String(postCall?.[1]?.body))).toMatchObject({
+      name: "Daniel Tan",
+      email: "daniel@example.com",
+      message:
+        "[Emphasis: Golf + Dedicated Companion Program]\n\nTraveling with my non-golfing spouse.",
+    });
+  });
+});
+
+describe("FaqAccordion", () => {
+  it("expands and collapses items while updating aria-expanded", () => {
+    const { getAllByRole } = render(() => (
+      <I18nProvider locale="en">
+        <FaqAccordion idPrefix="test-faq" />
+      </I18nProvider>
+    ));
+
+    const triggers = getAllByRole("button");
+    expect(triggers).toHaveLength(5);
+    expect(triggers[0]?.getAttribute("aria-expanded")).toBe("true");
+    expect(triggers[1]?.getAttribute("aria-expanded")).toBe("false");
+
+    const firstPanelId = triggers[0]?.getAttribute("aria-controls") ?? "";
+    const secondPanelId = triggers[1]?.getAttribute("aria-controls") ?? "";
+    expect(document.getElementById(firstPanelId)?.hasAttribute("hidden")).toBe(false);
+    expect(document.getElementById(secondPanelId)?.hasAttribute("hidden")).toBe(true);
+
+    fireEvent.click(triggers[1]!);
+    flush();
+
+    expect(triggers[0]?.getAttribute("aria-expanded")).toBe("false");
+    expect(triggers[1]?.getAttribute("aria-expanded")).toBe("true");
+    expect(document.getElementById(firstPanelId)?.hasAttribute("hidden")).toBe(true);
+    expect(document.getElementById(secondPanelId)?.hasAttribute("hidden")).toBe(false);
+
+    fireEvent.click(triggers[1]!);
+    flush();
+
+    expect(triggers[1]?.getAttribute("aria-expanded")).toBe("false");
+    expect(document.getElementById(secondPanelId)?.hasAttribute("hidden")).toBe(true);
+  });
 });
 
 describe("Dedicated subpages and localized re-exports", () => {
@@ -361,6 +452,96 @@ describe("Dedicated subpages and localized re-exports", () => {
     expect(ZhHantAboutPage).toBe(AboutPage);
     expect(ZhHansInquirePage).toBe(InquirePage);
     expect(ZhHantInquirePage).toBe(InquirePage);
+    expect(ZhHansPrivacyPage).toBe(PrivacyPage);
+    expect(ZhHantPrivacyPage).toBe(PrivacyPage);
+  });
+});
+
+describe("PrivacyPage", () => {
+  it.each<{
+    locale: Locale;
+    heading: string;
+    title: string;
+    canonical: string;
+  }>([
+    {
+      locale: "en",
+      heading: "Privacy & Confidentiality",
+      title: "Privacy & Confidentiality | Albatross Society",
+      canonical: "https://albatross-society.org/privacy",
+    },
+    {
+      locale: "zh-Hans",
+      heading: "隐私与保密承诺",
+      title: "隐私与保密承诺 | Albatross Society",
+      canonical: "https://albatross-society.org/zh-hans/privacy",
+    },
+    {
+      locale: "zh-Hant",
+      heading: "隱私與保密承諾",
+      title: "隱私與保密承諾 | Albatross Society",
+      canonical: "https://albatross-society.org/zh-hant/privacy",
+    },
+  ])(
+    "renders localized heading, all five policy sections, and SEO metadata for $locale",
+    async ({ locale, heading, title, canonical }) => {
+      const { getAllByRole, getByRole } = render(() => (
+        <I18nProvider locale={locale}>
+          <PrivacyPage />
+        </I18nProvider>
+      ));
+
+      expect(getAllByRole("heading", { level: 1 })).toHaveLength(1);
+      expect(getByRole("heading", { level: 1, name: heading })).toBeTruthy();
+      expect(getAllByRole("heading", { level: 2 })).toHaveLength(5);
+
+      await waitFor(() => {
+        expect(document.title).toBe(title);
+        const canonicalEl = document.head.querySelector('link[rel="canonical"]');
+        expect(canonicalEl?.getAttribute("href")).toBe(canonical);
+      });
+    },
+  );
+});
+
+describe("journeysStore", () => {
+  it("deduplicates concurrent /api/journeys fetches across multiple consumers", async () => {
+    resetJourneysCacheForTests();
+
+    const updatedJourney = {
+      ...ACROSS_IBERIA_JOURNEY,
+      title: {
+        ...ACROSS_IBERIA_JOURNEY.title,
+        en: "Across Iberia Live",
+      },
+    };
+
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+      return Response.json({ journeys: [updatedJourney] }, { status: 200 });
+    });
+
+    function DualConsumer() {
+      const all = useJourneys();
+      const published = usePublishedJourneys();
+      return (
+        <div>
+          <span data-testid="all-title">{all()[0]?.title.en}</span>
+          <span data-testid="published-title">{published()[0]?.title.en}</span>
+        </div>
+      );
+    }
+
+    const { getByTestId } = render(() => <DualConsumer />);
+
+    await waitFor(() => {
+      expect(getByTestId("all-title").textContent).toBe("Across Iberia Live");
+      expect(getByTestId("published-title").textContent).toBe("Across Iberia Live");
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith("/api/journeys", {
+      headers: { Accept: "application/json" },
+    });
   });
 });
 
@@ -503,7 +684,7 @@ describe("NotFoundPage", () => {
 });
 
 describe("sitemap.xml route", () => {
-  it("returns valid localized XML sitemap for all 6 routes across 3 locales", async () => {
+  it("returns valid localized XML sitemap for all 7 routes across 3 locales", async () => {
     const result = await getSitemap({
       request: new Request("https://albatross-society.org/sitemap.xml"),
     });
@@ -520,7 +701,7 @@ describe("sitemap.xml route", () => {
     );
 
     const urlMatches = xml.match(/<url>/g);
-    expect(urlMatches).toHaveLength(18);
+    expect(urlMatches).toHaveLength(21);
 
     for (const route of [
       "",
@@ -529,6 +710,7 @@ describe("sitemap.xml route", () => {
       "/experiences",
       "/about",
       "/inquire",
+      "/privacy",
     ]) {
       const enLoc = route
         ? `https://albatross-society.org${route}`

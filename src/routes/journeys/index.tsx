@@ -1,50 +1,14 @@
-import { isServer } from "@solidjs/web";
-import { For, createEffect, createMemo, createSignal } from "solid-js";
+import { For, createMemo } from "solid-js";
 import { JourneyCard } from "../../components/JourneyCard";
-import { getLocalizedText, getPublishedJourneys, type Journey } from "../../content/journeys";
+import { getLocalizedText } from "../../content/journeys";
 import { useI18n } from "../../i18n";
 import { SeoHead } from "../../lib/SeoHead";
+import { usePublishedJourneys } from "../../lib/journeysStore";
 import { buildCanonicalUrl, createTouristTripJsonLd } from "../../lib/seo";
 
 export default function JourneysPage() {
   const { locale, t, localizePath } = useI18n();
-  const [publishedJourneys, setPublishedJourneys] =
-    createSignal<readonly Journey[]>(getPublishedJourneys());
-
-  createEffect(
-    () => (isServer ? null : true),
-    (ready) => {
-      if (!ready || typeof window === "undefined" || typeof fetch !== "function") {
-        return;
-      }
-
-      const controller = new AbortController();
-      void (async () => {
-        try {
-          const response = await fetch("/api/journeys", {
-            headers: { Accept: "application/json" },
-            signal: controller.signal,
-          });
-          if (!response.ok || controller.signal.aborted) {
-            return;
-          }
-          const payload = (await response.json()) as { journeys?: Journey[] };
-          if (Array.isArray(payload.journeys) && payload.journeys.length > 0) {
-            const livePublished = payload.journeys.filter((item) => item.status === "published");
-            if (livePublished.length > 0) {
-              setPublishedJourneys(livePublished);
-            }
-          }
-        } catch {
-          // Keep static fallback journeys when offline or in unit tests.
-        }
-      })();
-
-      return () => {
-        controller.abort();
-      };
-    },
-  );
+  const publishedJourneys = usePublishedJourneys();
 
   const jsonLd = createMemo(() => {
     const currentLocale = locale();

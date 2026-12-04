@@ -164,6 +164,12 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/privacy";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/privacy"), Extract<"default", keyof typeof import("./src/routes/privacy")>>>;
+      $$route?: undefined;
+    },
+    {
       path: "/sitemap.xml";
       page: false;
       $GET: FileRouteLazyRef<Pick<typeof import("./src/routes/sitemap.xml"), Extract<"GET", keyof typeof import("./src/routes/sitemap.xml")>>>;
@@ -207,6 +213,12 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/zh-hans/privacy";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hans/privacy"), Extract<"default", keyof typeof import("./src/routes/zh-hans/privacy")>>>;
+      $$route?: undefined;
+    },
+    {
       path: "/zh-hant/about";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hant/about"), Extract<"default", keyof typeof import("./src/routes/zh-hant/about")>>>;
@@ -240,6 +252,12 @@ declare module "virtual:file-routes" {
       path: "/zh-hant/journeys/";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hant/journeys/index"), Extract<"default", keyof typeof import("./src/routes/zh-hant/journeys/index")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/zh-hant/privacy";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hant/privacy"), Extract<"default", keyof typeof import("./src/routes/zh-hant/privacy")>>>;
       $$route?: undefined;
     }
   ];
@@ -284,6 +302,14 @@ declare module "virtual:file-routes" {
       id: "/inquire";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/inquire"), Extract<"default", keyof typeof import("./src/routes/inquire")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/privacy";
+      id: "/privacy";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/privacy"), Extract<"default", keyof typeof import("./src/routes/privacy")>>>;
       $$route?: undefined;
       children?: undefined;
     },
@@ -368,10 +394,26 @@ declare module "virtual:file-routes" {
       children?: undefined;
     },
     {
+      path: "/zh-hans/privacy";
+      id: "/zh-hans/privacy";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hans/privacy"), Extract<"default", keyof typeof import("./src/routes/zh-hans/privacy")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
       path: "/zh-hant/inquire";
       id: "/zh-hant/inquire";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hant/inquire"), Extract<"default", keyof typeof import("./src/routes/zh-hant/inquire")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/zh-hant/privacy";
+      id: "/zh-hant/privacy";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/zh-hant/privacy"), Extract<"default", keyof typeof import("./src/routes/zh-hant/privacy")>>>;
       $$route?: undefined;
       children?: undefined;
     },

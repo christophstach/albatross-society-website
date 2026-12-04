@@ -11,20 +11,22 @@ interface ExperienceFeatureData {
   readonly numberKey: TranslationKey;
   readonly titleKey: TranslationKey;
   readonly descriptionKey: TranslationKey;
+  readonly highlightKey: TranslationKey;
   readonly imageAltKey: TranslationKey;
 }
 
 const EXPERIENCE_FEATURES: readonly ExperienceFeatureData[] = [
   {
     id: "golf",
-    imageSrc: "/images/iberia-fairway-morning.webp",
+    imageSrc: "/images/iberia-lisbon-sintra.webp",
     imageSrcSet:
-      "/images/iberia-fairway-morning-sm.webp 640w, /images/iberia-fairway-morning.webp 960w",
+      "/images/iberia-lisbon-sintra-sm.webp 640w, /images/iberia-lisbon-sintra.webp 960w",
     reverse: false,
     subtle: false,
     numberKey: "experiences.items.golf.number",
     titleKey: "experiences.items.golf.title",
     descriptionKey: "experiences.items.golf.description",
+    highlightKey: "experiencesPage.pillarHighlights.golf",
     imageAltKey: "experiences.items.golf.imageAlt",
   },
   {
@@ -37,6 +39,7 @@ const EXPERIENCE_FEATURES: readonly ExperienceFeatureData[] = [
     numberKey: "experiences.items.destinations.number",
     titleKey: "experiences.items.destinations.title",
     descriptionKey: "experiences.items.destinations.description",
+    highlightKey: "experiencesPage.pillarHighlights.destinations",
     imageAltKey: "experiences.items.destinations.imageAlt",
   },
   {
@@ -49,6 +52,7 @@ const EXPERIENCE_FEATURES: readonly ExperienceFeatureData[] = [
     numberKey: "experiences.items.gastronomy.number",
     titleKey: "experiences.items.gastronomy.title",
     descriptionKey: "experiences.items.gastronomy.description",
+    highlightKey: "experiencesPage.pillarHighlights.gastronomy",
     imageAltKey: "experiences.items.gastronomy.imageAlt",
   },
   {
@@ -61,6 +65,7 @@ const EXPERIENCE_FEATURES: readonly ExperienceFeatureData[] = [
     numberKey: "experiences.items.stays.number",
     titleKey: "experiences.items.stays.title",
     descriptionKey: "experiences.items.stays.description",
+    highlightKey: "experiencesPage.pillarHighlights.stays",
     imageAltKey: "experiences.items.stays.imageAlt",
   },
 ];
@@ -141,6 +146,7 @@ export default function ExperiencesPage() {
                   </h2>
                   <div class="split-feature__body">
                     <p>{t(feature.descriptionKey)}</p>
+                    <p>{t(feature.highlightKey)}</p>
                   </div>
                 </div>
               </div>
@@ -148,6 +154,114 @@ export default function ExperiencesPage() {
           </section>
         )}
       </For>
+
+      <section class="section" aria-labelledby="experiences-timeline-heading">
+        <div class="container">
+          <span class="eyebrow">{t("experiencesPage.timeline.eyebrow")}</span>
+          <h2 id="experiences-timeline-heading" class="section-heading">
+            {t("experiencesPage.timeline.heading")}
+          </h2>
+          <p class="section-lead">{t("experiencesPage.timeline.lead")}</p>
+
+          <div class="parallel-timeline">
+            <div class="parallel-timeline__header" aria-hidden="true">
+              <span />
+              <span>{t("experiencesPage.timeline.golferLabel")}</span>
+              <span>{t("experiencesPage.timeline.companionLabel")}</span>
+            </div>
+
+            <div class="parallel-timeline__row">
+              <span class="parallel-timeline__time">
+                {t("experiencesPage.timeline.slots.morning.time")}
+              </span>
+              <div class="parallel-timeline__track">
+                <span class="parallel-timeline__track-label">
+                  {t("experiencesPage.timeline.golferLabel")}
+                </span>
+                <h3 class="parallel-timeline__title">
+                  {t("experiencesPage.timeline.slots.morning.golferTitle")}
+                </h3>
+                <p class="parallel-timeline__body">
+                  {t("experiencesPage.timeline.slots.morning.golferBody")}
+                </p>
+              </div>
+              <div class="parallel-timeline__track">
+                <span class="parallel-timeline__track-label">
+                  {t("experiencesPage.timeline.companionLabel")}
+                </span>
+                <h3 class="parallel-timeline__title">
+                  {t("experiencesPage.timeline.slots.morning.companionTitle")}
+                </h3>
+                <p class="parallel-timeline__body">
+                  {t("experiencesPage.timeline.slots.morning.companionBody")}
+                </p>
+              </div>
+            </div>
+
+            <div class="parallel-timeline__row parallel-timeline__row--shared">
+              <span class="parallel-timeline__time">
+                {t("experiencesPage.timeline.slots.midday.time")}
+              </span>
+              <div class="parallel-timeline__track">
+                <span class="parallel-timeline__track-label">
+                  {t("experiencesPage.timeline.sharedLabel")}
+                </span>
+                <h3 class="parallel-timeline__title">
+                  {t("experiencesPage.timeline.slots.midday.title")}
+                </h3>
+                <p class="parallel-timeline__body">
+                  {t("experiencesPage.timeline.slots.midday.body")}
+                </p>
+              </div>
+            </div>
+
+            <div class="parallel-timeline__row">
+              <span class="parallel-timeline__time">
+                {t("experiencesPage.timeline.slots.afternoon.time")}
+              </span>
+              <div class="parallel-timeline__track">
+                <span class="parallel-timeline__track-label">
+                  {t("experiencesPage.timeline.golferLabel")}
+                </span>
+                <h3 class="parallel-timeline__title">
+                  {t("experiencesPage.timeline.slots.afternoon.golferTitle")}
+                </h3>
+                <p class="parallel-timeline__body">
+                  {t("experiencesPage.timeline.slots.afternoon.golferBody")}
+                </p>
+              </div>
+              <div class="parallel-timeline__track">
+                <span class="parallel-timeline__track-label">
+                  {t("experiencesPage.timeline.companionLabel")}
+                </span>
+                <h3 class="parallel-timeline__title">
+                  {t("experiencesPage.timeline.slots.afternoon.companionTitle")}
+                </h3>
+                <p class="parallel-timeline__body">
+                  {t("experiencesPage.timeline.slots.afternoon.companionBody")}
+                </p>
+              </div>
+            </div>
+
+            <div class="parallel-timeline__row parallel-timeline__row--shared">
+              <span class="parallel-timeline__time">
+                {t("experiencesPage.timeline.slots.evening.time")}
+              </span>
+              <div class="parallel-timeline__track">
+                <span class="parallel-timeline__track-label">
+                  {t("experiencesPage.timeline.sharedLabel")}
+                </span>
+                <h3 class="parallel-timeline__title">
+                  {t("experiencesPage.timeline.slots.evening.title")}
+                </h3>
+                <p class="parallel-timeline__body">
+                  {t("experiencesPage.timeline.slots.evening.body")}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <section class="section section--stone" aria-labelledby="experiences-parallel-heading">
         <div class="container">

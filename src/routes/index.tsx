@@ -1,16 +1,12 @@
-import { isServer } from "@solidjs/web";
-import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
-import { JourneyCard } from "../components/JourneyCard";
+import { For, Show, createMemo } from "solid-js";
 import { InquiryForm } from "../components/InquiryForm";
+import { JourneyCard } from "../components/JourneyCard";
+import { ProcessSteps } from "../components/ProcessSteps";
 import { RouteMap } from "../components/RouteMap";
-import {
-  ACROSS_IBERIA_JOURNEY,
-  JOURNEYS,
-  getLocalizedText,
-  type Journey,
-} from "../content/journeys";
+import { ACROSS_IBERIA_JOURNEY, getLocalizedText } from "../content/journeys";
 import { useI18n, type TranslationKey } from "../i18n";
 import { SeoHead } from "../lib/SeoHead";
+import { useJourneys } from "../lib/journeysStore";
 import {
   buildCanonicalUrl,
   createOrganizationJsonLd,
@@ -73,39 +69,7 @@ const EXPERIENCE_CARDS: readonly ExperienceCardData[] = [
 
 export default function HomePage() {
   const { locale, t, localizePath } = useI18n();
-  const [journeys, setJourneys] = createSignal<readonly Journey[]>(JOURNEYS);
-
-  createEffect(
-    () => (isServer ? null : true),
-    (ready) => {
-      if (!ready || typeof window === "undefined" || typeof fetch !== "function") {
-        return;
-      }
-
-      const controller = new AbortController();
-      void (async () => {
-        try {
-          const response = await fetch("/api/journeys", {
-            headers: { Accept: "application/json" },
-            signal: controller.signal,
-          });
-          if (!response.ok || controller.signal.aborted) {
-            return;
-          }
-          const payload = (await response.json()) as { journeys?: Journey[] };
-          if (Array.isArray(payload.journeys) && payload.journeys.length > 0) {
-            setJourneys(payload.journeys);
-          }
-        } catch {
-          // Keep static fallback journeys when offline or in unit tests.
-        }
-      })();
-
-      return () => {
-        controller.abort();
-      };
-    },
-  );
+  const journeys = useJourneys();
 
   const featuredJourneys = createMemo(() => {
     const all = journeys();
@@ -241,8 +205,8 @@ export default function HomePage() {
             <figure class="split-feature__media">
               <img
                 class="split-feature__image"
-                src="/images/iberia-boutique-estate.webp"
-                srcset="/images/iberia-boutique-estate-sm.webp 640w, /images/iberia-boutique-estate.webp 960w"
+                src="/images/iberia-comporta-dunes.webp"
+                srcset="/images/iberia-comporta-dunes-sm.webp 640w, /images/iberia-comporta-dunes.webp 960w"
                 sizes="(max-width: 64rem) 100vw, 50vw"
                 width={960}
                 height={720}
@@ -348,9 +312,7 @@ export default function HomePage() {
                   </div>
                   <div class="experience-card__body">
                     <span class="experience-card__number">{t(card.numberKey)}</span>
-                    <h3 class="experience-card__title" style={{ color: "var(--color-text)" }}>
-                      {t(card.titleKey)}
-                    </h3>
+                    <h3 class="experience-card__title">{t(card.titleKey)}</h3>
                     <p class="experience-card__desc">{t(card.descriptionKey)}</p>
                   </div>
                 </article>
@@ -379,7 +341,10 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Section 7: Private Inquiry */}
+      {/* Section 7: How It Works */}
+      <ProcessSteps sectionClass="section--subtle" headingId="home-process-heading" />
+
+      {/* Section 8: Private Inquiry */}
       <section class="section" aria-labelledby="home-inquiry-heading">
         <div class="container">
           <div class="inquiry-layout" data-reveal="">
