@@ -2274,7 +2274,8 @@
     max-inline-size: var(--container-prose);
   }
 
-  .privacy-prose section {
+  .privacy-prose section,
+  .privacy-prose__section {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
