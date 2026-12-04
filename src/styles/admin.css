@@ -176,6 +176,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
+    min-inline-size: 8rem;
     padding-block: var(--space-2);
     padding-inline: var(--space-3);
     border-radius: var(--radius-md);
@@ -187,6 +189,7 @@
     font-weight: var(--weight-semibold);
     letter-spacing: var(--tracking-wider);
     text-transform: uppercase;
+    white-space: nowrap;
     cursor: pointer;
     transition:
       background-color var(--motion-duration-fast) var(--motion-ease-default),
