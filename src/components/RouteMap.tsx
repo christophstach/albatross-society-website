@@ -7,6 +7,7 @@ import {
   type JourneyStop,
 } from "../content/journeys";
 import { useI18n } from "../i18n";
+import { resolveMediaAlt } from "../lib/siteMediaStore";
 
 export interface RouteMapProps {
   readonly journey: Journey;
@@ -21,7 +22,7 @@ const AUTO_TOUR_INTERVAL_MS = 4200;
 
 interface StopMedia {
   readonly src: string;
-  readonly srcSet: string;
+  readonly srcSet?: string;
 }
 
 const FALLBACK_STOP_MEDIA: StopMedia = {
@@ -50,8 +51,16 @@ const STOP_MEDIA_BY_ID: Record<string, StopMedia> = {
   },
 };
 
-function getStopMedia(stopId: string): StopMedia {
-  return STOP_MEDIA_BY_ID[stopId] ?? FALLBACK_STOP_MEDIA;
+function getStopMedia(stop: JourneyStop): StopMedia {
+  const customUrl = stop.image?.url?.trim();
+  if (customUrl) {
+    const customSrcSet = stop.image?.srcSet?.trim();
+    return {
+      src: customUrl,
+      ...(customSrcSet ? { srcSet: customSrcSet } : {}),
+    };
+  }
+  return STOP_MEDIA_BY_ID[stop.id] ?? FALLBACK_STOP_MEDIA;
 }
 
 export function RouteMap(props: RouteMapProps) {
@@ -499,9 +508,15 @@ export function RouteMap(props: RouteMapProps) {
               >
                 <Show when={activeEntry()} keyed>
                   {(current) => {
-                    const media = getStopMedia(current.stop.id);
+                    const media = getStopMedia(current.stop);
                     const stopTitle = () => getLocalizedText(current.stop.title, locale());
                     const stopRegion = () => getLocalizedText(current.stop.region, locale());
+                    const stopAlt = () =>
+                      resolveMediaAlt(
+                        current.stop.image,
+                        locale(),
+                        `${stopTitle()} — ${stopRegion()}`,
+                      );
 
                     return (
                       <div class="route-explorer__panel-body">
@@ -509,9 +524,9 @@ export function RouteMap(props: RouteMapProps) {
                           <img
                             class="route-map__stop-image"
                             src={media.src}
-                            srcset={media.srcSet}
-                            sizes="(max-width: 64rem) 100vw, 45vw"
-                            alt={`${stopTitle()} — ${stopRegion()}`}
+                            srcset={media.srcSet || undefined}
+                            sizes={media.srcSet ? "(max-width: 64rem) 100vw, 45vw" : undefined}
+                            alt={stopAlt()}
                             width={960}
                             height={720}
                             loading="lazy"

@@ -1,6 +1,7 @@
-import { For } from "solid-js";
+import { For, Show } from "solid-js";
 import { getLocalizedText, type Journey } from "../content/journeys";
 import { useI18n } from "../i18n";
+import { resolveMediaAlt } from "../lib/siteMediaStore";
 import { RouteMap } from "./RouteMap";
 
 export interface JourneyDetailProps {
@@ -11,6 +12,8 @@ export function JourneyDetail(props: JourneyDetailProps) {
   const { locale, t, localizePath } = useI18n();
 
   const inquireHref = () => localizePath(`/inquire?journey=${props.journey.slug}`);
+  const coverImage = () =>
+    props.journey.coverImage?.url?.trim() ? props.journey.coverImage : undefined;
 
   return (
     <>
@@ -57,6 +60,28 @@ export function JourneyDetail(props: JourneyDetailProps) {
               </dd>
             </div>
           </dl>
+
+          <Show when={coverImage()}>
+            {(image) => (
+              <figure class="journey-hero-media">
+                <img
+                  class="journey-hero-media__image"
+                  src={image().url}
+                  srcset={image().srcSet || undefined}
+                  sizes={image().srcSet ? "(max-width: 64rem) 100vw, 80vw" : undefined}
+                  width={1600}
+                  height={900}
+                  alt={resolveMediaAlt(
+                    image(),
+                    locale(),
+                    getLocalizedText(props.journey.title, locale()),
+                  )}
+                  fetchpriority="high"
+                  decoding="async"
+                />
+              </figure>
+            )}
+          </Show>
         </div>
       </section>
 

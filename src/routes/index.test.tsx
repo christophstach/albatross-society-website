@@ -4,13 +4,22 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { FaqAccordion } from "../components/FaqAccordion";
 import { IberiaRouteMap } from "../components/IberiaRouteMap";
 import { InquiryForm } from "../components/InquiryForm";
-import { ACROSS_IBERIA_JOURNEY } from "../content/journeys";
+import { JourneyCard } from "../components/JourneyCard";
+import { RouteMap } from "../components/RouteMap";
+import { ACROSS_IBERIA_JOURNEY, type Journey } from "../content/journeys";
+import { DEFAULT_SITE_MEDIA } from "../content/media";
 import { I18nProvider, type Locale } from "../i18n";
 import {
   resetJourneysCacheForTests,
   useJourneys,
   usePublishedJourneys,
 } from "../lib/journeysStore";
+import {
+  resetSiteMediaStoreForTests,
+  resolveMediaAlt,
+  useSiteMedia,
+  useSiteMediaSlot,
+} from "../lib/siteMediaStore";
 import NotFoundPage from "./[...404]";
 import AboutPage from "./about";
 import AdminLoginPage from "./admin/login";
@@ -40,6 +49,7 @@ afterEach(() => {
   cleanup();
   flush();
   resetJourneysCacheForTests();
+  resetSiteMediaStoreForTests();
   vi.restoreAllMocks();
   document.documentElement.lang = "";
   document.documentElement.dir = "";
@@ -754,6 +764,251 @@ describe("AdminLoginPage", () => {
       expect(document.title).toBe("Admin Sign In | Albatross Society");
       const robots = document.head.querySelector('meta[name="robots"]');
       expect(robots?.getAttribute("content")).toBe("noindex, nofollow");
+    });
+  });
+});
+
+function DualMediaConsumer() {
+  const all = useSiteMedia();
+  const hero = useSiteMediaSlot("home.hero");
+  const about = useSiteMediaSlot("about.editorial");
+  return (
+    <div>
+      <span data-testid="hero-url">{hero().url}</span>
+      <span data-testid="hero-all-url">{all()["home.hero"].url}</span>
+      <span data-testid="hero-srcset">{hero().srcSet ?? "none"}</span>
+      <span data-testid="about-url">{about().url}</span>
+    </div>
+  );
+}
+
+describe("siteMediaStore and dynamic public media", () => {
+  it("deduplicates /api/site-media fetches, merges valid slots, ignores unsafe URLs, and resolves localized alt", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url === "/api/site-media") {
+        return Response.json(
+          {
+            slots: {
+              "home.hero": {
+                url: "/api/media/hero-custom.webp",
+                key: "hero-custom.webp",
+                alt: {
+                  en: "Custom Hero EN",
+                  "zh-Hans": "自定义主图",
+                  "zh-Hant": "",
+                },
+              },
+              "about.editorial": {
+                url: "javascript:alert(1)",
+              },
+            },
+          },
+          { status: 200 },
+        );
+      }
+      return Response.json({ journeys: [] }, { status: 200 });
+    });
+
+    const { getByTestId } = render(() => <DualMediaConsumer />);
+
+    await waitFor(() => {
+      expect(getByTestId("hero-url").textContent).toBe("/api/media/hero-custom.webp");
+      expect(getByTestId("hero-all-url").textContent).toBe("/api/media/hero-custom.webp");
+      expect(getByTestId("hero-srcset").textContent).toBe("none");
+      expect(getByTestId("about-url").textContent).toBe(DEFAULT_SITE_MEDIA["about.editorial"].url);
+    });
+
+    const siteMediaCalls = fetchMock.mock.calls.filter(
+      ([url]) => String(url) === "/api/site-media",
+    );
+    expect(siteMediaCalls).toHaveLength(1);
+
+    const sampleImage = {
+      url: "/api/media/hero-custom.webp",
+      alt: { en: "Custom Hero EN", "zh-Hans": "自定义主图", "zh-Hant": "   " },
+    };
+    expect(resolveMediaAlt(sampleImage, "en", "Fallback")).toBe("Custom Hero EN");
+    expect(resolveMediaAlt(sampleImage, "zh-Hans", "Fallback")).toBe("自定义主图");
+    expect(resolveMediaAlt(sampleImage, "zh-Hant", "Fallback")).toBe("Fallback");
+    expect(resolveMediaAlt(undefined, "en", "Fallback")).toBe("Fallback");
+  });
+
+  it("wires custom site-media slots into HomePage, ExperiencesPage, and AboutPage without srcset when absent", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url === "/api/site-media") {
+        return Response.json(
+          {
+            slots: {
+              "home.hero": {
+                url: "/api/media/custom-hero.webp",
+                alt: { en: "Sunset over Iberian links", "zh-Hans": "", "zh-Hant": "" },
+              },
+              "home.pillar.golf": {
+                url: "/api/media/custom-pillar-golf.webp",
+              },
+              "experiences.golf": {
+                url: "/api/media/custom-exp-golf.webp",
+              },
+              "about.editorial": {
+                url: "/api/media/custom-about.webp",
+                alt: { en: "Courtyard morning light", "zh-Hans": "", "zh-Hant": "" },
+              },
+            },
+          },
+          { status: 200 },
+        );
+      }
+      return Response.json({ journeys: [] }, { status: 200 });
+    });
+
+    const { container: homeContainer } = render(() => (
+      <I18nProvider locale="en">
+        <HomePage />
+      </I18nProvider>
+    ));
+
+    await waitFor(() => {
+      const heroImg = homeContainer.querySelector("img.hero__image");
+      expect(heroImg?.getAttribute("src")).toBe("/api/media/custom-hero.webp");
+      expect(heroImg?.getAttribute("srcset")).toBeNull();
+      expect(heroImg?.getAttribute("alt")).toBe("Sunset over Iberian links");
+
+      const ogImage = document.head.querySelector('meta[property="og:image"]');
+      expect(ogImage?.getAttribute("content")).toBe("/api/media/custom-hero.webp");
+
+      const firstPillarImg = homeContainer.querySelector("img.experience-card__image");
+      expect(firstPillarImg?.getAttribute("src")).toBe("/api/media/custom-pillar-golf.webp");
+      expect(firstPillarImg?.getAttribute("srcset")).toBeNull();
+    });
+
+    cleanup();
+    flush();
+
+    const { container: expContainer } = render(() => (
+      <I18nProvider locale="en">
+        <ExperiencesPage />
+      </I18nProvider>
+    ));
+
+    const firstExpImg = expContainer.querySelector("img.split-feature__image");
+    expect(firstExpImg?.getAttribute("src")).toBe("/api/media/custom-exp-golf.webp");
+    expect(firstExpImg?.getAttribute("srcset")).toBeNull();
+
+    cleanup();
+    flush();
+
+    const { container: aboutContainer } = render(() => (
+      <I18nProvider locale="en">
+        <AboutPage />
+      </I18nProvider>
+    ));
+
+    const aboutImg = aboutContainer.querySelector("img.split-feature__image");
+    expect(aboutImg?.getAttribute("src")).toBe("/api/media/custom-about.webp");
+    expect(aboutImg?.getAttribute("srcset")).toBeNull();
+    expect(aboutImg?.getAttribute("alt")).toBe("Courtyard morning light");
+  });
+
+  it("prefers custom stop.image over static stop media in RouteMap and omits srcset when absent", () => {
+    const customJourney: Journey = {
+      ...ACROSS_IBERIA_JOURNEY,
+      stops: ACROSS_IBERIA_JOURNEY.stops.map((stop, idx) =>
+        idx === 0
+          ? {
+              ...stop,
+              image: {
+                url: "/api/media/lisbon-custom.webp",
+                alt: {
+                  en: "Custom Lisbon view",
+                  "zh-Hans": "里斯本定制图",
+                  "zh-Hant": "里斯本定製圖",
+                },
+              },
+            }
+          : stop,
+      ),
+    };
+
+    const { container, getByRole } = render(() => (
+      <I18nProvider locale="en">
+        <RouteMap journey={customJourney} />
+      </I18nProvider>
+    ));
+
+    const firstStopImg = container.querySelector("img.route-map__stop-image");
+    expect(firstStopImg?.getAttribute("src")).toBe("/api/media/lisbon-custom.webp");
+    expect(firstStopImg?.getAttribute("srcset")).toBeNull();
+    expect(firstStopImg?.getAttribute("alt")).toBe("Custom Lisbon view");
+
+    // Switch to second stop (no custom stop.image -> falls back to static media with srcset)
+    fireEvent.click(getByRole("tab", { name: /Comporta & the Algarve/i }));
+    flush();
+
+    const secondStopImg = container.querySelector("img.route-map__stop-image");
+    expect(secondStopImg?.getAttribute("src")).toBe("/images/iberia-comporta-dunes.webp");
+    expect(secondStopImg?.getAttribute("srcset")).toContain("iberia-comporta-dunes-sm.webp");
+  });
+
+  it("renders JourneyCard and JourneyDetailPage coverImage cleanly and falls back when unset", async () => {
+    const { container: noCoverContainer } = render(() => (
+      <I18nProvider locale="en">
+        <JourneyCard journey={ACROSS_IBERIA_JOURNEY} />
+      </I18nProvider>
+    ));
+    expect(noCoverContainer.querySelector(".journey-card__media")).toBeNull();
+
+    cleanup();
+    flush();
+
+    const journeyWithCover: Journey = {
+      ...ACROSS_IBERIA_JOURNEY,
+      coverImage: {
+        url: "/api/media/iberia-cover.webp",
+        alt: {
+          en: "Iberian coast at dawn",
+          "zh-Hans": "黎明时的伊比利亚海岸",
+          "zh-Hant": "黎明時的伊比利海岸",
+        },
+      },
+    };
+
+    const { container: withCoverContainer } = render(() => (
+      <I18nProvider locale="en">
+        <JourneyCard journey={journeyWithCover} />
+      </I18nProvider>
+    ));
+    const cardImg = withCoverContainer.querySelector("img.journey-card__image");
+    expect(cardImg?.getAttribute("src")).toBe("/api/media/iberia-cover.webp");
+    expect(cardImg?.getAttribute("srcset")).toBeNull();
+    expect(cardImg?.getAttribute("alt")).toBe("Iberian coast at dawn");
+
+    cleanup();
+    flush();
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url === "/api/journeys") {
+        return Response.json({ journeys: [journeyWithCover] }, { status: 200 });
+      }
+      return Response.json({ slots: {} }, { status: 200 });
+    });
+
+    const { container: detailContainer } = render(() => (
+      <I18nProvider locale="en">
+        <JourneyDetailPage slug="across-iberia" />
+      </I18nProvider>
+    ));
+
+    await waitFor(() => {
+      const heroBannerImg = detailContainer.querySelector("img.journey-hero-media__image");
+      expect(heroBannerImg?.getAttribute("src")).toBe("/api/media/iberia-cover.webp");
+      expect(heroBannerImg?.getAttribute("srcset")).toBeNull();
+      expect(heroBannerImg?.getAttribute("alt")).toBe("Iberian coast at dawn");
+
+      const ogImage = document.head.querySelector('meta[property="og:image"]');
+      expect(ogImage?.getAttribute("content")).toBe("/api/media/iberia-cover.webp");
     });
   });
 });

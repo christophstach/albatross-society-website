@@ -4,6 +4,7 @@ import { JourneyCard } from "../components/JourneyCard";
 import { ProcessSteps } from "../components/ProcessSteps";
 import { RouteMap } from "../components/RouteMap";
 import { ACROSS_IBERIA_JOURNEY, getLocalizedText } from "../content/journeys";
+import type { SiteMediaSlotId } from "../content/media";
 import { useI18n, type TranslationKey } from "../i18n";
 import { SeoHead } from "../lib/SeoHead";
 import { useJourneys } from "../lib/journeysStore";
@@ -13,11 +14,11 @@ import {
   createTouristTripJsonLd,
   createWebSiteJsonLd,
 } from "../lib/seo";
+import { resolveMediaAlt, useSiteMedia } from "../lib/siteMediaStore";
 
 interface ExperienceCardData {
   readonly id: string;
-  readonly imageSrc: string;
-  readonly imageSrcSet: string;
+  readonly slot: SiteMediaSlotId;
   readonly numberKey: TranslationKey;
   readonly titleKey: TranslationKey;
   readonly descriptionKey: TranslationKey;
@@ -27,9 +28,7 @@ interface ExperienceCardData {
 const EXPERIENCE_CARDS: readonly ExperienceCardData[] = [
   {
     id: "golf",
-    imageSrc: "/images/iberia-fairway-morning.webp",
-    imageSrcSet:
-      "/images/iberia-fairway-morning-sm.webp 640w, /images/iberia-fairway-morning.webp 960w",
+    slot: "home.pillar.golf",
     numberKey: "experiences.items.golf.number",
     titleKey: "experiences.items.golf.title",
     descriptionKey: "experiences.items.golf.description",
@@ -37,9 +36,7 @@ const EXPERIENCE_CARDS: readonly ExperienceCardData[] = [
   },
   {
     id: "destinations",
-    imageSrc: "/images/iberia-culture-valencia.webp",
-    imageSrcSet:
-      "/images/iberia-culture-valencia-sm.webp 640w, /images/iberia-culture-valencia.webp 960w",
+    slot: "home.pillar.culture",
     numberKey: "experiences.items.destinations.number",
     titleKey: "experiences.items.destinations.title",
     descriptionKey: "experiences.items.destinations.description",
@@ -47,9 +44,7 @@ const EXPERIENCE_CARDS: readonly ExperienceCardData[] = [
   },
   {
     id: "gastronomy",
-    imageSrc: "/images/iberia-gastronomy-wine.webp",
-    imageSrcSet:
-      "/images/iberia-gastronomy-wine-sm.webp 640w, /images/iberia-gastronomy-wine.webp 960w",
+    slot: "home.pillar.gastronomy",
     numberKey: "experiences.items.gastronomy.number",
     titleKey: "experiences.items.gastronomy.title",
     descriptionKey: "experiences.items.gastronomy.description",
@@ -57,9 +52,7 @@ const EXPERIENCE_CARDS: readonly ExperienceCardData[] = [
   },
   {
     id: "stays",
-    imageSrc: "/images/iberia-boutique-estate.webp",
-    imageSrcSet:
-      "/images/iberia-boutique-estate-sm.webp 640w, /images/iberia-boutique-estate.webp 960w",
+    slot: "home.pillar.hospitality",
     numberKey: "experiences.items.stays.number",
     titleKey: "experiences.items.stays.title",
     descriptionKey: "experiences.items.stays.description",
@@ -70,6 +63,7 @@ const EXPERIENCE_CARDS: readonly ExperienceCardData[] = [
 export default function HomePage() {
   const { locale, t, localizePath } = useI18n();
   const journeys = useJourneys();
+  const siteMedia = useSiteMedia();
 
   const featuredJourneys = createMemo(() => {
     const all = journeys();
@@ -81,6 +75,24 @@ export default function HomePage() {
   });
 
   const singleJourney = createMemo(() => featuredJourneys()[0] ?? ACROSS_IBERIA_JOURNEY);
+
+  const heroImage = createMemo(() => siteMedia()["home.hero"]);
+  const heroAlt = createMemo(() => resolveMediaAlt(heroImage(), locale(), t("hero.imageAlt")));
+  const heroOgImage = createMemo(() => {
+    const url = heroImage().url.trim();
+    return url === "/images/hero-iberia-golf.webp" ? "/images/hero-iberia-golf.jpg" : url;
+  });
+
+  const featuredImage = createMemo(() => {
+    const cover = singleJourney().coverImage;
+    if (cover?.url && cover.url.trim().length > 0) {
+      return cover;
+    }
+    return siteMedia()["home.featured"];
+  });
+  const featuredImageAlt = createMemo(() =>
+    resolveMediaAlt(featuredImage(), locale(), t("differentWay.imageAlt")),
+  );
 
   const jsonLd = createMemo(() => {
     const currentLocale = locale();
@@ -121,8 +133,8 @@ export default function HomePage() {
         title={t("meta.homeTitle")}
         description={t("meta.homeDescription")}
         pathname="/"
-        ogImage="/images/hero-iberia-golf.jpg"
-        ogImageAlt={t("hero.imageAlt")}
+        ogImage={heroOgImage()}
+        ogImageAlt={heroAlt()}
         jsonLd={jsonLd()}
       />
 
@@ -131,12 +143,12 @@ export default function HomePage() {
         <div class="hero__media">
           <img
             class="hero__image"
-            src="/images/hero-iberia-golf.webp"
-            srcset="/images/hero-iberia-golf-mobile.webp 800w, /images/hero-iberia-golf.webp 1600w"
-            sizes="100vw"
+            src={heroImage().url}
+            srcset={heroImage().srcSet || undefined}
+            sizes={heroImage().srcSet ? "100vw" : undefined}
             width={1600}
             height={900}
-            alt={t("hero.imageAlt")}
+            alt={heroAlt()}
             fetchpriority="high"
             decoding="async"
           />
@@ -205,12 +217,12 @@ export default function HomePage() {
             <figure class="split-feature__media">
               <img
                 class="split-feature__image"
-                src="/images/iberia-comporta-dunes.webp"
-                srcset="/images/iberia-comporta-dunes-sm.webp 640w, /images/iberia-comporta-dunes.webp 960w"
-                sizes="(max-width: 64rem) 100vw, 50vw"
+                src={featuredImage().url}
+                srcset={featuredImage().srcSet || undefined}
+                sizes={featuredImage().srcSet ? "(max-width: 64rem) 100vw, 50vw" : undefined}
                 width={960}
                 height={720}
-                alt={t("differentWay.imageAlt")}
+                alt={featuredImageAlt()}
                 loading="lazy"
                 decoding="async"
               />
@@ -291,32 +303,35 @@ export default function HomePage() {
 
           <div class="experience-grid">
             <For each={EXPERIENCE_CARDS}>
-              {(card, index) => (
-                <article
-                  class="experience-card"
-                  data-reveal=""
-                  data-reveal-delay={String((index() % 4) + 1)}
-                >
-                  <div class="experience-card__media">
-                    <img
-                      class="experience-card__image"
-                      src={card.imageSrc}
-                      srcset={card.imageSrcSet}
-                      sizes="(max-width: 48rem) 100vw, 25vw"
-                      width={960}
-                      height={720}
-                      alt={t(card.imageAltKey)}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  </div>
-                  <div class="experience-card__body">
-                    <span class="experience-card__number">{t(card.numberKey)}</span>
-                    <h3 class="experience-card__title">{t(card.titleKey)}</h3>
-                    <p class="experience-card__desc">{t(card.descriptionKey)}</p>
-                  </div>
-                </article>
-              )}
+              {(card, index) => {
+                const image = () => siteMedia()[card.slot];
+                return (
+                  <article
+                    class="experience-card"
+                    data-reveal=""
+                    data-reveal-delay={String((index() % 4) + 1)}
+                  >
+                    <div class="experience-card__media">
+                      <img
+                        class="experience-card__image"
+                        src={image().url}
+                        srcset={image().srcSet || undefined}
+                        sizes={image().srcSet ? "(max-width: 48rem) 100vw, 25vw" : undefined}
+                        width={960}
+                        height={720}
+                        alt={resolveMediaAlt(image(), locale(), t(card.imageAltKey))}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </div>
+                    <div class="experience-card__body">
+                      <span class="experience-card__number">{t(card.numberKey)}</span>
+                      <h3 class="experience-card__title">{t(card.titleKey)}</h3>
+                      <p class="experience-card__desc">{t(card.descriptionKey)}</p>
+                    </div>
+                  </article>
+                );
+              }}
             </For>
           </div>
 

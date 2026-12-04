@@ -1,11 +1,12 @@
 import { For } from "solid-js";
+import type { SiteMediaSlotId } from "../content/media";
 import { useI18n, type TranslationKey } from "../i18n";
 import { SeoHead } from "../lib/SeoHead";
+import { resolveMediaAlt, useSiteMedia } from "../lib/siteMediaStore";
 
 interface ExperienceFeatureData {
   readonly id: string;
-  readonly imageSrc: string;
-  readonly imageSrcSet: string;
+  readonly slot: SiteMediaSlotId;
   readonly reverse: boolean;
   readonly subtle: boolean;
   readonly numberKey: TranslationKey;
@@ -18,9 +19,7 @@ interface ExperienceFeatureData {
 const EXPERIENCE_FEATURES: readonly ExperienceFeatureData[] = [
   {
     id: "golf",
-    imageSrc: "/images/iberia-lisbon-sintra.webp",
-    imageSrcSet:
-      "/images/iberia-lisbon-sintra-sm.webp 640w, /images/iberia-lisbon-sintra.webp 960w",
+    slot: "experiences.golf",
     reverse: false,
     subtle: false,
     numberKey: "experiences.items.golf.number",
@@ -31,9 +30,7 @@ const EXPERIENCE_FEATURES: readonly ExperienceFeatureData[] = [
   },
   {
     id: "destinations",
-    imageSrc: "/images/iberia-culture-valencia.webp",
-    imageSrcSet:
-      "/images/iberia-culture-valencia-sm.webp 640w, /images/iberia-culture-valencia.webp 960w",
+    slot: "experiences.culture",
     reverse: true,
     subtle: true,
     numberKey: "experiences.items.destinations.number",
@@ -44,9 +41,7 @@ const EXPERIENCE_FEATURES: readonly ExperienceFeatureData[] = [
   },
   {
     id: "gastronomy",
-    imageSrc: "/images/iberia-gastronomy-wine.webp",
-    imageSrcSet:
-      "/images/iberia-gastronomy-wine-sm.webp 640w, /images/iberia-gastronomy-wine.webp 960w",
+    slot: "experiences.gastronomy",
     reverse: false,
     subtle: false,
     numberKey: "experiences.items.gastronomy.number",
@@ -57,9 +52,7 @@ const EXPERIENCE_FEATURES: readonly ExperienceFeatureData[] = [
   },
   {
     id: "stays",
-    imageSrc: "/images/iberia-boutique-estate.webp",
-    imageSrcSet:
-      "/images/iberia-boutique-estate-sm.webp 640w, /images/iberia-boutique-estate.webp 960w",
+    slot: "experiences.hospitality",
     reverse: true,
     subtle: true,
     numberKey: "experiences.items.stays.number",
@@ -95,7 +88,8 @@ const PARALLEL_POINTS: readonly ParallelPointData[] = [
 ];
 
 export default function ExperiencesPage() {
-  const { t, localizePath } = useI18n();
+  const { locale, t, localizePath } = useI18n();
+  const siteMedia = useSiteMedia();
 
   return (
     <>
@@ -116,43 +110,46 @@ export default function ExperiencesPage() {
       </section>
 
       <For each={EXPERIENCE_FEATURES}>
-        {(feature) => (
-          <section
-            class={feature.subtle ? "section section--subtle" : "section"}
-            aria-labelledby={`experience-${feature.id}-heading`}
-          >
-            <div class="container">
-              <div
-                class={feature.reverse ? "split-feature split-feature--reverse" : "split-feature"}
-              >
-                <figure class="split-feature__media">
-                  <img
-                    class="split-feature__image"
-                    src={feature.imageSrc}
-                    srcset={feature.imageSrcSet}
-                    sizes="(max-width: 64rem) 100vw, 50vw"
-                    width={960}
-                    height={720}
-                    alt={t(feature.imageAltKey)}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </figure>
+        {(feature) => {
+          const image = () => siteMedia()[feature.slot];
+          return (
+            <section
+              class={feature.subtle ? "section section--subtle" : "section"}
+              aria-labelledby={`experience-${feature.id}-heading`}
+            >
+              <div class="container">
+                <div
+                  class={feature.reverse ? "split-feature split-feature--reverse" : "split-feature"}
+                >
+                  <figure class="split-feature__media">
+                    <img
+                      class="split-feature__image"
+                      src={image().url}
+                      srcset={image().srcSet || undefined}
+                      sizes={image().srcSet ? "(max-width: 64rem) 100vw, 50vw" : undefined}
+                      width={960}
+                      height={720}
+                      alt={resolveMediaAlt(image(), locale(), t(feature.imageAltKey))}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </figure>
 
-                <div class="split-feature__content">
-                  <span class="eyebrow">{t(feature.numberKey)}</span>
-                  <h2 id={`experience-${feature.id}-heading`} class="section-heading">
-                    {t(feature.titleKey)}
-                  </h2>
-                  <div class="split-feature__body">
-                    <p>{t(feature.descriptionKey)}</p>
-                    <p>{t(feature.highlightKey)}</p>
+                  <div class="split-feature__content">
+                    <span class="eyebrow">{t(feature.numberKey)}</span>
+                    <h2 id={`experience-${feature.id}-heading`} class="section-heading">
+                      {t(feature.titleKey)}
+                    </h2>
+                    <div class="split-feature__body">
+                      <p>{t(feature.descriptionKey)}</p>
+                      <p>{t(feature.highlightKey)}</p>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          </section>
-        )}
+            </section>
+          );
+        }}
       </For>
 
       <section class="section" aria-labelledby="experiences-timeline-heading">

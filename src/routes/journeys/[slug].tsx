@@ -6,6 +6,7 @@ import { useI18n } from "../../i18n";
 import { SeoHead } from "../../lib/SeoHead";
 import { useJourneys } from "../../lib/journeysStore";
 import { buildCanonicalUrl, createTouristTripJsonLd } from "../../lib/seo";
+import { resolveMediaAlt } from "../../lib/siteMediaStore";
 import NotFoundPage from "../[...404]";
 
 export interface JourneyDetailPageProps {
@@ -49,12 +50,24 @@ export default function JourneyDetailPage(props: JourneyDetailPageProps) {
           });
         });
 
+        const coverImageUrl = () => activeJourney().coverImage?.url?.trim() || undefined;
+        const coverImageAlt = () =>
+          coverImageUrl()
+            ? resolveMediaAlt(
+                activeJourney().coverImage,
+                locale(),
+                getLocalizedText(activeJourney().title, locale()),
+              )
+            : undefined;
+
         return (
           <>
             <SeoHead
               title={getLocalizedText(activeJourney().metaTitle, locale())}
               description={getLocalizedText(activeJourney().metaDescription, locale())}
               pathname={`/journeys/${activeJourney().slug}`}
+              ogImage={coverImageUrl()}
+              ogImageAlt={coverImageAlt()}
               jsonLd={jsonLd()}
             />
             <JourneyDetail journey={activeJourney()} />
