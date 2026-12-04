@@ -228,6 +228,7 @@ async function extractErrorMessage(response: Response, fallback: string): Promis
 
 export function JourneyEditor(props: JourneyEditorProps) {
   let nextItemKey = 1;
+  let toolbarRef: HTMLDivElement | undefined;
 
   const makeStopItem = (stop: JourneyStop): EditableStopItem => {
     const [value, setValue] = createSignal<JourneyStop>(stop);
@@ -321,6 +322,31 @@ export function JourneyEditor(props: JourneyEditorProps) {
     const idx = currentStepIndex();
     return idx >= 0 && idx < EDITOR_STEPS.length - 1 ? EDITOR_STEPS[idx + 1] : undefined;
   });
+
+  const scrollEditorToTop = (): void => {
+    if (typeof window === "undefined") {
+      return;
+    }
+    const prefersReducedMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const behavior: ScrollBehavior = prefersReducedMotion ? "auto" : "smooth";
+
+    if (toolbarRef && typeof toolbarRef.scrollIntoView === "function") {
+      toolbarRef.scrollIntoView({ behavior, block: "start" });
+    } else if (!toolbarRef && typeof window.scrollTo === "function") {
+      try {
+        window.scrollTo({ top: 0, behavior });
+      } catch {
+        // Ignore non-browser test environments that do not implement scrollTo.
+      }
+    }
+  };
+
+  const navigateToStep = (stepId: EditorStepId): void => {
+    setActiveStep(stepId);
+    scrollEditorToTop();
+  };
 
   const previewJourney = createMemo<Journey>(() => {
     const fields = localizedFields();
@@ -748,7 +774,12 @@ export function JourneyEditor(props: JourneyEditorProps) {
   return (
     <form class="admin-editor" novalidate onSubmit={(event) => void handleSubmit(event)}>
       {/* Sticky Stepper & Locale Toolbar */}
-      <div class="admin-editor-toolbar">
+      <div
+        ref={(el) => {
+          toolbarRef = el;
+        }}
+        class="admin-editor-toolbar"
+      >
         <div class="admin-stepper" role="tablist" aria-label="Journey editor steps">
           <For each={EDITOR_STEPS}>
             {(step) => {
@@ -761,7 +792,7 @@ export function JourneyEditor(props: JourneyEditorProps) {
                   aria-selected={isActive() ? "true" : "false"}
                   aria-controls={`editor-step-panel-${step.id}`}
                   class={isActive() ? "admin-step-btn admin-step-btn--active" : "admin-step-btn"}
-                  onClick={() => setActiveStep(step.id)}
+                  onClick={() => navigateToStep(step.id)}
                 >
                   <span class="admin-step-btn__num">{step.number}.</span>
                   <span>{step.label}</span>
@@ -1600,7 +1631,7 @@ export function JourneyEditor(props: JourneyEditorProps) {
                         onClick={() => {
                           setActiveLocale(tab.locale);
                           if (!stats().hasTitle) {
-                            setActiveStep("basics");
+                            navigateToStep("basics");
                           }
                         }}
                       >
@@ -1687,7 +1718,7 @@ export function JourneyEditor(props: JourneyEditorProps) {
               <button
                 type="button"
                 class="admin-btn admin-btn--secondary"
-                onClick={() => setActiveStep(step().id)}
+                onClick={() => navigateToStep(step().id)}
               >
                 Back: {step().label}
               </button>
@@ -1701,7 +1732,7 @@ export function JourneyEditor(props: JourneyEditorProps) {
               <button
                 type="button"
                 class="admin-btn admin-btn--secondary"
-                onClick={() => setActiveStep(step().id)}
+                onClick={() => navigateToStep(step().id)}
               >
                 Next: {step().label}
               </button>

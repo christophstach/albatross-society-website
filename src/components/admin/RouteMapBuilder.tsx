@@ -592,7 +592,7 @@ export function RouteMapBuilder(props: RouteMapBuilderProps) {
                     <circle
                       cx={mapStop()?.x ?? 0}
                       cy={mapStop()?.y ?? 0}
-                      r="22"
+                      r="34"
                       fill="transparent"
                     />
 
@@ -717,6 +717,44 @@ export function RouteMapBuilder(props: RouteMapBuilderProps) {
                     }}
                   />
                 </label>
+              </div>
+
+              <div class="admin-map-inspector__nudge">
+                <span class="admin-label">Nudge Pin</span>
+                <fieldset class="admin-map-nudge-pad" aria-label="Nudge selected stop pin">
+                  <button
+                    type="button"
+                    class="admin-btn admin-btn--secondary admin-btn--sm admin-map-nudge-btn"
+                    aria-label="Move stop left"
+                    onClick={() => moveStopTo(stop().stopId, stop().x - 10, stop().y)}
+                  >
+                    <span aria-hidden="true">←</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="admin-btn admin-btn--secondary admin-btn--sm admin-map-nudge-btn"
+                    aria-label="Move stop up"
+                    onClick={() => moveStopTo(stop().stopId, stop().x, stop().y - 10)}
+                  >
+                    <span aria-hidden="true">↑</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="admin-btn admin-btn--secondary admin-btn--sm admin-map-nudge-btn"
+                    aria-label="Move stop down"
+                    onClick={() => moveStopTo(stop().stopId, stop().x, stop().y + 10)}
+                  >
+                    <span aria-hidden="true">↓</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="admin-btn admin-btn--secondary admin-btn--sm admin-map-nudge-btn"
+                    aria-label="Move stop right"
+                    onClick={() => moveStopTo(stop().stopId, stop().x + 10, stop().y)}
+                  >
+                    <span aria-hidden="true">→</span>
+                  </button>
+                </fieldset>
               </div>
 
               <div class="admin-map-inspector__placement">
