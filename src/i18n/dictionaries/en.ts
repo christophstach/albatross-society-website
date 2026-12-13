@@ -4,6 +4,18 @@ export const en = {
     description: "Sign in to manage Albatross Society journeys and private travel inquiries.",
     email: "Email address",
     password: "Password",
+    firstLogin: "First sign-in or password reset? Enter your email address in both fields.",
+    approvalTitle: "Approve this browser",
+    approvalHint:
+      "Send this code to the site owner for approval. Keep this tab open and set your password within 15 minutes of approval.",
+    browserCode: "Browser code",
+    copyCode: "Copy code",
+    copied: "Code copied",
+    approved: "Continue after approval",
+    cancelSetup: "Cancel setup",
+    notApproved: "This code is awaiting approval or has expired. Check with the site owner.",
+    setupHint: "Choose a password of 20–128 characters that differs from your email address.",
+    setupChangeFailed: "Unable to save the password. Check the approval time and try again.",
     changeTitle: "Choose a new password",
     passwordHint:
       "Replace your temporary password with a different password of 20–128 characters to access the admin workspace.",

@@ -7,6 +7,8 @@ import { SeoHead } from "../../lib/SeoHead";
 
 type AuthError =
   | "failed"
+  | "notApproved"
+  | "setupChangeFailed"
   | "unavailable"
   | "mismatch"
   | "invalidPassword"
@@ -24,6 +26,10 @@ async function post(path: string, data?: Record<string, string>) {
   });
 }
 
+function hex(bytes: Uint8Array) {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 export default function AdminLoginPage() {
   const { t, localizePath } = useI18n();
   const inRouter = useInRouter();
@@ -36,7 +42,27 @@ export default function AdminLoginPage() {
   const [pending, setPending] = createSignal<"submit" | "logout" | null>(null);
   const [saved, setSaved] = createSignal(false);
   const [error, setError] = createSignal<AuthError | null>(null);
-  const title = createMemo(() => (changing() ? t("adminAuth.changeTitle") : t("adminAuth.title")));
+  // Only the digest is displayed. The credential lives in this page instance.
+  let proof: string | undefined;
+  const [setup, setSetup] = createSignal<{ email: string; code: string }>();
+  const [copied, setCopied] = createSignal(false);
+  const title = createMemo(() => {
+    if (changing()) return t("adminAuth.changeTitle");
+    return setup() ? t("adminAuth.approvalTitle") : t("adminAuth.title");
+  });
+
+  async function copyCode(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      if (setup()?.code === code) setCopied(true);
+    } catch {
+      const field = document.getElementById("browser-code");
+      if (field instanceof HTMLInputElement) {
+        field.focus();
+        field.select();
+      }
+    }
+  }
 
   const errorMessage = createMemo(() => {
     if (pending()) return null;
@@ -56,6 +82,11 @@ export default function AdminLoginPage() {
 
   function switchForm(form: HTMLFormElement, change: boolean) {
     form.reset();
+    if (!change) {
+      proof = undefined;
+      setSetup(undefined);
+      setCopied(false);
+    }
     setChangeMode(change);
     window.history.replaceState(
       window.history.state,
@@ -70,12 +101,15 @@ export default function AdminLoginPage() {
     setSaved(false);
     setError(null);
     const fields = new FormData(form);
-    const password = String(fields.get("password"));
+    const email = setup()?.email ?? String(fields.get("email") ?? "").trim();
+    const password = proof ?? String(fields.get("password") ?? "");
     const newPassword = String(fields.get("newPassword"));
     const change = changing();
     if (change) {
       if (
         newPassword.trim().length < 20 ||
+        newPassword.trim().toLowerCase() === email.toLowerCase() ||
+        newPassword.startsWith("setup-v1:") ||
         newPassword.length > 128 ||
         /[\r\n]/.test(newPassword) ||
         newPassword.normalize("NFKC") === password.normalize("NFKC")
@@ -91,12 +125,19 @@ export default function AdminLoginPage() {
 
     setPending("submit");
     try {
+      if (!change && !setup() && email && email.toLowerCase() === password.trim().toLowerCase()) {
+        const secret = `setup-v1:${hex(crypto.getRandomValues(new Uint8Array(32)))}`;
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
+        proof = secret;
+        setSetup({ email, code: hex(new Uint8Array(digest)) });
+        form.reset();
+        setChangeMode(false);
+        document.getElementById("admin-login-heading")?.focus();
+        return;
+      }
       const response = change
         ? await post("/api/auth/change-password", { currentPassword: password, newPassword })
-        : await post("/api/auth/sign-in/email", {
-            email: String(fields.get("email")).trim(),
-            password,
-          });
+        : await post("/api/auth/sign-in/email", { email, password });
       if (change && (response.status === 401 || response.status === 403)) {
         switchForm(form, false);
         setError("expired");
@@ -108,7 +149,8 @@ export default function AdminLoginPage() {
       }
       const result = response.ok && (await response.json());
       if (result?.ok !== true) {
-        setError(change ? "changeFailed" : "failed");
+        if (setup()) setError(change ? "setupChangeFailed" : "notApproved");
+        else setError(change ? "changeFailed" : "failed");
         return;
       }
       if (change) {
@@ -120,7 +162,7 @@ export default function AdminLoginPage() {
         window.location.replace("/admin");
       }
     } catch {
-      setError(change ? "changeFailed" : "failed");
+      setError(setup() ? "unavailable" : change ? "changeFailed" : "failed");
     } finally {
       setPending(null);
     }
@@ -196,14 +238,42 @@ export default function AdminLoginPage() {
               <Show when={saved()}>
                 <output class="admin-alert admin-alert--success">{t("adminAuth.changed")}</output>
               </Show>
-              <Show
-                when={!changing()}
-                fallback={
-                  <p id="password-hint" class="admin-hint">
-                    {t("adminAuth.passwordHint")}
-                  </p>
-                }
-              >
+              <Show when={changing()}>
+                <p id="password-hint" class="admin-hint">
+                  {setup() ? t("adminAuth.setupHint") : t("adminAuth.passwordHint")}
+                </p>
+              </Show>
+              <Show when={!changing() && setup()}>
+                {(approval) => (
+                  <>
+                    <p class="admin-hint" id="approval-hint">
+                      {t("adminAuth.approvalHint")}
+                    </p>
+                    <div class="admin-field">
+                      <label class="admin-label" for="browser-code">
+                        {t("adminAuth.browserCode")}
+                      </label>
+                      <input
+                        class="admin-input"
+                        id="browser-code"
+                        type="text"
+                        readonly
+                        aria-describedby="approval-hint"
+                        value={approval().code}
+                        onFocus={(event) => event.currentTarget.select()}
+                      />
+                    </div>
+                    <button
+                      class="admin-btn admin-btn--secondary"
+                      type="button"
+                      onClick={() => void copyCode(approval().code)}
+                    >
+                      {copied() ? t("adminAuth.copied") : t("adminAuth.copyCode")}
+                    </button>
+                  </>
+                )}
+              </Show>
+              <Show when={!changing() && !setup()}>
                 <div class="admin-field">
                   <label class="admin-label" for="admin-email">
                     {t("adminAuth.email")}
@@ -218,19 +288,27 @@ export default function AdminLoginPage() {
                   />
                 </div>
               </Show>
-              <div class="admin-field">
-                <label class="admin-label" for="admin-password">
-                  {changing() ? t("adminAuth.temporaryPassword") : t("adminAuth.password")}
-                </label>
-                <input
-                  class="admin-input"
-                  type="password"
-                  name="password"
-                  id="admin-password"
-                  autocomplete="current-password"
-                  required
-                />
-              </div>
+              <Show when={!setup()}>
+                <div class="admin-field">
+                  <label class="admin-label" for="admin-password">
+                    {changing() ? t("adminAuth.temporaryPassword") : t("adminAuth.password")}
+                  </label>
+                  <input
+                    class="admin-input"
+                    type="password"
+                    name="password"
+                    id="admin-password"
+                    autocomplete="current-password"
+                    aria-describedby={changing() ? undefined : "first-login-hint"}
+                    required
+                  />
+                  <Show when={!changing()}>
+                    <p class="admin-hint" id="first-login-hint">
+                      {t("adminAuth.firstLogin")}
+                    </p>
+                  </Show>
+                </div>
+              </Show>
               <Show when={changing()}>
                 <div class="admin-field">
                   <label class="admin-label" for="admin-new-password">
@@ -279,8 +357,24 @@ export default function AdminLoginPage() {
                     : t("adminAuth.savePassword")
                   : pending() === "submit"
                     ? t("adminAuth.connecting")
-                    : t("adminAuth.signIn")}
+                    : setup()
+                      ? t("adminAuth.approved")
+                      : t("adminAuth.signIn")}
               </button>
+              <Show when={!changing() && setup()}>
+                <button
+                  class="admin-btn admin-btn--secondary"
+                  type="button"
+                  disabled={!!pending()}
+                  onClick={(event) => {
+                    const form = event.currentTarget.form;
+                    setError(null);
+                    if (form) switchForm(form, false);
+                  }}
+                >
+                  {t("adminAuth.cancelSetup")}
+                </button>
+              </Show>
 
               <Show when={changing()}>
                 <button
