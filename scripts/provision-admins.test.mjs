@@ -3,12 +3,13 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { verifyPassword } from "better-auth/crypto";
 import { expect, it } from "vitest";
+import { approvedAdminEmails } from "../src/server/approved-admins.ts";
 import { provision } from "./provision-admins.mjs";
 
 function settings() {
   return {
     ADMIN_ACCOUNT: "both",
-    ADMIN_EMAILS: " First@example.com,second@example.com",
+    ADMIN_EMAILS: ` ${approvedAdminEmails[0].toUpperCase()}, ${approvedAdminEmails[1]} `,
     ADMIN_PASSWORD_1: crypto.randomUUID(),
     ADMIN_PASSWORD_2: crypto.randomUUID(),
     CLOUDFLARE_API_TOKEN: crypto.randomUUID(),
@@ -20,6 +21,7 @@ it("creates compatible credentials and revokes sessions only for the selected re
   const db = new DatabaseSync(":memory:");
   try {
     db.exec(readFileSync(new URL("../drizzle/0003_better_auth.sql", import.meta.url), "utf8"));
+    db.exec(readFileSync(new URL("../drizzle/0004_first_login.sql", import.meta.url), "utf8"));
     const request = async (url, options) => {
       if (options.method === "GET")
         return Response.json({
@@ -38,13 +40,14 @@ it("creates compatible credentials and revokes sessions only for the selected re
     await provision(env, request);
     const getAccounts = () =>
       db
-        .prepare(`SELECT auth_user.id, password
+        .prepare(`SELECT auth_user.id, email, password, must_change_password
       FROM auth_user JOIN auth_account ON auth_user.id = user_id
       WHERE email_verified = 1 AND account_id = user_id AND provider_id = 'credential'
       ORDER BY email`)
         .all();
     const before = getAccounts();
-    expect(before.length).toBe(2);
+    expect(before.map((account) => account.email)).toEqual(approvedAdminEmails);
+    expect(before.map((account) => account.must_change_password)).toEqual([1, 1]);
     await Promise.all(
       before.map(async (account, index) => {
         expect(
@@ -58,13 +61,15 @@ it("creates compatible credentials and revokes sessions only for the selected re
         ).run(crypto.randomUUID(), crypto.randomUUID(), account.id);
       }),
     );
+    // Simulate both users finishing their first sign-in before one requests a reset.
+    db.exec("UPDATE auth_account SET must_change_password = 0");
     const replacement = crypto.randomUUID().repeat(4).slice(0, 128);
     await provision(
       { ...env, ADMIN_ACCOUNT: "2", ADMIN_PASSWORD_1: undefined, ADMIN_PASSWORD_2: replacement },
       request,
     );
     const after = getAccounts();
-    expect(after.length).toBe(2);
+    expect(after.map((account) => account.must_change_password)).toEqual([0, 1]);
     expect(before[0].password === after[0].password).toBe(true);
     expect(await verifyPassword({ hash: after[1].password, password: replacement })).toBe(true);
     expect(before[1].id).toBe(after[1].id);
@@ -82,6 +87,9 @@ it("rejects unsafe configuration before any network request", async () => {
   const changes = [
     { ADMIN_ACCOUNT: "unknown" },
     { ADMIN_EMAILS: "one@example.com,ONE@example.com" },
+    { ADMIN_EMAILS: `${approvedAdminEmails[0]},another@example.com` },
+    { ADMIN_EMAILS: approvedAdminEmails.toReversed().join(",") },
+    { ADMIN_EMAILS: approvedAdminEmails.join(",") + ",another@example.com" },
     { ADMIN_PASSWORD_1: "" },
     { ADMIN_PASSWORD_2: env.ADMIN_PASSWORD_1 },
     { ADMIN_PASSWORD_1: "short" },

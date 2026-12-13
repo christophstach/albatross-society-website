@@ -1,13 +1,13 @@
 import { hashPassword } from "better-auth/crypto";
+import { approvedAdminEmails } from "../src/server/approved-admins.ts";
 
 const databaseName = "albatross-society-db";
 
 function selectedAdmins(env) {
   const emails = env.ADMIN_EMAILS?.split(",").map((email) => email.trim().toLowerCase());
   if (
-    emails?.length !== 2 ||
-    new Set(emails).size !== 2 ||
-    emails.some((email) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) ||
+    emails?.length !== approvedAdminEmails.length ||
+    emails.some((email, index) => email !== approvedAdminEmails[index]) ||
     !["1", "2", "both"].includes(env.ADMIN_ACCOUNT)
   ) {
     throw new Error("Invalid account selection or allowlist");
@@ -43,10 +43,10 @@ async function statements({ email, password }) {
       params: [crypto.randomUUID(), email.split("@")[0], email, now, now],
     },
     {
-      sql: `INSERT INTO auth_account (id, user_id, account_id, provider_id, password, created_at, updated_at)
-            SELECT ?, id, id, 'credential', ?, ?, ? FROM auth_user WHERE email = ?
+      sql: `INSERT INTO auth_account (id, user_id, account_id, provider_id, password, must_change_password, created_at, updated_at)
+            SELECT ?, id, id, 'credential', ?, 1, ?, ? FROM auth_user WHERE email = ?
             ON CONFLICT(provider_id, account_id) DO UPDATE SET
-              password = excluded.password, updated_at = excluded.updated_at`,
+              password = excluded.password, must_change_password = 1, updated_at = excluded.updated_at`,
       params: [crypto.randomUUID(), hash, now, now, email],
     },
     {

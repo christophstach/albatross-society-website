@@ -130,14 +130,14 @@ Configure the repository under **Settings → Secrets and variables → Actions*
 
 - `SITE_URL` — Set to `https://albatross-society.com`. Both the build and deployment steps use `vars.SITE_URL` for `SITE_URL` and `VITE_SITE_URL`.
 - `CUSTOM_DOMAIN` — Set to `albatross-society.com` once the zone is active in the target account. Leave empty to deploy without binding the domain.
-- `ADMIN_EMAILS` — Comma-separated allowlist of administrator email addresses. Changes take effect on deployment and apply to existing sessions as well.
+- `ADMIN_EMAILS` — Comma-separated subset of the [two approved addresses](src/server/approved-admins.ts). Removing an address blocks access at the next deployment, including existing sessions. Adding any other address cannot grant access.
 - `DEPLOY_PAUSED` — Set to `true` to skip automatic deployments while checks and builds continue. To deploy once, select **Actions → CI & Deploy → Run workflow**, choose `main`, and check the one-time deployment option. This leaves the pause in place.
 
 ## Administrator authentication
 
 Better Auth stores users, accounts, sessions and verification data in the existing D1 database. Alchemy applies SQL migrations from `drizzle/`, generates a random `BETTER_AUTH_SECRET` once per stage and preserves it in state. Keep that state private and persistent. Alchemy binds the generated value as a Worker secret. Production uses `SITE_URL` as `BETTER_AUTH_URL`.
 
-Sign-in requires both a privately provisioned email/password account and a matching address in `ADMIN_EMAILS`. There is no public registration.
+Sign-in requires a privately provisioned account whose email is both approved and enabled in `ADMIN_EMAILS`. There is no public registration. D1 stores only Better Auth password hashes. Each new or reset account must change its temporary password before opening any admin page or using admin APIs.
 
 For local sign-in, set `ADMIN_EMAILS` in an ignored `.env` and run `pnpm infra:dev` for the local Worker with D1. Seed a matching test account separately in local D1 before visiting `http://localhost:8787/admin/login`. The GitHub Actions provisioning workflow only updates production D1. Plain `pnpm dev` is suitable for public pages and lacks the Worker bindings.
 
@@ -145,14 +145,20 @@ For local sign-in, set `ADMIN_EMAILS` in an ignored `.env` and run `pnpm infra:d
 
 After deployment and D1 migration, use the [private provisioning workflow](.github/workflows/provision-admins.yml) on `main`. It runs [the provisioning script](scripts/provision-admins.mjs) with the existing Cloudflare credentials.
 
-1. Check the order of the two addresses in `ADMIN_EMAILS`. Use a password manager to generate a distinct password for each selected account. Each password must contain 20–128 characters with no carriage returns or line feeds (CR/LF).
+1. For provisioning, set `ADMIN_EMAILS` to both [approved addresses](src/server/approved-admins.ts) in the exact order shown. Use a password manager to generate a distinct temporary password for each selected account. Each password must contain 20–128 characters with no carriage returns or line feeds (CR/LF).
 2. Set temporary GitHub Actions **secrets** `ADMIN_PASSWORD_1` and/or `ADMIN_PASSWORD_2` for the first and second addresses respectively. Never enter a password in workflow inputs.
-3. Run the workflow manually on `main`. Select `both` for initial setup, or `1` or `2` for a single account. Confirm successful completion and delete the temporary password secrets. Share each password only with its intended recipient through a private channel.
+3. Run the workflow manually on `main`. Select `both` for initial setup, or `1` or `2` for a single account. Confirm successful completion and delete the temporary password secrets. Share each temporary password only with its intended recipient through a private channel. The workflow revokes all sessions for each selected account and leaves other accounts untouched.
+
+### First sign-in after setup or reset
+
+1. Visit `/admin/login` and sign in with your approved email and temporary password.
+2. Enter the temporary password again and choose a different, unique password of 20–128 characters. Confirm your new password and save it in your password manager.
+3. Sign in again with your new password to enter the workspace. The change invalidates your previous sessions and temporary password. Your new password stays out of GitHub Actions.
 
 ### Production cutover and rollback
 
 - Record the current Worker version and existing external access settings. Keep the existing gate active during deployment. Verify the deployment and D1 migration completed and privately provision the approved accounts before testing.
-- Pass the existing gate first. In a browser without a Better Auth session, confirm `/admin` redirects to sign-in and `/api/auth/me` returns 401. Confirm each provisioned administrator can sign in, reload the dashboard, open journeys, media and inquiries, then sign out. Verify the session is rejected after logout. Check that an unlisted account is denied.
+- Pass the existing gate first. In a browser without a Better Auth session, confirm `/admin` redirects to sign-in and `/api/auth/me` returns 401. Confirm each provisioned administrator must change their password before accessing admin data, can sign back in with the new password, reload the dashboard, open journeys, media and inquiries, then sign out. Verify the session is rejected after logout. Check that an unlisted account is denied.
 - Only after these checks pass, disable the external gate for this application. Repeat the checks in a fresh browser session, including unauthenticated API requests, and verify public pages. Monitor Worker errors.
 - If verification fails, keep or restore the external gate before rolling back to the recorded Worker version with its previous bindings. Keep the additive D1 tables in place and preserve Alchemy state. Retire obsolete gate settings only after successful verification.
 
