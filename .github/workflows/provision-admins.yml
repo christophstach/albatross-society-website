@@ -1,0 +1,43 @@
+name: Provision admin accounts
+
+on:
+  workflow_dispatch:
+    inputs:
+      account:
+        description: Create or reset the selected account in ADMIN_EMAILS order
+        type: choice
+        required: true
+        options:
+          - both
+          - "1"
+          - "2"
+
+permissions:
+  contents: read
+
+jobs:
+  provision:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-prod
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Set credentials and revoke existing sessions
+        run: node scripts/provision-admins.mjs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
+          ADMIN_PASSWORD_1: ${{ secrets.ADMIN_PASSWORD_1 }}
+          ADMIN_PASSWORD_2: ${{ secrets.ADMIN_PASSWORD_2 }}
+          ADMIN_ACCOUNT: ${{ inputs.account }}
