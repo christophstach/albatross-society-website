@@ -1,3 +1,5 @@
+import { Buffer } from "node:buffer";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth/minimal";
 import { hashPassword, verifyPassword } from "better-auth/crypto";
@@ -32,6 +34,24 @@ function isAdmin(user: { email?: string; emailVerified?: boolean }, allowlist: r
   );
 }
 
+// Only a digest of a random browser-generated credential is approved in GitHub.
+// Keep ordinary Better Auth password hashes on their existing scrypt path.
+const setupPrefix = "setup-v1:";
+function activeSetup(hash: string) {
+  const match = /^setup-v1:([1-9]\d{12}):([a-f0-9]{64})$/.exec(hash);
+  const remaining = Number(match?.[1]) - Date.now();
+  if (!match || remaining <= 0 || remaining > 15 * 60_000) return undefined;
+  return { expiresAt: Number(match[1]), digest: match[2]! };
+}
+
+async function verifyCredential(input: { hash: string; password: string }) {
+  if (!input.hash.startsWith(setupPrefix)) return verifyPassword(input);
+  const setup = activeSetup(input.hash);
+  if (!setup || !/^setup-v1:[a-f0-9]{64}$/.test(input.password)) return false;
+  const digest = createHash("sha256").update(input.password).digest();
+  return timingSafeEqual(digest, Buffer.from(setup.digest, "hex"));
+}
+
 // Resolve Worker bindings for this request only. D1 handles cannot be reused across requests.
 function authContext(event: AuthEvent) {
   const { request } = event;
@@ -64,7 +84,7 @@ function authContext(event: AuthEvent) {
       password: {
         hash: hashPassword,
         async verify(input) {
-          const valid = await verifyPassword(input);
+          const valid = await verifyCredential(input);
           if (valid) verifiedHash = input.hash;
           return valid;
         },
@@ -114,6 +134,11 @@ async function sessionCredential(db: AppDb, token: string) {
       ),
     )
     .where(eq(schema.session.token, token));
+  if (
+    credential?.password?.startsWith(setupPrefix) &&
+    (!credential.mustChangePassword || !activeSetup(credential.password))
+  )
+    return undefined;
   return credential;
 }
 
@@ -197,6 +222,8 @@ export const changePassword: APIHandler = async (event) => {
     newPassword?: unknown;
   } | null;
   const { currentPassword, newPassword } = body ?? {};
+  const normalized =
+    typeof newPassword === "string" ? newPassword.normalize("NFKC").trim().toLowerCase() : "";
   if (
     typeof currentPassword !== "string" ||
     !currentPassword ||
@@ -205,6 +232,8 @@ export const changePassword: APIHandler = async (event) => {
     newPassword.trim().length < 20 ||
     newPassword.length > 128 ||
     /[\r\n]/.test(newPassword) ||
+    normalized === user.email.normalize("NFKC").trim().toLowerCase() ||
+    normalized.startsWith(setupPrefix) ||
     currentPassword.normalize("NFKC") === newPassword.normalize("NFKC")
   )
     return failure(400, "Invalid password").response;
@@ -221,23 +250,30 @@ export const changePassword: APIHandler = async (event) => {
       WHERE count < 5 OR last_request <= ${now - 60_000}
     `);
     if (!attempts.meta.changes) return failure(429, "Too many requests").response;
-    if (!(await verifyPassword({ hash: credential.password, password: currentPassword }))) {
+    if (!(await verifyCredential({ hash: credential.password, password: currentPassword }))) {
       return failure(400, "Invalid password").response;
     }
     const nextHash = await hashPassword(newPassword);
     const changedAt = Date.now();
+    const expiresAt = credential.password.startsWith(setupPrefix)
+      ? activeSetup(credential.password)?.expiresAt
+      : null;
+    if (expiresAt === undefined) return failure(401, "Unauthorized").response;
     // D1 executes the batch atomically. Check the original session and hash
     // again after scrypt so a concurrent reset, logout or expiry wins.
     const [updated] = await ctx.binding.batch([
       ctx.binding
         .prepare(`UPDATE auth_account SET password=?, must_change_password=0, updated_at=?
         WHERE id=? AND password=? AND must_change_password=1
-          AND EXISTS (SELECT 1 FROM auth_session WHERE id=? AND user_id=? AND expires_at>?)`)
+        AND (? IS NULL OR ? > unixepoch('subsec') * 1000)
+        AND EXISTS (SELECT 1 FROM auth_session WHERE id=? AND user_id=? AND expires_at>?)`)
         .bind(
           nextHash,
           changedAt,
           credential.id,
           credential.password,
+          expiresAt,
+          expiresAt,
           session.id,
           user.id,
           changedAt,
