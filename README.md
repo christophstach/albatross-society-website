@@ -117,7 +117,14 @@ pnpm build
 
 ## CI/CD (GitHub Actions)
 
-[`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) runs `pnpm check` and `pnpm build` on pull requests targeting `main`, pushes to `main`, and manual runs. After both checks pass, pushes and manual runs on `main` deploy the `prod` stage to Cloudflare via Alchemy unless deployments are paused.
+[CI & Deploy](./.github/workflows/deploy.yml) runs `pnpm check` and a production build on pull requests targeting `main`, pushes to `main` and manual runs. Pull requests only run checks. Unpaused pushes to `main` deploy staging. Production always requires a manual run on `main`.
+
+| Alchemy stage | Worker                              | D1 database                    | R2 bucket                         |
+| ------------- | ----------------------------------- | ------------------------------ | --------------------------------- |
+| `production`  | `albatross-society-website`         | `albatross-society-db`         | `albatross-society-media`         |
+| `staging`     | `albatross-society-website-staging` | `albatross-society-db-staging` | `albatross-society-media-staging` |
+
+Both stages use the `albatross-society-website` stack with separate Cloudflare state, databases, buckets and generated Better Auth secrets. Staging starts with its own migrations and no production accounts or uploads. Its deployment summary links to the staging site after checking live bindings.
 
 Configure the repository under **Settings → Secrets and variables → Actions**.
 
@@ -128,10 +135,18 @@ Configure the repository under **Settings → Secrets and variables → Actions*
 
 ### Variables
 
-- `SITE_URL` — Set to `https://albatross-society.com`. Both the build and deployment steps use `vars.SITE_URL` for `SITE_URL` and `VITE_SITE_URL`.
-- `CUSTOM_DOMAIN` — Set to `albatross-society.com` once the zone is active in the target account. Leave empty to deploy without binding the domain.
+- `SITE_URL` and `CUSTOM_DOMAIN` — Set production to `https://albatross-society.com` and `albatross-society.com`. Each deployment uses the selected stage’s origin for the Vite build, Worker and Better Auth.
+- `STAGING_CUSTOM_DOMAIN` — Leave unset to discover the Cloudflare account’s existing `workers.dev` subdomain. Once the zone is ready, set this to `staging.albatross-society.com` and redeploy staging to bind that hostname. Staging pages request no indexing.
 - `ADMIN_EMAILS` — Comma-separated subset of the [two approved addresses](src/server/approved-admins.ts). Removing an address blocks access at the next deployment, including existing sessions. Adding any other address cannot grant access.
-- `DEPLOY_PAUSED` — Set to `true` to skip automatic deployments while checks and builds continue. To deploy once, select **Actions → CI & Deploy → Run workflow**, choose `main`, and check the one-time deployment option. This leaves the pause in place.
+- `DEPLOY_PAUSED` — Set to `true` to pause deployments while checks continue. To deploy once, select **Actions → CI & Deploy → Run workflow**, choose `main`, select the stage and check `deploy_while_paused`. The pause remains in effect.
+
+### Production stage migration
+
+1. Select `production` and check `inspect_only` to review ownership without deploying, even while paused. Inspect the existing Worker version and domain before cutover. Deploy and verify staging separately.
+2. Run `production` with `inspect_only` unchecked. The workflow serializes with admin provisioning, migrates or validates the existing `prod` state and renames the Worker in place. It keeps the original database, media and authentication secret. The Alchemy plan gate rejects creation in production and rejects replacement, deletion and adoption in either environment. It applies the inspected plan under the same state lease.
+3. Check the production state and binding verification step, then verify the public site and admin routes at the custom domain. A successful deployment alone does not establish DNS readiness.
+
+If a check fails, keep deployments paused and inspect ownership again. Keep the legacy state for recovery. Never deploy or destroy `prod` after cutover, use `--adopt` to bypass a conflict, or reset accounts to troubleshoot migration. For a code rollback, restore the previous Worker version on the renamed Worker with its existing bindings.
 
 ## Administrator authentication
 
