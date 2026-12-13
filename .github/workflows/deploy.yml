@@ -37,13 +37,17 @@ jobs:
 
       - name: Build production bundle
         run: pnpm build
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          VITE_SITE_URL: ${{ vars.SITE_URL }}
 
   deploy:
     name: Deploy to Cloudflare
     needs: check
     if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-      github.event_name == 'workflow_dispatch'
+      vars.DEPLOY_PAUSED != 'true' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     concurrency:
       group: deploy-prod
