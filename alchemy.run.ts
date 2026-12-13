@@ -11,8 +11,7 @@ const siteUrl = (
   (customDomain ? `https://${customDomain}` : "https://albatross-society.com")
 ).replace(/\/+$/, "");
 
-const cfAccessTeamDomain = process.env.CF_ACCESS_TEAM_DOMAIN?.trim() || "";
-const cfAccessAud = process.env.CF_ACCESS_AUD?.trim() || "";
+const adminEmails = process.env.ADMIN_EMAILS?.trim() || "";
 
 export const Database = Cloudflare.D1.Database("Database", {
   name: "albatross-society-db",
@@ -26,33 +25,45 @@ export const MediaBucket = Cloudflare.R2.Bucket("MediaBucket", {
   name: "albatross-society-media",
 });
 
-export const Website = Cloudflare.Website.StaticSite("Website", {
-  name: "albatross-society",
-  command: "pnpm build",
-  outdir: ".output/public",
-  main: ".output/server/index.mjs",
-  bundle: false,
-  compatibility: {
-    date: "2026-12-01",
-    flags: ["nodejs_compat"],
-  },
-  assets: {
-    runWorkerFirst: false,
-  },
-  env: {
-    DB: Database,
-    MEDIA: MediaBucket,
-    IMAGES: Cloudflare.Images.Images("IMAGES"),
-    SITE_URL: siteUrl,
-    VITE_SITE_URL: siteUrl,
-    CF_ACCESS_TEAM_DOMAIN: cfAccessTeamDomain,
-    CF_ACCESS_AUD: cfAccessAud,
-  },
-  ...(customDomain ? { domain: customDomain } : {}),
-  dev: {
-    command: "pnpm dev",
-  },
-});
+export const Website = Cloudflare.Website.StaticSite(
+  "Website",
+  Effect.gen(function* () {
+    const context = yield* Alchemy.AlchemyContext;
+    const authSecret = yield* Alchemy.makeRandom("BetterAuthSecret");
+    if (!context.dev && !adminEmails.split(",").some((email) => email.trim())) {
+      return yield* Effect.die(new Error("Set ADMIN_EMAILS before deploying."));
+    }
+    return {
+      name: "albatross-society",
+      command: "pnpm build",
+      outdir: ".output/public",
+      main: ".output/server/index.mjs",
+      bundle: false,
+      compatibility: {
+        date: "2026-12-01",
+        flags: ["nodejs_compat"],
+      },
+      assets: {
+        runWorkerFirst: false,
+      },
+      env: {
+        DB: Database,
+        MEDIA: MediaBucket,
+        IMAGES: Cloudflare.Images.Images("IMAGES"),
+        SITE_URL: siteUrl,
+        VITE_SITE_URL: siteUrl,
+        BETTER_AUTH_URL: context.dev ? "http://localhost:8787" : siteUrl,
+        BETTER_AUTH_SECRET: authSecret,
+        ADMIN_EMAILS: adminEmails,
+      },
+      ...(customDomain ? { domain: customDomain } : {}),
+      dev: {
+        port: 8787,
+        strictPort: true,
+      },
+    };
+  }),
+);
 
 export type WebsiteEnv = Cloudflare.InferEnv<typeof Website>;
 

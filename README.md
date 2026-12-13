@@ -130,11 +130,29 @@ Configure the repository under **Settings → Secrets and variables → Actions*
 
 - `SITE_URL` — Set to `https://albatross-society.com`. Both the build and deployment steps use `vars.SITE_URL` for `SITE_URL` and `VITE_SITE_URL`.
 - `CUSTOM_DOMAIN` — Set to `albatross-society.com` once the zone is active in the target account. Leave empty to deploy without binding the domain.
-- `CF_ACCESS_TEAM_DOMAIN` — The target Zero Trust team domain, such as `your-team.cloudflareaccess.com`.
-- `CF_ACCESS_AUD` — The audience tag of the target Cloudflare Access application protecting admin access.
-- `DEPLOY_PAUSED` — Set to `true` during migration to skip automatic and manual deployment jobs while checks and builds continue.
+- `ADMIN_EMAILS` — Comma-separated allowlist of administrator email addresses. Changes take effect on deployment and apply to existing sessions as well.
+- `DEPLOY_PAUSED` — Set to `true` to skip automatic deployments while checks and builds continue. To deploy once, select **Actions → CI & Deploy → Run workflow**, choose `main`, and check the one-time deployment option. This leaves the pause in place.
 
-Once the target account, data, DNS and Access settings are verified, set `DEPLOY_PAUSED` to `false`. Start a new run from **Actions → CI & Deploy → Run workflow** and select `main` to deploy the current revision.
+## Administrator authentication
+
+Better Auth stores users, accounts, sessions and verification data in the existing D1 database. Alchemy applies SQL migrations from `drizzle/`, generates a random `BETTER_AUTH_SECRET` once per stage and preserves it in state. Keep that state private and persistent. Alchemy binds the generated value as a Worker secret. Production uses `SITE_URL` as `BETTER_AUTH_URL`.
+
+Sign-in requires both a privately provisioned email/password account and a matching address in `ADMIN_EMAILS`. There is no public registration. For local sign-in, set `ADMIN_EMAILS` in an ignored `.env` and run `pnpm infra:dev` for the local Worker with D1. Visit `http://localhost:8787/admin/login`. Plain `pnpm dev` is suitable for public pages and lacks the Worker bindings.
+
+### Provision or reset an admin password
+
+After deployment and D1 migration, use the [private provisioning workflow](.github/workflows/provision-admins.yml) on `main`. It runs [the provisioning script](scripts/provision-admins.mjs) with the existing Cloudflare credentials.
+
+1. Check the order of the two addresses in `ADMIN_EMAILS`. Generate a distinct password of at least 20 characters for each selected account in a password manager.
+2. Set temporary GitHub Actions **secrets** `ADMIN_PASSWORD_1` and/or `ADMIN_PASSWORD_2` for the first and second addresses respectively. Never enter a password in workflow inputs.
+3. Run the workflow manually on `main`. Select `both` for initial setup, or `1` or `2` for a single account. Confirm successful completion and delete the temporary password secrets. Share each password only with its intended recipient through a private channel.
+
+### Production cutover and rollback
+
+- Record the current Worker version and existing external access settings. Keep the existing gate active during deployment. Verify the deployment and D1 migration completed and privately provision the approved accounts before testing.
+- Pass the existing gate first. In a browser without a Better Auth session, confirm `/admin` redirects to sign-in and `/api/auth/me` returns 401. Confirm each provisioned administrator can sign in, reload the dashboard, open journeys, media and inquiries, then sign out. Verify the session is rejected after logout. Check that an unlisted account is denied.
+- Only after these checks pass, disable the external gate for this application. Repeat the checks in a fresh browser session, including unauthenticated API requests, and verify public pages. Monitor Worker errors.
+- If verification fails, keep or restore the external gate before rolling back to the recorded Worker version with its previous bindings. Keep the additive D1 tables in place and preserve Alchemy state. Retire obsolete gate settings only after successful verification.
 
 ## Contributor & Agent Guidelines
 

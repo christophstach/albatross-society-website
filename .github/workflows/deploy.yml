@@ -8,6 +8,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      deploy_while_paused:
+        description: Deploy this main revision once while automatic deployments remain paused
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -45,7 +50,7 @@ jobs:
     name: Deploy to Cloudflare
     needs: check
     if: >-
-      vars.DEPLOY_PAUSED != 'true' &&
+      (vars.DEPLOY_PAUSED != 'true' || (github.event_name == 'workflow_dispatch' && inputs.deploy_while_paused)) &&
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
@@ -82,5 +87,4 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL }}
           VITE_SITE_URL: ${{ vars.SITE_URL }}
           CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
-          CF_ACCESS_TEAM_DOMAIN: ${{ vars.CF_ACCESS_TEAM_DOMAIN }}
-          CF_ACCESS_AUD: ${{ vars.CF_ACCESS_AUD }}
+          ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}

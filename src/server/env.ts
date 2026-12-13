@@ -11,9 +11,9 @@ export interface SiteConfigShape {
 }
 
 export interface AuthEnvConfig {
-  readonly cfAccessTeamDomain: string | undefined;
-  readonly cfAccessAud: string | undefined;
-  readonly devAdminEmail: string | undefined;
+  readonly betterAuthUrl: string;
+  readonly betterAuthSecret: string;
+  readonly adminEmails: readonly string[];
 }
 
 export class SiteConfig extends Context.Service<SiteConfig, SiteConfigShape>()(
@@ -24,17 +24,14 @@ export type RuntimeEnvInput = Readonly<Record<string, unknown>>;
 
 const normalizeSiteUrl = (url: string): string => url.trim().replace(/\/+$/, "");
 
-const normalizeTeamDomain = (raw: string | undefined): string | undefined => {
-  if (!raw) {
-    return undefined;
+const normalizeAuthOrigin = (value: string): string => {
+  const url = URL.parse(value);
+  if (!url || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
+    return "";
   }
-
-  const normalized = raw
-    .trim()
-    .replace(/^https?:\/\//i, "")
-    .replace(/\/+$/, "");
-
-  return normalized.length > 0 ? normalized : undefined;
+  const localHttp =
+    url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  return url.protocol === "https:" || localHttp ? url.origin : "";
 };
 
 const extractStringEnv = (env: RuntimeEnvInput): Record<string, string | undefined> => {
@@ -75,16 +72,25 @@ const siteConfigProgram: Effect.Effect<SiteConfigShape, Config.ConfigError> = Ef
   },
 );
 
+const readAuthString = (key: string) => Config.String(key).pipe(Config.withDefault(""));
+
 const authConfigProgram: Effect.Effect<AuthEnvConfig, Config.ConfigError> = Effect.gen(
   function* () {
-    const rawTeamDomain = yield* Config.option(Config.NonEmptyString("CF_ACCESS_TEAM_DOMAIN"));
-    const rawAud = yield* Config.option(Config.NonEmptyString("CF_ACCESS_AUD"));
-    const rawDevAdminEmail = yield* Config.option(Config.NonEmptyString("DEV_ADMIN_EMAIL"));
+    const betterAuthUrl = yield* readAuthString("BETTER_AUTH_URL");
+    const betterAuthSecret = yield* readAuthString("BETTER_AUTH_SECRET");
+    const adminEmails = yield* readAuthString("ADMIN_EMAILS");
 
     return {
-      cfAccessTeamDomain: normalizeTeamDomain(Option.getOrUndefined(rawTeamDomain)),
-      cfAccessAud: Option.getOrUndefined(rawAud)?.trim() || undefined,
-      devAdminEmail: Option.getOrUndefined(rawDevAdminEmail)?.trim() || undefined,
+      betterAuthUrl: normalizeAuthOrigin(betterAuthUrl),
+      betterAuthSecret: betterAuthSecret.trim(),
+      adminEmails: [
+        ...new Set(
+          adminEmails
+            .split(",")
+            .map((email) => email.trim().toLowerCase())
+            .filter(Boolean),
+        ),
+      ],
     };
   },
 );
@@ -184,14 +190,14 @@ export function extractImagesBinding(env?: RuntimeEnvInput): ImagesBinding | und
   return undefined;
 }
 
+const isObj = (value: unknown): value is RuntimeEnvInput =>
+  typeof value === "object" && value !== null;
+
 export function extractRuntimeEnv(event: {
   readonly env?: unknown;
   readonly context?: unknown;
   readonly request?: unknown;
 }): RuntimeEnvInput | undefined {
-  const isObj = (value: unknown): value is RuntimeEnvInput =>
-    typeof value === "object" && value !== null;
-
   if (isObj(event.env)) {
     return event.env;
   }
@@ -213,7 +219,8 @@ export function extractRuntimeEnv(event: {
     return event.request.runtime.cloudflare.env;
   }
 
-  const globalEnv = (globalThis as { readonly __env__?: unknown }).__env__;
+  // Nitro also exposes the bindings here when a framework clones the request.
+  const globalEnv: unknown = Reflect.get(globalThis, "__env__");
   if (isObj(globalEnv)) {
     return globalEnv;
   }
@@ -225,9 +232,9 @@ export function getAuthConfig(env?: RuntimeEnvInput): AuthEnvConfig {
   return Effect.runSync(
     getAuthConfigEffect(env).pipe(
       Effect.orElseSucceed((): AuthEnvConfig => ({
-        cfAccessTeamDomain: undefined,
-        cfAccessAud: undefined,
-        devAdminEmail: undefined,
+        betterAuthUrl: "",
+        betterAuthSecret: "",
+        adminEmails: [],
       })),
     ),
   );

@@ -11,6 +11,7 @@ import {
   SiteConfigLive,
   extractD1Binding,
   extractR2Binding,
+  extractRuntimeEnv,
   getAuthConfig,
   getSiteConfigEffect,
   getSiteUrl,
@@ -157,38 +158,54 @@ describe("src/server/env", () => {
     expect(extractR2Binding(undefined)).toBeUndefined();
   });
 
-  it("parses and normalizes Cloudflare Access auth configuration from env", () => {
-    expect(
-      getAuthConfig({
-        CF_ACCESS_TEAM_DOMAIN: "  https://albatross.cloudflareaccess.com///  ",
-        CF_ACCESS_AUD: "  aud-tag-123  ",
-        DEV_ADMIN_EMAIL: "  dev@localhost  ",
-      }),
-    ).toEqual({
-      cfAccessTeamDomain: "albatross.cloudflareaccess.com",
-      cfAccessAud: "aud-tag-123",
-      devAdminEmail: "dev@localhost",
+  it("extracts Nitro Worker bindings from the request on API and middleware events", () => {
+    const env = { DB: { prepare: () => ({}) }, ADMIN_EMAILS: "editor@example.org" };
+    const request = Object.assign(new Request("https://example.org/admin"), {
+      runtime: { cloudflare: { env } },
+    });
+    const runtime = extractRuntimeEnv({ request });
+    expect(extractD1Binding(runtime)).toBe(env.DB);
+    expect(getAuthConfig(runtime).adminEmails).toEqual(["editor@example.org"]);
+  });
+
+  it("normalizes the Better Auth origin and exact email allowlist", () => {
+    const config = getAuthConfig({
+      BETTER_AUTH_URL: "https://Example.com/",
+      BETTER_AUTH_SECRET: " test-only ",
+      ADMIN_EMAILS: "Admin@Example.com, second@example.org , admin@example.com,,",
+    });
+    expect(config).toEqual({
+      betterAuthUrl: "https://example.com",
+      betterAuthSecret: "test-only",
+      adminEmails: ["admin@example.com", "second@example.org"],
     });
   });
 
-  it("returns empty auth configuration when auth env values are absent or blank", () => {
+  it("leaves missing auth configuration empty, including on localhost", () => {
     expect(
-      getAuthConfig({
-        CF_ACCESS_TEAM_DOMAIN: "   ",
-        CF_ACCESS_AUD: "",
-        DEV_ADMIN_EMAIL: "   ",
-      }),
+      getAuthConfig({ BETTER_AUTH_URL: "http://localhost:8787/", ADMIN_EMAILS: "  " }),
     ).toEqual({
-      cfAccessTeamDomain: undefined,
-      cfAccessAud: undefined,
-      devAdminEmail: undefined,
+      betterAuthUrl: "http://localhost:8787",
+      betterAuthSecret: "",
+      adminEmails: [],
     });
   });
 
-  it("infers typed SITE_URL, VITE_SITE_URL, CF_ACCESS_TEAM_DOMAIN, and CF_ACCESS_AUD bindings from WebsiteEnv", () => {
+  it.each([
+    "",
+    "invalid",
+    "http://example.org",
+    "https://example.org/path",
+    "https://user@example.org",
+  ])("rejects an invalid Better Auth origin %s", (url) => {
+    expect(getAuthConfig({ BETTER_AUTH_URL: url }).betterAuthUrl).toBe("");
+  });
+
+  it("infers typed site and Better Auth bindings from WebsiteEnv", () => {
     expectTypeOf<WebsiteEnv["SITE_URL"]>().toEqualTypeOf<string>();
     expectTypeOf<WebsiteEnv["VITE_SITE_URL"]>().toEqualTypeOf<string>();
-    expectTypeOf<WebsiteEnv["CF_ACCESS_TEAM_DOMAIN"]>().toEqualTypeOf<string>();
-    expectTypeOf<WebsiteEnv["CF_ACCESS_AUD"]>().toEqualTypeOf<string>();
+    expectTypeOf<WebsiteEnv["BETTER_AUTH_URL"]>().toEqualTypeOf<string>();
+    expectTypeOf<WebsiteEnv["BETTER_AUTH_SECRET"]>().toEqualTypeOf<string>();
+    expectTypeOf<WebsiteEnv["ADMIN_EMAILS"]>().toEqualTypeOf<string>();
   });
 });
