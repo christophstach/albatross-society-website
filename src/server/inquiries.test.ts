@@ -261,7 +261,7 @@ describe("src/server/inquiries", () => {
   describe("POST /api/inquiries", () => {
     it("returns 400 on invalid JSON body", async () => {
       const event: APIEvent = {
-        request: new Request("https://albatross-society.org/api/inquiries", {
+        request: new Request("https://albatross-society.com/api/inquiries", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: "{bad-json",
@@ -274,7 +274,7 @@ describe("src/server/inquiries", () => {
 
     it("returns 400 on validation errors", async () => {
       const event: APIEvent = {
-        request: new Request("https://albatross-society.org/api/inquiries", {
+        request: new Request("https://albatross-society.com/api/inquiries", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name: "Jane", email: "not-valid" }),
@@ -289,7 +289,7 @@ describe("src/server/inquiries", () => {
 
     it("returns 503 when D1 binding is unavailable", async () => {
       const event: APIEvent = {
-        request: new Request("https://albatross-society.org/api/inquiries", {
+        request: new Request("https://albatross-society.com/api/inquiries", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -335,7 +335,7 @@ describe("src/server/inquiries", () => {
       } as unknown as D1Database;
 
       const event: APIEvent = {
-        request: new Request("https://albatross-society.org/api/inquiries", {
+        request: new Request("https://albatross-society.com/api/inquiries", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({

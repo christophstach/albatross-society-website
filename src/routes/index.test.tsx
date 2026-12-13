@@ -86,7 +86,7 @@ describe("HomePage", () => {
       locale: "en",
       heading: "Journeys shaped by rhythm, atmosphere, and place.",
       title: "Home | Albatross Society",
-      canonical: "https://albatross-society.org/",
+      canonical: "https://albatross-society.com/",
       ogLocale: "en_US",
       ogAlternates: ["zh_CN", "zh_TW"],
       journeysHref: "/journeys",
@@ -97,7 +97,7 @@ describe("HomePage", () => {
       locale: "zh-Hans",
       heading: "把时间留给球场、风景，和一场不赶路的旅行。",
       title: "首页 | Albatross Society",
-      canonical: "https://albatross-society.org/zh-hans",
+      canonical: "https://albatross-society.com/zh-hans",
       ogLocale: "zh_CN",
       ogAlternates: ["en_US", "zh_TW"],
       journeysHref: "/zh-hans/journeys",
@@ -108,7 +108,7 @@ describe("HomePage", () => {
       locale: "zh-Hant",
       heading: "把時間留給球場、風景，和一場不趕路的旅行。",
       title: "首頁 | Albatross Society",
-      canonical: "https://albatross-society.org/zh-hant",
+      canonical: "https://albatross-society.com/zh-hant",
       ogLocale: "zh_TW",
       ogAlternates: ["en_US", "zh_CN"],
       journeysHref: "/zh-hant/journeys",
@@ -152,10 +152,10 @@ describe("HomePage", () => {
         const alternates = readHeadAlternates();
         expect(alternates).toHaveLength(4);
         expect(alternates).toEqual([
-          { hreflang: "en", href: "https://albatross-society.org/" },
-          { hreflang: "zh-Hans", href: "https://albatross-society.org/zh-hans" },
-          { hreflang: "zh-Hant", href: "https://albatross-society.org/zh-hant" },
-          { hreflang: "x-default", href: "https://albatross-society.org/" },
+          { hreflang: "en", href: "https://albatross-society.com/" },
+          { hreflang: "zh-Hans", href: "https://albatross-society.com/zh-hans" },
+          { hreflang: "zh-Hant", href: "https://albatross-society.com/zh-hant" },
+          { hreflang: "x-default", href: "https://albatross-society.com/" },
         ]);
 
         const ogLocaleEl = document.head.querySelector('meta[property="og:locale"]');
@@ -393,28 +393,28 @@ describe("Dedicated subpages and localized re-exports", () => {
       Component: JourneysPage,
       heading: "Curated Golf Journeys",
       title: "Iberian Journeys | Albatross Society",
-      canonical: "https://albatross-society.org/journeys",
+      canonical: "https://albatross-society.com/journeys",
     },
     {
       name: "ExperiencesPage",
       Component: ExperiencesPage,
       heading: "Experiences",
       title: "Experiences | Albatross Society",
-      canonical: "https://albatross-society.org/experiences",
+      canonical: "https://albatross-society.com/experiences",
     },
     {
       name: "AboutPage",
       Component: AboutPage,
       heading: "About Albatross Society",
       title: "About the Society | Albatross Society",
-      canonical: "https://albatross-society.org/about",
+      canonical: "https://albatross-society.com/about",
     },
     {
       name: "InquirePage",
       Component: InquirePage,
       heading: "Private Inquiry",
       title: "Private Inquiry | Albatross Society",
-      canonical: "https://albatross-society.org/inquire",
+      canonical: "https://albatross-society.com/inquire",
     },
   ])(
     "renders $name with single h1 and unique SEO metadata",
@@ -478,19 +478,19 @@ describe("PrivacyPage", () => {
       locale: "en",
       heading: "Privacy & Confidentiality",
       title: "Privacy & Confidentiality | Albatross Society",
-      canonical: "https://albatross-society.org/privacy",
+      canonical: "https://albatross-society.com/privacy",
     },
     {
       locale: "zh-Hans",
       heading: "隐私与保密承诺",
       title: "隐私与保密承诺 | Albatross Society",
-      canonical: "https://albatross-society.org/zh-hans/privacy",
+      canonical: "https://albatross-society.com/zh-hans/privacy",
     },
     {
       locale: "zh-Hant",
       heading: "隱私與保密承諾",
       title: "隱私與保密承諾 | Albatross Society",
-      canonical: "https://albatross-society.org/zh-hant/privacy",
+      canonical: "https://albatross-society.com/zh-hant/privacy",
     },
   ])(
     "renders localized heading, all five policy sections, and SEO metadata for $locale",
@@ -568,7 +568,7 @@ describe("JourneyDetailPage", () => {
       locale: "en",
       heading: "Across Iberia",
       title: "Across Iberia | Albatross Society",
-      canonical: "https://albatross-society.org/journeys/across-iberia",
+      canonical: "https://albatross-society.com/journeys/across-iberia",
       backHref: "/journeys",
       inquireHref: "/inquire?journey=across-iberia",
     },
@@ -576,7 +576,7 @@ describe("JourneyDetailPage", () => {
       locale: "zh-Hans",
       heading: "漫游伊比利亚",
       title: "漫游伊比利亚 | Albatross Society",
-      canonical: "https://albatross-society.org/zh-hans/journeys/across-iberia",
+      canonical: "https://albatross-society.com/zh-hans/journeys/across-iberia",
       backHref: "/zh-hans/journeys",
       inquireHref: "/zh-hans/inquire?journey=across-iberia",
     },
@@ -584,7 +584,7 @@ describe("JourneyDetailPage", () => {
       locale: "zh-Hant",
       heading: "漫遊伊比利",
       title: "漫遊伊比利 | Albatross Society",
-      canonical: "https://albatross-society.org/zh-hant/journeys/across-iberia",
+      canonical: "https://albatross-society.com/zh-hant/journeys/across-iberia",
       backHref: "/zh-hant/journeys",
       inquireHref: "/zh-hant/inquire?journey=across-iberia",
     },
@@ -610,16 +610,16 @@ describe("JourneyDetailPage", () => {
 
         const alternates = readHeadAlternates();
         expect(alternates).toEqual([
-          { hreflang: "en", href: "https://albatross-society.org/journeys/across-iberia" },
+          { hreflang: "en", href: "https://albatross-society.com/journeys/across-iberia" },
           {
             hreflang: "zh-Hans",
-            href: "https://albatross-society.org/zh-hans/journeys/across-iberia",
+            href: "https://albatross-society.com/zh-hans/journeys/across-iberia",
           },
           {
             hreflang: "zh-Hant",
-            href: "https://albatross-society.org/zh-hant/journeys/across-iberia",
+            href: "https://albatross-society.com/zh-hant/journeys/across-iberia",
           },
-          { hreflang: "x-default", href: "https://albatross-society.org/journeys/across-iberia" },
+          { hreflang: "x-default", href: "https://albatross-society.com/journeys/across-iberia" },
         ]);
 
         const jsonLdScript = document.head.querySelector('script[type="application/ld+json"]');
@@ -696,7 +696,7 @@ describe("NotFoundPage", () => {
 describe("sitemap.xml route", () => {
   it("returns valid localized XML sitemap for all 7 routes across 3 locales", async () => {
     const result = await getSitemap({
-      request: new Request("https://albatross-society.org/sitemap.xml"),
+      request: new Request("https://albatross-society.com/sitemap.xml"),
     });
 
     expect(result).toBeInstanceOf(Response);
@@ -723,10 +723,10 @@ describe("sitemap.xml route", () => {
       "/privacy",
     ]) {
       const enLoc = route
-        ? `https://albatross-society.org${route}`
-        : "https://albatross-society.org/";
-      const zhHansLoc = `https://albatross-society.org/zh-hans${route}`;
-      const zhHantLoc = `https://albatross-society.org/zh-hant${route}`;
+        ? `https://albatross-society.com${route}`
+        : "https://albatross-society.com/";
+      const zhHansLoc = `https://albatross-society.com/zh-hans${route}`;
+      const zhHantLoc = `https://albatross-society.com/zh-hant${route}`;
 
       expect(xml).toContain(`<loc>${enLoc}</loc>`);
       expect(xml).toContain(`<loc>${zhHansLoc}</loc>`);

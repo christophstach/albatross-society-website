@@ -66,7 +66,7 @@ describe("src/server/siteMedia", () => {
     it("allows safe relative /images/, /api/media/, and https:// URLs and rejects unsafe schemes", () => {
       expect(isSafeImageUrl("/images/hero-iberia-golf.webp")).toBe(true);
       expect(isSafeImageUrl("/api/media/fairway-123.webp")).toBe(true);
-      expect(isSafeImageUrl("https://cdn.albatross-society.org/hero.webp")).toBe(true);
+      expect(isSafeImageUrl("https://cdn.albatross-society.com/hero.webp")).toBe(true);
 
       expect(isSafeImageUrl("javascript:alert(1)")).toBe(false);
       expect(isSafeImageUrl("data:image/png;base64,AAAA")).toBe(false);
@@ -183,7 +183,7 @@ describe("src/server/siteMedia", () => {
   describe("GET /api/site-media", () => {
     it("returns 200 with merged site media slots and public cache header", async () => {
       const response = (await getPublicSiteMedia({
-        request: new Request("https://albatross-society.org/api/site-media"),
+        request: new Request("https://albatross-society.com/api/site-media"),
       } as APIEvent)) as Response;
 
       expect(response.status).toBe(200);

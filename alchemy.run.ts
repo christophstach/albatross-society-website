@@ -8,7 +8,7 @@ const customDomain = process.env.CUSTOM_DOMAIN?.trim() || undefined;
 const siteUrl = (
   process.env.SITE_URL?.trim() ||
   process.env.VITE_SITE_URL?.trim() ||
-  (customDomain ? `https://${customDomain}` : "https://albatross-society.org")
+  (customDomain ? `https://${customDomain}` : "https://albatross-society.com")
 ).replace(/\/+$/, "");
 
 const cfAccessTeamDomain = process.env.CF_ACCESS_TEAM_DOMAIN?.trim() || "";

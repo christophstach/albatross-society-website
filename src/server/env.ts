@@ -1,7 +1,7 @@
 import type { D1Database, ImagesBinding, R2Bucket } from "@cloudflare/workers-types";
 import { Config, ConfigProvider, Context, Effect, Layer, Option } from "effect";
 
-export const DEFAULT_SITE_URL = "https://albatross-society.org";
+export const DEFAULT_SITE_URL = "https://albatross-society.com";
 export const DEFAULT_STAGE = "dev";
 
 export interface SiteConfigShape {

@@ -30,14 +30,14 @@ describe("buildPageTitle", () => {
 
 describe("buildCanonicalUrl", () => {
   it("resolves pathnames against a valid site URL", () => {
-    expect(buildCanonicalUrl("/", "https://albatross-society.org")).toBe(
-      "https://albatross-society.org/",
+    expect(buildCanonicalUrl("/", "https://albatross-society.com")).toBe(
+      "https://albatross-society.com/",
     );
-    expect(buildCanonicalUrl("/tours/scotland", "https://albatross-society.org/")).toBe(
-      "https://albatross-society.org/tours/scotland",
+    expect(buildCanonicalUrl("/tours/scotland", "https://albatross-society.com/")).toBe(
+      "https://albatross-society.com/tours/scotland",
     );
-    expect(buildCanonicalUrl("tours/ireland", "https://albatross-society.org")).toBe(
-      "https://albatross-society.org/tours/ireland",
+    expect(buildCanonicalUrl("tours/ireland", "https://albatross-society.com")).toBe(
+      "https://albatross-society.com/tours/ireland",
     );
   });
 
@@ -54,27 +54,27 @@ describe("buildCanonicalUrl", () => {
 
 describe("buildAlternateLinks", () => {
   it("returns alternate links for all supported locales plus x-default for root", () => {
-    expect(buildAlternateLinks("/", "https://albatross-society.org")).toEqual([
-      { hreflang: "en", href: "https://albatross-society.org/" },
-      { hreflang: "zh-Hans", href: "https://albatross-society.org/zh-hans" },
-      { hreflang: "zh-Hant", href: "https://albatross-society.org/zh-hant" },
-      { hreflang: "x-default", href: "https://albatross-society.org/" },
+    expect(buildAlternateLinks("/", "https://albatross-society.com")).toEqual([
+      { hreflang: "en", href: "https://albatross-society.com/" },
+      { hreflang: "zh-Hans", href: "https://albatross-society.com/zh-hans" },
+      { hreflang: "zh-Hant", href: "https://albatross-society.com/zh-hant" },
+      { hreflang: "x-default", href: "https://albatross-society.com/" },
     ]);
   });
 
   it("normalizes unprefixed and prefixed nested paths consistently", () => {
     const expected = [
-      { hreflang: "en", href: "https://albatross-society.org/tours/scotland" },
-      { hreflang: "zh-Hans", href: "https://albatross-society.org/zh-hans/tours/scotland" },
-      { hreflang: "zh-Hant", href: "https://albatross-society.org/zh-hant/tours/scotland" },
-      { hreflang: "x-default", href: "https://albatross-society.org/tours/scotland" },
+      { hreflang: "en", href: "https://albatross-society.com/tours/scotland" },
+      { hreflang: "zh-Hans", href: "https://albatross-society.com/zh-hans/tours/scotland" },
+      { hreflang: "zh-Hant", href: "https://albatross-society.com/zh-hant/tours/scotland" },
+      { hreflang: "x-default", href: "https://albatross-society.com/tours/scotland" },
     ];
 
-    expect(buildAlternateLinks("/tours/scotland", "https://albatross-society.org")).toEqual(
+    expect(buildAlternateLinks("/tours/scotland", "https://albatross-society.com")).toEqual(
       expected,
     );
     expect(
-      buildAlternateLinks("/zh-hans/tours/scotland", "https://albatross-society.org/"),
+      buildAlternateLinks("/zh-hans/tours/scotland", "https://albatross-society.com/"),
     ).toEqual(expected);
   });
 
@@ -90,14 +90,14 @@ describe("JSON-LD helpers", () => {
       createOrganizationJsonLd({
         type: "TravelAgency",
         name: "Albatross Society",
-        url: "https://albatross-society.org",
+        url: "https://albatross-society.com",
         sameAs: ["https://instagram.com/albatrosssociety", ""],
       }),
     ).toEqual({
       "@context": "https://schema.org",
       "@type": "TravelAgency",
       name: "Albatross Society",
-      url: "https://albatross-society.org",
+      url: "https://albatross-society.com",
       sameAs: ["https://instagram.com/albatrosssociety"],
     });
   });
@@ -106,42 +106,42 @@ describe("JSON-LD helpers", () => {
     expect(
       createWebSiteJsonLd({
         name: "Albatross Society",
-        url: "https://albatross-society.org",
+        url: "https://albatross-society.com",
         inLanguage: "en",
       }),
     ).toEqual({
       "@context": "https://schema.org",
       "@type": "WebSite",
       name: "Albatross Society",
-      url: "https://albatross-society.org",
+      url: "https://albatross-society.com",
       inLanguage: "en",
     });
 
     expect(
       createWebSiteJsonLd({
         name: "Albatross Society",
-        url: "https://albatross-society.org/zh-hans",
+        url: "https://albatross-society.com/zh-hans",
         inLanguage: "zh-Hans",
       }),
     ).toEqual({
       "@context": "https://schema.org",
       "@type": "WebSite",
       name: "Albatross Society",
-      url: "https://albatross-society.org/zh-hans",
+      url: "https://albatross-society.com/zh-hans",
       inLanguage: "zh-Hans",
     });
 
     expect(
       createWebSiteJsonLd({
         name: "Albatross Society",
-        url: "https://albatross-society.org/zh-hant",
+        url: "https://albatross-society.com/zh-hant",
         inLanguage: "zh-Hant",
       }),
     ).toEqual({
       "@context": "https://schema.org",
       "@type": "WebSite",
       name: "Albatross Society",
-      url: "https://albatross-society.org/zh-hant",
+      url: "https://albatross-society.com/zh-hant",
       inLanguage: "zh-Hant",
     });
   });
@@ -151,14 +151,14 @@ describe("JSON-LD helpers", () => {
       createTouristTripJsonLd({
         name: "  Iberian Golf & Lifestyle Journey  ",
         description: "  From Lisbon and Comporta to Sotogrande and Valencia.  ",
-        url: "https://albatross-society.org/journeys",
+        url: "https://albatross-society.com/journeys",
         inLanguage: "en",
         touristType: ["Golf travelers", "Luxury cultural travelers", "  "],
         itinerary: [
           {
             name: "Lisbon & Sintra",
             description: "Atlantic coastal links and historic palaces.",
-            url: "https://albatross-society.org/journeys#lisbon",
+            url: "https://albatross-society.com/journeys#lisbon",
           },
           {
             name: "   ",
@@ -171,7 +171,7 @@ describe("JSON-LD helpers", () => {
         ],
         provider: {
           name: "Albatross Society",
-          url: "https://albatross-society.org",
+          url: "https://albatross-society.com",
           sameAs: ["https://instagram.com/albatrosssociety", " "],
         },
       }),
@@ -180,7 +180,7 @@ describe("JSON-LD helpers", () => {
       "@type": "TouristTrip",
       name: "Iberian Golf & Lifestyle Journey",
       description: "From Lisbon and Comporta to Sotogrande and Valencia.",
-      url: "https://albatross-society.org/journeys",
+      url: "https://albatross-society.com/journeys",
       inLanguage: "en",
       touristType: ["Golf travelers", "Luxury cultural travelers"],
       itinerary: {
@@ -194,7 +194,7 @@ describe("JSON-LD helpers", () => {
               "@type": "TouristDestination",
               name: "Lisbon & Sintra",
               description: "Atlantic coastal links and historic palaces.",
-              url: "https://albatross-society.org/journeys#lisbon",
+              url: "https://albatross-society.com/journeys#lisbon",
             },
           },
           {
@@ -211,7 +211,7 @@ describe("JSON-LD helpers", () => {
       provider: {
         "@type": "TravelAgency",
         name: "Albatross Society",
-        url: "https://albatross-society.org",
+        url: "https://albatross-society.com",
         sameAs: ["https://instagram.com/albatrosssociety"],
       },
     });

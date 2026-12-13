@@ -21,7 +21,7 @@ import type {
 
 const SAMPLE_USER: AdminUserDto = {
   id: "user-1",
-  email: "admin@albatross-society.org",
+  email: "admin@albatross-society.com",
   name: "Christoph Stach",
   avatarUrl: null,
 };
@@ -85,7 +85,7 @@ describe("AdminShell", () => {
       expect.objectContaining({ credentials: "same-origin" }),
     );
     expect(getByText("Christoph Stach")).toBeTruthy();
-    expect(getByText("admin@albatross-society.org")).toBeTruthy();
+    expect(getByText("admin@albatross-society.com")).toBeTruthy();
     expect(getByRole("link", { name: "Dashboard & Journeys" }).getAttribute("href")).toBe("/admin");
     expect(getByRole("link", { name: "New Journey" }).getAttribute("href")).toBe(
       "/admin/journeys/new",

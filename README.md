@@ -125,7 +125,7 @@ Configure these repository settings under **Settings → Secrets and variables �
   - `CLOUDFLARE_API_TOKEN` — Cloudflare API token with **Workers Scripts: Edit**, **Account Settings: Read/Write**, and **Secrets Store: Edit** (required for Alchemy's remote `Cloudflare.state()` store)
   - `CLOUDFLARE_ACCOUNT_ID` — 32-character hex Cloudflare account ID
 - **Variables (optional):**
-  - `SITE_URL` — Canonical site origin (defaults to `https://<CUSTOM_DOMAIN>` or `https://albatross-society.org`)
+  - `SITE_URL` — Canonical site origin (defaults to `https://<CUSTOM_DOMAIN>` or `https://albatross-society.com`)
   - `CUSTOM_DOMAIN` — Custom domain managed in your Cloudflare account
 
 ## Contributor & Agent Guidelines

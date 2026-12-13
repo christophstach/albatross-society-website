@@ -307,7 +307,7 @@ describe("src/server/journeys", () => {
               ? {
                   ...stop,
                   image: {
-                    url: "https://cdn.albatross-society.org/stop-1.webp",
+                    url: "https://cdn.albatross-society.com/stop-1.webp",
                   },
                 }
               : stop,
@@ -318,7 +318,7 @@ describe("src/server/journeys", () => {
       if (valid.ok) {
         expect(valid.data.coverImage?.url).toBe("/api/media/iberia-cover.webp");
         expect(valid.data.stops[0]?.image?.url).toBe(
-          "https://cdn.albatross-society.org/stop-1.webp",
+          "https://cdn.albatross-society.com/stop-1.webp",
         );
       }
 
@@ -431,7 +431,7 @@ describe("src/server/journeys", () => {
   describe("GET /api/journeys", () => {
     it("returns 200 with static journeys when no D1 binding is present", async () => {
       const event: APIEvent = {
-        request: new Request("https://albatross-society.org/api/journeys"),
+        request: new Request("https://albatross-society.com/api/journeys"),
       };
       const response = (await GET(event)) as Response;
       expect(response.status).toBe(200);

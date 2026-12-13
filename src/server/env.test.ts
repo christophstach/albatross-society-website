@@ -36,29 +36,29 @@ describe("src/server/env", () => {
   it("reads explicit SITE_URL, ALCHEMY_STAGE, and CUSTOM_DOMAIN and trims trailing slashes", () => {
     const config = Effect.runSync(
       getSiteConfigEffect({
-        SITE_URL: "https://staging.albatross-society.org///",
+        SITE_URL: "https://staging.albatross-society.com///",
         ALCHEMY_STAGE: "staging",
-        CUSTOM_DOMAIN: "staging.albatross-society.org",
+        CUSTOM_DOMAIN: "staging.albatross-society.com",
         ASSETS: { fetch: () => new Response("ok") },
       }),
     );
 
     expect(config).toEqual({
-      siteUrl: "https://staging.albatross-society.org",
+      siteUrl: "https://staging.albatross-society.com",
       stage: "staging",
-      customDomain: "staging.albatross-society.org",
+      customDomain: "staging.albatross-society.com",
     });
   });
 
   it("derives siteUrl from CUSTOM_DOMAIN when SITE_URL is not set", () => {
     const config = Effect.runSync(
       getSiteConfigEffect({
-        CUSTOM_DOMAIN: "example.albatross-society.org",
+        CUSTOM_DOMAIN: "example.albatross-society.com",
       }),
     );
 
-    expect(config.siteUrl).toBe("https://example.albatross-society.org");
-    expect(config.customDomain).toBe("example.albatross-society.org");
+    expect(config.siteUrl).toBe("https://example.albatross-society.com");
+    expect(config.customDomain).toBe("example.albatross-society.com");
   });
 
   it("handles whitespace-only values safely", () => {
@@ -87,19 +87,19 @@ describe("src/server/env", () => {
       program.pipe(
         Effect.provide(
           SiteConfigLive({
-            SITE_URL: "https://albatross-society.org/",
+            SITE_URL: "https://albatross-society.com/",
             ALCHEMY_STAGE: "prod",
           }),
         ),
       ),
     );
 
-    expect(result).toBe("prod:https://albatross-society.org");
+    expect(result).toBe("prod:https://albatross-society.com");
   });
 
   it("respects an ambient Effect ConfigProvider when env is omitted", () => {
     const provider = ConfigProvider.fromEnvRecord({
-      SITE_URL: "https://ambient.albatross-society.org",
+      SITE_URL: "https://ambient.albatross-society.com",
       ALCHEMY_STAGE: "preview",
     });
 
@@ -108,7 +108,7 @@ describe("src/server/env", () => {
     );
 
     expect(config).toEqual({
-      siteUrl: "https://ambient.albatross-society.org",
+      siteUrl: "https://ambient.albatross-society.com",
       stage: "preview",
       customDomain: undefined,
     });
@@ -117,16 +117,16 @@ describe("src/server/env", () => {
   it("falls back to VITE_SITE_URL when SITE_URL is not set", () => {
     const config = Effect.runSync(
       getSiteConfigEffect({
-        VITE_SITE_URL: "https://preview.albatross-society.org/",
+        VITE_SITE_URL: "https://preview.albatross-society.com/",
       }),
     );
 
-    expect(config.siteUrl).toBe("https://preview.albatross-society.org");
+    expect(config.siteUrl).toBe("https://preview.albatross-society.com");
   });
 
   it("returns normalized siteUrl from getSiteUrl helper", () => {
-    expect(getSiteUrl({ SITE_URL: "https://albatross-society.org/" })).toBe(
-      "https://albatross-society.org",
+    expect(getSiteUrl({ SITE_URL: "https://albatross-society.com/" })).toBe(
+      "https://albatross-society.com",
     );
     expect(getSiteUrl({})).toBe(DEFAULT_SITE_URL);
   });

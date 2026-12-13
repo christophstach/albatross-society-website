@@ -118,7 +118,7 @@ describe("auth encoding, cookie, and allowlist helpers", () => {
   });
 
   it("extracts JWT from Cf-Access-Jwt-Assertion header first, falling back to CF_Authorization cookie", () => {
-    const bothReq = new Request("https://albatross-society.org/api/auth/me", {
+    const bothReq = new Request("https://albatross-society.com/api/auth/me", {
       headers: {
         [CF_ACCESS_JWT_HEADER]: "header-jwt",
         Cookie: `${CF_ACCESS_COOKIE_NAME}=cookie-jwt`,
@@ -126,29 +126,29 @@ describe("auth encoding, cookie, and allowlist helpers", () => {
     });
     expect(extractCloudflareAccessJwt(bothReq)).toBe("header-jwt");
 
-    const cookieOnlyReq = new Request("https://albatross-society.org/api/auth/me", {
+    const cookieOnlyReq = new Request("https://albatross-society.com/api/auth/me", {
       headers: {
         Cookie: `${CF_ACCESS_COOKIE_NAME}=cookie-jwt`,
       },
     });
     expect(extractCloudflareAccessJwt(cookieOnlyReq)).toBe("cookie-jwt");
 
-    const noneReq = new Request("https://albatross-society.org/api/auth/me");
+    const noneReq = new Request("https://albatross-society.com/api/auth/me");
     expect(extractCloudflareAccessJwt(noneReq)).toBeNull();
   });
 });
 
 describe("verifySameOrigin", () => {
   it("allows safe HTTP methods without Origin header", () => {
-    expect(verifySameOrigin(new Request("https://albatross-society.org/api/auth/me"))).toBe(true);
+    expect(verifySameOrigin(new Request("https://albatross-society.com/api/auth/me"))).toBe(true);
     expect(
       verifySameOrigin(
-        new Request("https://albatross-society.org/api/auth/me", { method: "HEAD" }),
+        new Request("https://albatross-society.com/api/auth/me", { method: "HEAD" }),
       ),
     ).toBe(true);
     expect(
       verifySameOrigin(
-        new Request("https://albatross-society.org/api/auth/me", { method: "OPTIONS" }),
+        new Request("https://albatross-society.com/api/auth/me", { method: "OPTIONS" }),
       ),
     ).toBe(true);
   });
@@ -156,16 +156,16 @@ describe("verifySameOrigin", () => {
   it("enforces matching Origin on mutating methods", () => {
     expect(
       verifySameOrigin(
-        new Request("https://albatross-society.org/api/auth/logout", {
+        new Request("https://albatross-society.com/api/auth/logout", {
           method: "POST",
-          headers: { Origin: "https://albatross-society.org" },
+          headers: { Origin: "https://albatross-society.com" },
         }),
       ),
     ).toBe(true);
 
     expect(
       verifySameOrigin(
-        new Request("https://albatross-society.org/api/auth/logout", {
+        new Request("https://albatross-society.com/api/auth/logout", {
           method: "POST",
           headers: { Origin: "https://evil.example" },
         }),
@@ -174,7 +174,7 @@ describe("verifySameOrigin", () => {
 
     expect(
       verifySameOrigin(
-        new Request("https://albatross-society.org/api/auth/logout", {
+        new Request("https://albatross-society.com/api/auth/logout", {
           method: "DELETE",
         }),
       ),
@@ -195,7 +195,7 @@ describe("verifyCloudflareAccessJwt", () => {
         exp: now + 3600,
         nbf: now - 10,
         sub: "cf-sub-1",
-        email: "Founder@Albatross-Society.org",
+        email: "Founder@Albatross-Society.com",
         name: "Christoph Stach",
       },
     );
@@ -210,7 +210,7 @@ describe("verifyCloudflareAccessJwt", () => {
       nowSeconds: now,
     });
     expect(first).toEqual({
-      email: "founder@albatross-society.org",
+      email: "founder@albatross-society.com",
       sub: "cf-sub-1",
       name: "Christoph Stach",
     });
@@ -259,7 +259,7 @@ describe("verifyCloudflareAccessJwt", () => {
         aud: TEST_AUD,
         exp: now + 3600,
         sub: "cf-sub-2",
-        email: "ops@albatross-society.org",
+        email: "ops@albatross-society.com",
       },
     );
 
@@ -272,9 +272,9 @@ describe("verifyCloudflareAccessJwt", () => {
     });
 
     expect(verified).toEqual({
-      email: "ops@albatross-society.org",
+      email: "ops@albatross-society.com",
       sub: "cf-sub-2",
-      name: "ops@albatross-society.org",
+      name: "ops@albatross-society.com",
     });
     expect(mockFetch).toHaveBeenCalledTimes(2);
   });
@@ -288,7 +288,7 @@ describe("verifyCloudflareAccessJwt", () => {
         aud: [TEST_AUD],
         exp: now + 3600,
         sub: "cf-sub-1",
-        email: "admin@albatross-society.org",
+        email: "admin@albatross-society.com",
       },
     );
 
@@ -323,7 +323,7 @@ describe("verifyCloudflareAccessJwt", () => {
         iss: `https://${TEAM_DOMAIN}`,
         aud: ["other-aud"],
         exp: now + 3600,
-        email: "admin@albatross-society.org",
+        email: "admin@albatross-society.com",
       },
     );
     expect(
@@ -343,7 +343,7 @@ describe("verifyCloudflareAccessJwt", () => {
         iss: "https://other-team.cloudflareaccess.com",
         aud: [TEST_AUD],
         exp: now + 3600,
-        email: "admin@albatross-society.org",
+        email: "admin@albatross-society.com",
       },
     );
     expect(
@@ -363,7 +363,7 @@ describe("verifyCloudflareAccessJwt", () => {
         iss: `https://${TEAM_DOMAIN}`,
         aud: [TEST_AUD],
         exp: now - 1,
-        email: "admin@albatross-society.org",
+        email: "admin@albatross-society.com",
       },
     );
     expect(
@@ -384,7 +384,7 @@ describe("verifyCloudflareAccessJwt", () => {
         aud: [TEST_AUD],
         exp: now + 3600,
         nbf: now + 120,
-        email: "admin@albatross-society.org",
+        email: "admin@albatross-society.com",
       },
     );
     expect(
@@ -404,7 +404,7 @@ describe("verifyCloudflareAccessJwt", () => {
         iss: `https://${TEAM_DOMAIN}`,
         aud: [TEST_AUD],
         exp: now + 3600,
-        email: "admin@albatross-society.org",
+        email: "admin@albatross-society.com",
       },
     );
     expect(
@@ -442,7 +442,7 @@ describe("verifyCloudflareAccessJwt", () => {
 describe("requireAdmin", () => {
   it("returns 403 on CSRF mismatch and 503 when DB is missing", async () => {
     const csrfEvent: APIEvent = {
-      request: new Request("https://albatross-society.org/api/admin/journeys", {
+      request: new Request("https://albatross-society.com/api/admin/journeys", {
         method: "POST",
         headers: { Origin: "https://attacker.example" },
       }),
@@ -454,7 +454,7 @@ describe("requireAdmin", () => {
     }
 
     const noDbEvent: APIEvent = {
-      request: new Request("https://albatross-society.org/api/auth/me"),
+      request: new Request("https://albatross-society.com/api/auth/me"),
     };
     const noDbResult = await requireAdmin(noDbEvent);
     expect(noDbResult.ok).toBe(false);
@@ -482,15 +482,15 @@ describe("requireAdmin", () => {
 
     const loopbackCustom = await requireAdmin({
       request: new Request("http://127.0.0.1:5173/api/auth/me"),
-      env: { DB: d1, DEV_ADMIN_EMAIL: "dev@albatross-society.org" },
+      env: { DB: d1, DEV_ADMIN_EMAIL: "dev@albatross-society.com" },
     });
     expect(loopbackCustom.ok).toBe(true);
     if (loopbackCustom.ok) {
-      expect(loopbackCustom.user.email).toBe("dev@albatross-society.org");
+      expect(loopbackCustom.user.email).toBe("dev@albatross-society.com");
     }
 
     const remoteUnconfigured = await requireAdmin({
-      request: new Request("https://albatross-society.org/api/auth/me"),
+      request: new Request("https://albatross-society.com/api/auth/me"),
       env: { DB: d1 },
     });
     expect(remoteUnconfigured.ok).toBe(false);
@@ -523,13 +523,13 @@ describe("requireAdmin", () => {
         aud: [TEST_AUD],
         exp,
         sub: "cf-user-1",
-        email: "admin@albatross-society.org",
+        email: "admin@albatross-society.com",
         name: "Admin User",
       },
     );
 
     const unauth = await requireAdmin({
-      request: new Request("https://albatross-society.org/api/auth/me"),
+      request: new Request("https://albatross-society.com/api/auth/me"),
       env: {
         DB: d1,
         CF_ACCESS_TEAM_DOMAIN: TEAM_DOMAIN,
@@ -542,7 +542,7 @@ describe("requireAdmin", () => {
     }
 
     const fromCookie = await requireAdmin({
-      request: new Request("https://albatross-society.org/api/auth/me", {
+      request: new Request("https://albatross-society.com/api/auth/me", {
         headers: { Cookie: `${CF_ACCESS_COOKIE_NAME}=${validToken}` },
       }),
       env: {
@@ -555,14 +555,14 @@ describe("requireAdmin", () => {
     if (fromCookie.ok) {
       expect(fromCookie.user).toEqual({
         id: "cf-user-1",
-        email: "admin@albatross-society.org",
+        email: "admin@albatross-society.com",
         name: "Admin User",
         avatarUrl: null,
       });
     }
 
     const fromHeader = await requireAdmin({
-      request: new Request("https://albatross-society.org/api/auth/me", {
+      request: new Request("https://albatross-society.com/api/auth/me", {
         headers: { [CF_ACCESS_JWT_HEADER]: validToken },
       }),
       env: {
@@ -578,7 +578,7 @@ describe("requireAdmin", () => {
 describe("auth API routes", () => {
   it("rejects cross-origin POST /api/auth/logout and delegates cookie revocation to Cloudflare Access in production", async () => {
     const forbidden = (await logoutPost({
-      request: new Request("https://albatross-society.org/api/auth/logout", {
+      request: new Request("https://albatross-society.com/api/auth/logout", {
         method: "POST",
         headers: { Origin: "https://evil.example" },
       }),
@@ -586,9 +586,9 @@ describe("auth API routes", () => {
     expect(forbidden.status).toBe(403);
 
     const prodLogout = (await logoutPost({
-      request: new Request("https://albatross-society.org/api/auth/logout", {
+      request: new Request("https://albatross-society.com/api/auth/logout", {
         method: "POST",
-        headers: { Origin: "https://albatross-society.org" },
+        headers: { Origin: "https://albatross-society.com" },
       }),
       env: {
         CF_ACCESS_TEAM_DOMAIN: TEAM_DOMAIN,
@@ -625,13 +625,13 @@ describe("auth API routes", () => {
         aud: [TEST_AUD],
         exp: Math.floor(Date.now() / 1000) + 3600,
         sub: "cf-founder-1",
-        email: "founder@albatross-society.org",
+        email: "founder@albatross-society.com",
         name: "Founder",
       },
     );
 
     const response = (await meGet({
-      request: new Request("https://albatross-society.org/api/auth/me", {
+      request: new Request("https://albatross-society.com/api/auth/me", {
         headers: { [CF_ACCESS_JWT_HEADER]: token },
       }),
       env: {
@@ -645,7 +645,7 @@ describe("auth API routes", () => {
     expect(await response.json()).toEqual({
       user: {
         id: "cf-founder-1",
-        email: "founder@albatross-society.org",
+        email: "founder@albatross-society.com",
         name: "Founder",
         avatarUrl: null,
       },

@@ -15,7 +15,7 @@ export interface SiteDefaults {
   readonly twitterCard: "summary" | "summary_large_image";
 }
 
-export const DEFAULT_SITE_URL = "https://albatross-society.org";
+export const DEFAULT_SITE_URL = "https://albatross-society.com";
 
 export const SITE_DEFAULTS: SiteDefaults = {
   name: readEnvString("VITE_SITE_NAME") ?? "Albatross Society",

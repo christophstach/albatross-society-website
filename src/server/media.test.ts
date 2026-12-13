@@ -206,13 +206,13 @@ describe("src/server/media", () => {
   describe("GET /api/media/[key]", () => {
     it("returns 400 for invalid key, 404 for missing object, 200 with cache headers, and 304 on ETag match", async () => {
       const invalidRes = (await getMediaRoute({
-        request: new Request("https://albatross-society.org/api/media/..%2Fevil.webp"),
+        request: new Request("https://albatross-society.com/api/media/..%2Fevil.webp"),
         params: { key: "../evil.webp" },
       } as APIEvent)) as Response;
       expect(invalidRes.status).toBe(400);
 
       const missingRes = (await getMediaRoute({
-        request: new Request("https://albatross-society.org/api/media/missing.webp"),
+        request: new Request("https://albatross-society.com/api/media/missing.webp"),
         params: { key: "missing.webp" },
       } as APIEvent)) as Response;
       expect(missingRes.status).toBe(404);
@@ -223,7 +223,7 @@ describe("src/server/media", () => {
       if (!uploaded.ok) return;
 
       const okRes = (await getMediaRoute({
-        request: new Request(`https://albatross-society.org/api/media/${uploaded.asset.key}`),
+        request: new Request(`https://albatross-society.com/api/media/${uploaded.asset.key}`),
         params: { key: uploaded.asset.key },
       } as APIEvent)) as Response;
       expect(okRes.status).toBe(200);
@@ -234,7 +234,7 @@ describe("src/server/media", () => {
       expect(etag).toBeTruthy();
 
       const notModifiedRes = (await getMediaRoute({
-        request: new Request(`https://albatross-society.org/api/media/${uploaded.asset.key}`, {
+        request: new Request(`https://albatross-society.com/api/media/${uploaded.asset.key}`, {
           headers: { "If-None-Match": etag! },
         }),
         params: { key: uploaded.asset.key },
@@ -245,14 +245,14 @@ describe("src/server/media", () => {
     it("parses and snaps width, clamps quality, and negotiates AVIF/WebP/JPEG from Accept", () => {
       expect(
         parseImageTransformParams(
-          new URL("https://albatross-society.org/api/media/photo.webp"),
+          new URL("https://albatross-society.com/api/media/photo.webp"),
           "image/avif,image/webp,*/*",
         ),
       ).toBeNull();
 
       expect(
         parseImageTransformParams(
-          new URL("https://albatross-society.org/api/media/photo.webp?w=700"),
+          new URL("https://albatross-society.com/api/media/photo.webp?w=700"),
           "image/avif,image/webp,*/*",
         ),
       ).toEqual({
@@ -264,7 +264,7 @@ describe("src/server/media", () => {
 
       expect(
         parseImageTransformParams(
-          new URL("https://albatross-society.org/api/media/photo.webp?w=5000&q=10&f=webp"),
+          new URL("https://albatross-society.com/api/media/photo.webp?w=5000&q=10&f=webp"),
           "image/avif,*/*",
         ),
       ).toEqual({
@@ -276,7 +276,7 @@ describe("src/server/media", () => {
 
       expect(
         parseImageTransformParams(
-          new URL("https://albatross-society.org/api/media/photo.webp?w=960&q=99"),
+          new URL("https://albatross-society.com/api/media/photo.webp?w=960&q=99"),
           "text/html,*/*",
         ),
       ).toEqual({
@@ -324,7 +324,7 @@ describe("src/server/media", () => {
 
       const res = (await getMediaRoute({
         request: new Request(
-          `https://albatross-society.org/api/media/${uploaded.asset.key}?w=640`,
+          `https://albatross-society.com/api/media/${uploaded.asset.key}?w=640`,
           {
             headers: { Accept: "image/avif,image/webp,*/*" },
           },
@@ -345,7 +345,7 @@ describe("src/server/media", () => {
 
       const cached304 = (await getMediaRoute({
         request: new Request(
-          `https://albatross-society.org/api/media/${uploaded.asset.key}?w=640`,
+          `https://albatross-society.com/api/media/${uploaded.asset.key}?w=640`,
           {
             headers: { Accept: "image/avif,image/webp,*/*", "If-None-Match": variantEtag! },
           },
@@ -365,7 +365,7 @@ describe("src/server/media", () => {
       } as unknown as ImagesBinding;
 
       const fallbackRes = (await getMediaRoute({
-        request: new Request(`https://albatross-society.org/api/media/${uploaded.asset.key}?w=640`),
+        request: new Request(`https://albatross-society.com/api/media/${uploaded.asset.key}?w=640`),
         params: { key: uploaded.asset.key },
         context: { cloudflare: { env: { IMAGES: failingImages } } },
       } as unknown as APIEvent)) as Response;
