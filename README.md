@@ -117,16 +117,24 @@ pnpm build
 
 ## CI/CD (GitHub Actions)
 
-[`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) runs `pnpm check` and `pnpm build` on every pull request and push to `main`, then deploys the `prod` stage to Cloudflare via Alchemy (`pnpm exec alchemy deploy --stage prod --yes --no-input`) on every push to `main` (and on manual `workflow_dispatch`).
+[`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) runs `pnpm check` and `pnpm build` on pull requests targeting `main`, pushes to `main`, and manual runs. After both checks pass, pushes and manual runs on `main` deploy the `prod` stage to Cloudflare via Alchemy unless deployments are paused.
 
-Configure these repository settings under **Settings → Secrets and variables → Actions**:
+Configure the repository under **Settings → Secrets and variables → Actions**.
 
-- **Secrets (required):**
-  - `CLOUDFLARE_API_TOKEN` — Cloudflare API token with **Workers Scripts: Edit**, **Account Settings: Read/Write**, and **Secrets Store: Edit** (required for Alchemy's remote `Cloudflare.state()` store)
-  - `CLOUDFLARE_ACCOUNT_ID` — 32-character hex Cloudflare account ID
-- **Variables (optional):**
-  - `SITE_URL` — Canonical site origin (defaults to `https://<CUSTOM_DOMAIN>` or `https://albatross-society.com`)
-  - `CUSTOM_DOMAIN` — Custom domain managed in your Cloudflare account
+### Secrets
+
+- `CLOUDFLARE_API_TOKEN` — Scope the token to the target account. Grant Workers Scripts, D1 and R2 edit permissions, plus Account Settings and Secrets Store permissions for Alchemy's remote `Cloudflare.state()` store. When binding a custom domain, also grant permission to read the target zone and manage the Worker domain there.
+- `CLOUDFLARE_ACCOUNT_ID` — The target account's 32-character hexadecimal ID.
+
+### Variables
+
+- `SITE_URL` — Set to `https://albatross-society.com`. Both the build and deployment steps use `vars.SITE_URL` for `SITE_URL` and `VITE_SITE_URL`.
+- `CUSTOM_DOMAIN` — Set to `albatross-society.com` once the zone is active in the target account. Leave empty to deploy without binding the domain.
+- `CF_ACCESS_TEAM_DOMAIN` — The target Zero Trust team domain, such as `your-team.cloudflareaccess.com`.
+- `CF_ACCESS_AUD` — The audience tag of the target Cloudflare Access application protecting admin access.
+- `DEPLOY_PAUSED` — Set to `true` during migration to skip automatic and manual deployment jobs while checks and builds continue.
+
+Once the target account, data, DNS and Access settings are verified, set `DEPLOY_PAUSED` to `false`. Start a new run from **Actions → CI & Deploy → Run workflow** and select `main` to deploy the current revision.
 
 ## Contributor & Agent Guidelines
 
