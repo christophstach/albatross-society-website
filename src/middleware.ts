@@ -1,6 +1,7 @@
 import type { StartMiddleware } from "@solidjs/vite-plugin";
 import { createAPIHandler } from "filesystem-routing/api";
 import routes from "virtual:file-routes";
+import { protectAdminPages } from "./server/auth.ts";
 
 const SECURITY_HEADERS: ReadonlyArray<readonly [string, string]> = [
   ["X-Content-Type-Options", "nosniff"],
@@ -17,4 +18,8 @@ const securityHeadersMiddleware: StartMiddleware = async (event, next) => {
   return next();
 };
 
-export default [securityHeadersMiddleware, createAPIHandler(routes)] satisfies StartMiddleware[];
+export default [
+  securityHeadersMiddleware,
+  protectAdminPages,
+  createAPIHandler(routes),
+] satisfies StartMiddleware[];
