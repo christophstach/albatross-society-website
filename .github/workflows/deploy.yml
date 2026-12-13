@@ -1,4 +1,7 @@
-name: CI & Deploy
+name: Deploy
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch' && format('Deploy ({0})', inputs.stage)
+      || github.event.pull_request.title || github.event.head_commit.message }}
 
 on:
   push:
@@ -17,14 +20,6 @@ on:
           - staging
         default: production
         required: true
-      inspect_only:
-        description: Inspect production ownership without deploying (production only)
-        type: boolean
-        default: false
-      deploy_while_paused:
-        description: Deploy this main revision once while automatic deployments remain paused
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -60,14 +55,12 @@ jobs:
           VITE_SITE_URL: ${{ vars.SITE_URL }}
 
   deploy:
-    name: ${{ inputs.inspect_only && 'Inspect' || 'Deploy' }} ${{ inputs.stage || 'staging' }}
+    name: Deploy to Cloudflare
     needs: check
     if: >-
       github.ref == 'refs/heads/main' &&
-      ((github.event_name == 'push' && vars.DEPLOY_PAUSED != 'true') ||
-       (github.event_name == 'workflow_dispatch' &&
-        ((inputs.inspect_only && inputs.stage == 'production') ||
-         (!inputs.inspect_only && (vars.DEPLOY_PAUSED != 'true' || inputs.deploy_while_paused)))))
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'push' && vars.DEPLOY_PAUSED != 'true'))
     runs-on: ubuntu-latest
     concurrency:
       group: ${{ inputs.stage == 'production' && 'deploy-prod' || 'deploy-staging' }}
@@ -102,21 +95,15 @@ jobs:
           CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
           STAGING_CUSTOM_DOMAIN: ${{ vars.STAGING_CUSTOM_DOMAIN }}
 
-      - name: Inspect production ownership
-        if: inputs.inspect_only
-        run: node --experimental-strip-types scripts/migrate-production.ts inspect
+      - name: Verify production ownership before deployment
+        if: env.ALCHEMY_STAGE == 'production'
+        run: node --experimental-strip-types scripts/migrate-production.ts verify
         env: &cloudflare
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
 
-      - name: Migrate or validate production state
-        if: env.ALCHEMY_STAGE == 'production' && !inputs.inspect_only
-        run: node --experimental-strip-types scripts/migrate-production.ts migrate
-        env: *cloudflare
-
       - name: Check and apply the Alchemy plan
-        if: ${{ !inputs.inspect_only }}
         # Do not expose provider diagnostics or state in the Actions log.
         run: |
           if ! node --experimental-strip-types scripts/cloudflare-deploy.mjs deploy >/dev/null 2>&1; then
@@ -127,7 +114,7 @@ jobs:
         env: *cloudflare
 
       - name: Verify production bindings and state
-        if: env.ALCHEMY_STAGE == 'production' && !inputs.inspect_only
+        if: env.ALCHEMY_STAGE == 'production'
         run: node --experimental-strip-types scripts/migrate-production.ts verify
         env: *cloudflare
 

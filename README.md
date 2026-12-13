@@ -117,7 +117,9 @@ pnpm build
 
 ## CI/CD (GitHub Actions)
 
-[CI & Deploy](./.github/workflows/deploy.yml) runs `pnpm check` and a production build on pull requests targeting `main`, pushes to `main` and manual runs. Pull requests only run checks. Unpaused pushes to `main` deploy staging. Production always requires a manual run on `main`.
+Open **Actions → [Deploy](./.github/workflows/deploy.yml) → Run workflow**. Choose `main`, select `production` (default) or `staging` and click **Run workflow**. Manual deployments work even when automatic deployments are paused.
+
+Every run includes `pnpm check` and a production build. Pull requests targeting `main` only run checks. Pushes to `main` deploy staging unless paused. Only a manual run on `main` can deploy production.
 
 | Alchemy stage | Worker                              | D1 database                    | R2 bucket                         |
 | ------------- | ----------------------------------- | ------------------------------ | --------------------------------- |
@@ -138,15 +140,13 @@ Configure the repository under **Settings → Secrets and variables → Actions*
 - `SITE_URL` and `CUSTOM_DOMAIN` — Set production to `https://albatross-society.com` and `albatross-society.com`. Each deployment uses the selected stage’s origin for the Vite build, Worker and Better Auth.
 - `STAGING_CUSTOM_DOMAIN` — Leave unset to discover the Cloudflare account’s existing `workers.dev` subdomain. Once the zone is ready, set this to `staging.albatross-society.com` and redeploy staging to bind that hostname. Staging pages request no indexing.
 - `ADMIN_EMAILS` — Comma-separated subset of the [two approved addresses](src/server/approved-admins.ts). Removing an address blocks access at the next deployment, including existing sessions. Adding any other address cannot grant access.
-- `DEPLOY_PAUSED` — Set to `true` to pause deployments while checks continue. To deploy once, select **Actions → CI & Deploy → Run workflow**, choose `main`, select the stage and check `deploy_while_paused`. The pause remains in effect.
+- `DEPLOY_PAUSED` — Set to `true` to pause automatic staging deployments. Checks and manual deployments remain available.
 
-### Production stage migration
+### Deployment safeguards
 
-1. Select `production` and check `inspect_only` to review ownership without deploying, even while paused. Inspect the existing Worker version and domain before cutover. Deploy and verify staging separately.
-2. Run `production` with `inspect_only` unchecked. The workflow serializes with admin provisioning, migrates or validates the existing `prod` state and renames the Worker in place. It keeps the original database, media and authentication secret. The Alchemy plan gate rejects creation in production and rejects replacement, deletion and adoption in either environment. It applies the inspected plan under the same state lease.
-3. Check the production state and binding verification step, then verify the public site and admin routes at the custom domain. A successful deployment alone does not establish DNS readiness.
+Production deployments run separately from admin provisioning and verify the original Worker, database, media and authentication identities before and after deployment. Keep the legacy `prod` state for these checks and recovery. Never deploy or destroy `prod`.
 
-If a check fails, keep deployments paused and inspect ownership again. Keep the legacy state for recovery. Never deploy or destroy `prod` after cutover, use `--adopt` to bypass a conflict, or reset accounts to troubleshoot migration. For a code rollback, restore the previous Worker version on the renamed Worker with its existing bindings.
+The workflow checks the Alchemy plan and applies it under the same state lease. It rejects creation in production and rejects replacement, deletion and adoption in either environment. If verification fails, inspect resource ownership before retrying. Verify public DNS and the custom domain separately.
 
 ## Administrator authentication
 
@@ -170,12 +170,11 @@ After deployment and D1 migration, use the [private provisioning workflow](.gith
 2. Enter the temporary password again and choose a different, unique password of 20–128 characters. Confirm your new password and save it in your password manager.
 3. Sign in again with your new password to enter the workspace. The change invalidates your previous sessions and temporary password. Your new password stays out of GitHub Actions.
 
-### Production cutover and rollback
+### Production verification and rollback
 
-- Record the current Worker version and existing external access settings. Keep the existing gate active during deployment. Verify the deployment and D1 migration completed and privately provision the approved accounts before testing.
-- Pass the existing gate first. In a browser without a Better Auth session, confirm `/admin` redirects to sign-in and `/api/auth/me` returns 401. Confirm each provisioned administrator must change their password before accessing admin data, can sign back in with the new password, reload the dashboard, open journeys, media and inquiries, then sign out. Verify the session is rejected after logout. Check that an unlisted account is denied.
-- Only after these checks pass, disable the external gate for this application. Repeat the checks in a fresh browser session, including unauthenticated API requests, and verify public pages. Monitor Worker errors.
-- If verification fails, keep or restore the external gate before rolling back to the recorded Worker version with its previous bindings. Keep the additive D1 tables in place and preserve Alchemy state. Retire obsolete gate settings only after successful verification.
+- Record the current Worker version before deployment. Verify the deployment and D1 migration completed and privately provision the approved accounts before testing.
+- In a browser without a Better Auth session, confirm `/admin` redirects to sign-in and `/api/auth/me` returns 401. Confirm each provisioned administrator must change their password before accessing admin data, can sign back in with the new password, reload the dashboard, open journeys, media and inquiries, then sign out. Verify the session is rejected after logout. Check that an unlisted account is denied.
+- Verify public pages and monitor Worker errors. To roll back, restore a previous Worker version that supports Better Auth with its existing bindings. Keep the additive D1 tables in place and preserve Alchemy state.
 
 ## Contributor & Agent Guidelines
 
