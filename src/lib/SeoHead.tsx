@@ -34,8 +34,9 @@ export function SeoHead(props: SeoHeadProps) {
   const resolvedSiteName = createMemo(() => props.siteName?.trim() || SITE_DEFAULTS.name);
   const fullTitle = createMemo(() => buildPageTitle(props.title, resolvedSiteName()));
   const description = createMemo(() => props.description?.trim() || undefined);
-  const isNoIndex = createMemo(() => Boolean(props.noindex || props.noIndex));
-  const isNoFollow = createMemo(() => Boolean(props.noindex || props.noFollow));
+  const staging = import.meta.env.VITE_DEPLOY_STAGE === "staging";
+  const isNoIndex = createMemo(() => Boolean(staging || props.noindex || props.noIndex));
+  const isNoFollow = createMemo(() => Boolean(staging || props.noindex || props.noFollow));
   const canonicalUrl = createMemo(() => {
     const explicit = props.canonicalUrl?.trim();
     if (explicit) return explicit;

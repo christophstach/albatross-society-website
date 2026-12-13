@@ -10,6 +10,9 @@ const SECURITY_HEADERS: ReadonlyArray<readonly [string, string]> = [
 ];
 
 const securityHeadersMiddleware: StartMiddleware = async (event, next) => {
+  if (import.meta.env.VITE_DEPLOY_STAGE === "staging") {
+    event.response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
   for (const [name, value] of SECURITY_HEADERS) {
     if (!event.response.headers.has(name)) {
       event.response.headers.set(name, value);

@@ -1,3 +1,5 @@
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import solid from "@solidjs/vite-plugin";
 import { fileRoutes } from "filesystem-routing/vite";
@@ -20,6 +22,16 @@ export default defineConfig({
     }),
     nitro({
       serverEntry: false,
+      hooks: {
+        async compiled({ options }) {
+          if (process.env.VITE_DEPLOY_STAGE === "staging") {
+            await writeFile(
+              join(options.output.publicDir, "robots.txt"),
+              "User-agent: *\nDisallow: /\n",
+            );
+          }
+        },
+      },
       preset: "cloudflare-module",
       compatibilityDate: "2026-12-01",
     }),

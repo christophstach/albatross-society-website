@@ -71,6 +71,25 @@ function readOgAlternateLocales(): string[] {
 }
 
 describe("HomePage", () => {
+  it("excludes the staging home page from indexing and alternate language links", async () => {
+    vi.stubEnv("VITE_DEPLOY_STAGE", "staging");
+    try {
+      render(() => (
+        <I18nProvider locale="en">
+          <HomePage />
+        </I18nProvider>
+      ));
+      await waitFor(() => {
+        expect(document.head.querySelector('meta[name="robots"]')?.getAttribute("content")).toBe(
+          "noindex, nofollow",
+        );
+        expect(readHeadAlternates()).toEqual([]);
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it.each<{
     locale: Locale;
     heading: string;
