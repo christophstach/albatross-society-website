@@ -142,6 +142,12 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/api/auth/change-password";
+      page: false;
+      $POST: FileRouteLazyRef<Pick<typeof import("./src/routes/api/auth/change-password"), Extract<"POST", keyof typeof import("./src/routes/api/auth/change-password")>>>;
+      $$route?: undefined;
+    },
+    {
       path: "/api/auth/logout";
       page: false;
       $POST: FileRouteLazyRef<Pick<typeof import("./src/routes/api/auth/logout"), Extract<"POST", keyof typeof import("./src/routes/api/auth/logout")>>>;
