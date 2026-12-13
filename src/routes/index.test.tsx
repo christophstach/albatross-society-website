@@ -1,3 +1,4 @@
+import { createHash, webcrypto } from "node:crypto";
 import { cleanup, fireEvent, render, waitFor } from "@solidjs/testing-library";
 import { flush, type Component } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -764,7 +765,66 @@ describe("sitemap.xml route", () => {
 
 describe("AdminLoginPage", () => {
   afterEach(() => {
+    vi.unstubAllGlobals();
     window.history.replaceState(null, "", "/");
+  });
+
+  it("shows only the browser code, preserves the proof on retry and clears it after setup", async () => {
+    vi.stubGlobal("crypto", webcrypto);
+    const email = "some.editor@example.test";
+    const newPassword = "b".repeat(24);
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json({}, { status: 401 }))
+      .mockResolvedValueOnce(Response.json({ ok: true, mustChangePassword: true }))
+      .mockResolvedValueOnce(Response.json({ ok: true }));
+    const { getByRole, getByLabelText, queryByLabelText } = render(() => <AdminLoginPage />);
+    const requestCode = async () => {
+      fireEvent.input(getByLabelText("Email address"), { target: { value: email } });
+      fireEvent.input(getByLabelText("Password"), {
+        target: { value: " " + email.toUpperCase() + " " },
+      });
+      fireEvent.click(getByRole("button", { name: "Sign In" }));
+      const code = await waitFor(() => getByLabelText("Browser code") as HTMLInputElement);
+      expect(code.readOnly).toBe(true);
+      expect(code.value).toMatch(/^[a-f0-9]{64}$/);
+      return code.value;
+    };
+    const code = await requestCode();
+    expect(fetchMock).not.toHaveBeenCalled();
+    const proceed = getByRole("button", { name: "Continue after approval" });
+    fireEvent.click(proceed);
+    await waitFor(() => expect(getByRole("alert").textContent).toContain("awaiting approval"));
+    const proof = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)).password;
+    expect(proof).toMatch(/^setup-v1:[0-9a-f]{64}$/);
+    expect(createHash("sha256").update(proof).digest("hex")).toBe(code);
+    expect(document.body.innerHTML).not.toContain(proof);
+    expect(window.location.href).not.toContain(proof);
+    fireEvent.click(proceed);
+    const save = await waitFor(() => getByRole("button", { name: "Save password" }));
+    expect(fetchMock.mock.calls[1]?.[1]?.body).toBe(fetchMock.mock.calls[0]?.[1]?.body);
+    expect(queryByLabelText("Temporary password")).toBeNull();
+    expect(queryByLabelText("Browser code")).toBeNull();
+    fireEvent.input(getByLabelText("New password"), { target: { value: email } });
+    fireEvent.input(getByLabelText("Confirm new password"), { target: { value: email } });
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(getByRole("alert").textContent).toContain("Choose a different password"),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    fireEvent.input(getByLabelText("New password"), { target: { value: newPassword } });
+    fireEvent.input(getByLabelText("Confirm new password"), { target: { value: newPassword } });
+    fireEvent.click(save);
+    await waitFor(() => expect(getByRole("status").textContent).toContain("Sign in again"));
+    expect(JSON.parse(String(fetchMock.mock.calls[2]?.[1]?.body))).toEqual({
+      currentPassword: proof,
+      newPassword,
+    });
+    const secondCode = await requestCode();
+    expect(secondCode).not.toBe(code);
+    fireEvent.click(getByRole("button", { name: "Cancel setup" }));
+    await waitFor(() => getByLabelText("Password"));
+    expect(await requestCode()).not.toBe(secondCode);
   });
 
   it("keeps a temporary login on the password form until the new credential is saved", async () => {
