@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { hashPassword } from "better-auth/crypto";
@@ -127,6 +128,70 @@ beforeEach(() => {
   db.exec(readFileSync(new URL("../../drizzle/0004_first_login.sql", import.meta.url), "utf8"));
 });
 afterEach(() => db.close());
+
+function approveBrowser(expiresAt = Date.now() + 15 * 60_000) {
+  const proof = "setup-v1:" + randomBytes(32).toString("hex");
+  const digest = createHash("sha256").update(proof).digest("hex");
+  db.prepare("UPDATE auth_account SET password=?").run(`setup-v1:${expiresAt}:${digest}`);
+  return { proof, digest };
+}
+
+describe("admin browser approval", () => {
+  it("rejects the email and public approval digest as credentials", async () => {
+    const { digest } = approveBrowser();
+    const attempts = await Promise.all(
+      [email, digest, "setup-v1:" + digest].map((value) => login(value)),
+    );
+    for (const response of attempts) {
+      expect(response.status).toBe(401);
+      expect(response.headers.has("Set-Cookie")).toBe(false);
+    }
+  });
+
+  it("only lets the approved browser choose a password once and then requires a fresh login", async () => {
+    const { proof, digest } = approveBrowser();
+    const cookie = await sessionCookie(true, proof);
+    expect(await requireAdmin(event("/api/auth/me", { headers: { cookie } }))).toMatchObject({
+      ok: false,
+      mustChangePassword: true,
+    });
+    const next = crypto.randomUUID();
+    expect((await change(cookie, email, next)).status).toBe(400);
+    expect((await change(cookie, proof, "  " + email.toUpperCase() + " ")).status).toBe(400);
+    expect((await change(cookie, proof, "setup-v1:" + digest)).status).toBe(400);
+    expect((await change(cookie, proof, next)).status).toBe(200);
+    expect((await change(cookie, proof, next)).status).toBe(401);
+    expect((await login(proof)).status).toBe(401);
+    const freshCookie = await sessionCookie(false, next);
+    expect((await page("/admin", freshCookie)).status).toBe(200);
+  });
+
+  it.each([-1, 16 * 60_000, NaN])(
+    "rejects an invalid approval lifetime of %s ms",
+    async (duration) => {
+      const { proof } = approveBrowser(Date.now() + duration);
+      expect((await login(proof)).status).toBe(401);
+      expect(db.prepare("SELECT count(*) AS n FROM auth_session").get()?.n).toBe(0);
+    },
+  );
+
+  it("disallows a browser credential with the password change flag cleared", async () => {
+    const { proof } = approveBrowser();
+    const cookie = await sessionCookie(true, proof);
+    db.exec("UPDATE auth_account SET must_change_password=0");
+    expect((await change(cookie, proof, crypto.randomUUID())).status).toBe(401);
+    expect((await login(proof)).status).toBe(401);
+    expect((await page("/admin", cookie)).status).toBe(303);
+  });
+
+  it("expires the pending session along with its browser approval", async () => {
+    const { proof, digest } = approveBrowser();
+    const cookie = await sessionCookie(true, proof);
+    db.prepare("UPDATE auth_account SET password=?").run(`setup-v1:${Date.now() - 1}:${digest}`);
+    expect((await change(cookie, proof, crypto.randomUUID())).status).toBe(401);
+    expect((await page("/admin", cookie)).headers.get("Location")).toBe("/admin/login");
+  });
+});
 
 describe("admin authentication", () => {
   it("restricts pre-migration passwords until changed, then requires fresh sign-in on every device", async () => {
