@@ -30,9 +30,9 @@ function getInitials(name: string, email: string): string {
   return source.slice(0, 2).toUpperCase();
 }
 
-function redirectToLogin(): void {
+function redirectToLogin(changeRequired = false): void {
   if (typeof window !== "undefined") {
-    window.location.replace("/admin/login");
+    window.location.replace(changeRequired ? "/admin/login?change=1" : "/admin/login");
   }
 }
 
@@ -83,9 +83,13 @@ export function AdminShell(props: AdminShellProps) {
           }
 
           if (response.status === 401 || response.status === 403) {
+            const changeRequired =
+              response.status === 403 &&
+              (await response.json().catch(() => null))?.code === "PASSWORD_CHANGE_REQUIRED";
+            if (controller.signal.aborted) return;
             setUser(null);
             setAuthState("redirecting");
-            redirectToLogin();
+            redirectToLogin(changeRequired);
             return;
           }
 
