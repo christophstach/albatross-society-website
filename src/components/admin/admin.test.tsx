@@ -113,8 +113,8 @@ describe("AdminShell", () => {
     expect(mediaLink.getAttribute("aria-current")).toBe("page");
   });
 
-  it("shows redirecting state on 401 from /api/auth/me", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(null, { status: 401 }));
+  it.each([401, 403])("shows redirecting state on %i from /api/auth/me", async (status) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(null, { status }));
 
     const { getByText } = render(() => (
       <AdminShell>
@@ -127,11 +127,24 @@ describe("AdminShell", () => {
     });
   });
 
+  it("shows a retryable error when sign-out fails", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse({ user: SAMPLE_USER }))
+      .mockResolvedValueOnce(jsonResponse({ ok: false }, 503));
+    const { getByRole } = render(() => <AdminShell />);
+    const button = await waitFor(() => getByRole("button", { name: "Sign Out" }));
+    fireEvent.click(button);
+    await waitFor(() => {
+      expect(getByRole("alert").textContent).toContain("Unable to confirm sign-out");
+      expect(button.hasAttribute("disabled")).toBe(false);
+    });
+  });
+
   it("posts to /api/auth/logout on Sign Out", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(jsonResponse({ user: SAMPLE_USER }))
-      .mockResolvedValueOnce(jsonResponse({ ok: true, logoutUrl: "/cdn-cgi/access/logout" }));
+      .mockResolvedValueOnce(jsonResponse({ ok: true, logoutUrl: "/admin/login" }));
 
     const { getByRole, getByText } = render(() => (
       <AdminShell activePath="/admin">

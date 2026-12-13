@@ -1,43 +1,70 @@
 import { useInRouter, useLocation } from "@solidjs/router";
 import { isServer } from "@solidjs/web";
-import { Show, createMemo } from "solid-js";
+import { Show, createMemo, createSignal } from "solid-js";
 import { BrandMark } from "../../components/BrandMark";
+import { useI18n } from "../../i18n";
 import { SeoHead } from "../../lib/SeoHead";
 
-const ERROR_MESSAGES: Readonly<Record<string, string>> = {
-  unauthorized: "Your account is not authorized to access the Albatross Society admin workspace.",
-  not_configured: "Cloudflare Access is not yet configured for this environment.",
-  db_unavailable: "The admin database is currently unavailable. Please try again later.",
-};
-
-function resolveErrorMessage(code: string | null): string | null {
-  if (!code) {
-    return null;
-  }
-  return ERROR_MESSAGES[code] ?? "Unable to sign in. Please try again.";
-}
-
 export default function AdminLoginPage() {
+  const { t, localizePath } = useI18n();
   const inRouter = useInRouter();
   const location = inRouter ? useLocation() : undefined;
+  const [status, setStatus] = createSignal<"idle" | "connecting" | "failed" | "unavailable">(
+    "idle",
+  );
 
-  const errorCode = createMemo<string | null>(() => {
-    const search =
-      location?.search ??
-      (!isServer && typeof window !== "undefined" ? window.location.search : "");
-    if (!search) {
-      return null;
+  const errorMessage = createMemo(() => {
+    switch (status()) {
+      case "connecting":
+        return null;
+      case "failed":
+        return t("adminAuth.failed");
+      case "unavailable":
+        return t("adminAuth.unavailable");
     }
-    return new URLSearchParams(search).get("error");
+    const search = location?.search ?? (isServer ? "" : window.location.search);
+    switch (new URLSearchParams(search).get("error")) {
+      case null:
+        return null;
+      case "not_configured":
+      case "db_unavailable":
+        return t("adminAuth.unavailable");
+      default:
+        return t("adminAuth.failed");
+    }
   });
 
-  const errorMessage = createMemo(() => resolveErrorMessage(errorCode()));
+  async function signIn(form: HTMLFormElement) {
+    if (status() === "connecting") return;
+    setStatus("connecting");
+    try {
+      const fields = new FormData(form);
+      const response = await fetch("/api/auth/sign-in/email", {
+        method: "POST",
+        credentials: "same-origin",
+        redirect: "error",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: String(fields.get("email")).trim(),
+          password: fields.get("password"),
+        }),
+      });
+      if (!response.ok || (await response.json()).ok !== true) {
+        setStatus(response.status === 503 || response.status === 429 ? "unavailable" : "failed");
+        return;
+      }
+      window.location.replace("/admin");
+    } catch {
+      setStatus("failed");
+    }
+  }
 
   return (
     <>
       <SeoHead
-        title="Admin Sign In"
-        description="Sign in to the Albatross Society editorial and inquiry workspace."
+        title={t("adminAuth.title")}
+        pathname="/admin/login"
+        description={t("adminAuth.description")}
         noindex
       />
 
@@ -63,24 +90,50 @@ export default function AdminLoginPage() {
                 <BrandMark />
                 <div>
                   <p class="admin-label" style={{ margin: "0" }}>
-                    Albatross Society
+                    {t("meta.siteName")}
                   </p>
                   <h1 id="admin-login-heading" class="admin-card__title">
-                    Admin Sign In
+                    {t("adminAuth.title")}
                   </h1>
                 </div>
               </div>
             </div>
 
-            <div
+            <form
+              method="post"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void signIn(event.currentTarget);
+              }}
               class="admin-card__body"
               style={{ display: "flex", "flex-direction": "column", gap: "var(--space-5)" }}
             >
-              <p class="admin-hint" style={{ margin: "0", "font-size": "var(--text-sm)" }}>
-                The admin workspace is protected by Cloudflare Zero Trust. Continue to authenticate
-                via Cloudflare Access and manage curated golf journeys and private travel inquiries.
-              </p>
-
+              <div class="admin-field">
+                <label class="admin-label" for="admin-email">
+                  {t("adminAuth.email")}
+                </label>
+                <input
+                  class="admin-input"
+                  type="email"
+                  name="email"
+                  id="admin-email"
+                  autocomplete="username"
+                  required
+                />
+              </div>
+              <div class="admin-field">
+                <label class="admin-label" for="admin-password">
+                  {t("adminAuth.password")}
+                </label>
+                <input
+                  class="admin-input"
+                  type="password"
+                  name="password"
+                  id="admin-password"
+                  autocomplete="current-password"
+                  required
+                />
+              </div>
               <Show when={errorMessage()}>
                 {(message) => (
                   <div
@@ -93,16 +146,20 @@ export default function AdminLoginPage() {
                 )}
               </Show>
 
-              <a href="/admin" class="admin-btn admin-btn--primary">
-                Continue with Cloudflare Access
-              </a>
+              <button
+                type="submit"
+                class="admin-btn admin-btn--primary"
+                disabled={status() === "connecting"}
+              >
+                {status() === "connecting" ? t("adminAuth.connecting") : t("adminAuth.signIn")}
+              </button>
 
               <div style={{ "text-align": "center" }}>
-                <a href="/" class="admin-btn admin-btn--ghost admin-btn--sm">
-                  Return to Albatross Society
+                <a href={localizePath("/")} class="admin-btn admin-btn--ghost admin-btn--sm">
+                  {t("adminAuth.back")}
                 </a>
               </div>
-            </div>
+            </form>
           </section>
         </main>
       </div>

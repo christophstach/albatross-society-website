@@ -1,6 +1,7 @@
 import { useInRouter, useLocation } from "@solidjs/router";
 import { isServer } from "@solidjs/web";
 import { For, Show, createEffect, createMemo, createSignal, type ParentProps } from "solid-js";
+import { useI18n } from "../../i18n";
 import { BrandMark } from "../BrandMark";
 import type { AdminUserDto } from "./types";
 
@@ -31,17 +32,18 @@ function getInitials(name: string, email: string): string {
 
 function redirectToLogin(): void {
   if (typeof window !== "undefined") {
-    window.location.assign("/admin/login");
+    window.location.replace("/admin/login");
   }
 }
 
 export function AdminShell(props: AdminShellProps) {
+  const { t } = useI18n();
   const inRouter = useInRouter();
   const location = inRouter ? useLocation() : undefined;
 
   const [authState, setAuthState] = createSignal<AuthState>("loading");
   const [user, setUser] = createSignal<AdminUserDto | null>(null);
-  const [errorMessage, setErrorMessage] = createSignal<string | null>(null);
+  const [signOutFailed, setSignOutFailed] = createSignal(false);
   const [signingOut, setSigningOut] = createSignal(false);
   const [retryToken, setRetryToken] = createSignal(0);
 
@@ -66,7 +68,7 @@ export function AdminShell(props: AdminShellProps) {
 
       const controller = new AbortController();
       setAuthState("loading");
-      setErrorMessage(null);
+      setSignOutFailed(false);
 
       void (async () => {
         try {
@@ -80,7 +82,7 @@ export function AdminShell(props: AdminShellProps) {
             return;
           }
 
-          if (response.status === 401) {
+          if (response.status === 401 || response.status === 403) {
             setUser(null);
             setAuthState("redirecting");
             redirectToLogin();
@@ -101,13 +103,10 @@ export function AdminShell(props: AdminShellProps) {
 
           setUser(payload.user);
           setAuthState("authenticated");
-        } catch (error) {
+        } catch {
           if (controller.signal.aborted) {
             return;
           }
-          setErrorMessage(
-            error instanceof Error ? error.message : "Unable to verify admin session.",
-          );
           setAuthState("error");
         }
       })();
@@ -124,36 +123,24 @@ export function AdminShell(props: AdminShellProps) {
     }
 
     setSigningOut(true);
-    setErrorMessage(null);
-
-    let logoutUrl = "/cdn-cgi/access/logout";
+    setSignOutFailed(false);
     try {
       const response = await fetch("/api/auth/logout", {
         method: "POST",
         credentials: "same-origin",
         headers: { Accept: "application/json" },
       });
-      if (response.ok) {
-        const data = (await response.json()) as { logoutUrl?: string };
-        if (typeof data.logoutUrl === "string" && data.logoutUrl.trim().length > 0) {
-          logoutUrl = data.logoutUrl;
-        }
+      if (!response.ok || (await response.json()).ok !== true) {
+        setSignOutFailed(true);
+        return;
       }
-      if (logoutUrl.startsWith("/cdn-cgi/access/logout")) {
-        await fetch(logoutUrl, {
-          method: "GET",
-          credentials: "include",
-        }).catch(() => undefined);
-      }
-    } catch {
-      // Fall back to redirecting home after best-effort logout
-    } finally {
       setUser(null);
       setAuthState("redirecting");
+      redirectToLogin();
+    } catch {
+      setSignOutFailed(true);
+    } finally {
       setSigningOut(false);
-      if (typeof window !== "undefined") {
-        window.location.assign("/");
-      }
     }
   };
 
@@ -168,19 +155,19 @@ export function AdminShell(props: AdminShellProps) {
               fallback={
                 <output class="admin-loading" aria-live="polite">
                   {authState() === "redirecting"
-                    ? "Redirecting to admin sign-in…"
-                    : "Loading admin workspace…"}
+                    ? t("adminAuth.redirecting")
+                    : t("adminAuth.loading")}
                 </output>
               }
             >
               <div class="admin-alert admin-alert--error" role="alert">
-                <span>{errorMessage() ?? "Unable to load admin session."}</span>
+                <span>{t("adminAuth.sessionError")}</span>
                 <button
                   type="button"
                   class="admin-btn admin-btn--secondary admin-btn--sm"
                   onClick={() => setRetryToken((count) => count + 1)}
                 >
-                  Retry
+                  {t("adminAuth.retry")}
                 </button>
               </div>
             </Show>
@@ -259,13 +246,18 @@ export function AdminShell(props: AdminShellProps) {
                     disabled={signingOut()}
                     onClick={() => void handleSignOut()}
                   >
-                    {signingOut() ? "Signing Out…" : "Sign Out"}
+                    {signingOut() ? t("adminAuth.signingOut") : t("adminAuth.signOut")}
                   </button>
                 </div>
               </div>
             </header>
 
             <main id="main-content" class="admin-main" tabindex={-1}>
+              <Show when={signOutFailed()}>
+                <div class="admin-alert admin-alert--error" role="alert">
+                  {t("adminAuth.signOutError")}
+                </div>
+              </Show>
               {props.children}
             </main>
           </>
