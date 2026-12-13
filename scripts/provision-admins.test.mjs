@@ -58,7 +58,7 @@ it("creates compatible credentials and revokes sessions only for the selected re
         ).run(crypto.randomUUID(), crypto.randomUUID(), account.id);
       }),
     );
-    const replacement = crypto.randomUUID();
+    const replacement = crypto.randomUUID().repeat(4).slice(0, 128);
     await provision(
       { ...env, ADMIN_ACCOUNT: "2", ADMIN_PASSWORD_1: undefined, ADMIN_PASSWORD_2: replacement },
       request,
@@ -85,6 +85,9 @@ it("rejects unsafe configuration before any network request", async () => {
     { ADMIN_PASSWORD_1: "" },
     { ADMIN_PASSWORD_2: env.ADMIN_PASSWORD_1 },
     { ADMIN_PASSWORD_1: "short" },
+    { ADMIN_PASSWORD_1: "x".repeat(129) },
+    { ADMIN_PASSWORD_1: env.ADMIN_PASSWORD_1 + "\n" },
+    { ADMIN_PASSWORD_2: env.ADMIN_PASSWORD_2 + "\r" },
   ];
   await Promise.all(
     changes.map((change) =>
