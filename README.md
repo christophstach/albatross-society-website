@@ -152,23 +152,18 @@ The workflow checks the Alchemy plan and applies it under the same state lease. 
 
 Better Auth stores users, accounts, sessions and verification data in the existing D1 database. Alchemy applies SQL migrations from `drizzle/`, generates a random `BETTER_AUTH_SECRET` once per stage and preserves it in state. Keep that state private and persistent. Alchemy binds the generated value as a Worker secret. Production uses `SITE_URL` as `BETTER_AUTH_URL`.
 
-Sign-in requires a privately provisioned account whose email is both approved and enabled in `ADMIN_EMAILS`. There is no public registration. D1 stores only Better Auth password hashes. Each new or reset account must change its temporary password before opening any admin page or using admin APIs.
+Sign-in requires a privately provisioned account whose email is both approved and enabled in `ADMIN_EMAILS`. There is no public registration. During setup, D1 stores a browser fingerprint and an expiry time. Before opening any admin page or using admin APIs, the administrator must replace this approval with a personal password. D1 then stores only its Better Auth hash.
 
 For local sign-in, set `ADMIN_EMAILS` in an ignored `.env` and run `pnpm infra:dev` for the local Worker with D1. Seed a matching test account separately in local D1 before visiting `http://localhost:8787/admin/login`. The GitHub Actions provisioning workflow only updates production D1. Plain `pnpm dev` is suitable for public pages and lacks the Worker bindings.
 
-### Provision or reset an admin password
+### First sign-in or password reset
 
-After deployment and D1 migration, use the [private provisioning workflow](.github/workflows/provision-admins.yml) on `main`. It runs [the provisioning script](scripts/provision-admins.mjs) with the existing Cloudflare credentials.
+Deploy the updated login page and Worker to production first. Set `ADMIN_EMAILS` to both [approved addresses](src/server/approved-admins.ts) in the exact order shown. Use one [Provision admin accounts](.github/workflows/provision-admins.yml) run per person. No password secrets or email delivery are needed.
 
-1. For provisioning, set `ADMIN_EMAILS` to both [approved addresses](src/server/approved-admins.ts) in the exact order shown. Use a password manager to generate a distinct temporary password for each selected account. Each password must contain 20–128 characters with no carriage returns or line feeds (CR/LF).
-2. Set temporary GitHub Actions **secrets** `ADMIN_PASSWORD_1` and/or `ADMIN_PASSWORD_2` for the first and second addresses respectively. Never enter a password in workflow inputs.
-3. Run the workflow manually on `main`. Select `both` for initial setup, or `1` or `2` for a single account. Confirm successful completion and delete the temporary password secrets. Share each temporary password only with its intended recipient through a private channel. The workflow revokes all sessions for each selected account and leaves other accounts untouched.
-
-### First sign-in after setup or reset
-
-1. Visit `/admin/login` and sign in with your approved email and temporary password.
-2. Enter the temporary password again and choose a different, unique password of 20–128 characters. Confirm your new password and save it in your password manager.
-3. Sign in again with your new password to enter the workspace. The change invalidates your previous sessions and temporary password. Your new password stays out of GitHub Actions.
+1. The administrator opens `/admin/login` on the production domain, enters their approved email address in both fields and submits the form. Keep this tab open. The browser generates a private random value and displays its public fingerprint.
+2. The operator confirms the person's identity and browser code directly with them. On GitHub, select **Actions → Provision admin accounts → Run workflow** on `main`. Choose account `1` or `2` in the configured order and paste only the public browser code. Check **Reset** only when replacing an established password. Approval revokes sessions for the selected account.
+3. Within 15 minutes of approval, the administrator continues in the same tab, chooses a unique password of 20–128 characters and signs in again with that password. The email address alone cannot open a session. The private browser value and the chosen password stay out of GitHub.
+4. If the tab is closed, reloaded or the approval expires, repeat the process with a fresh code. A new approval replaces any pending one for this account.
 
 ### Production verification and rollback
 

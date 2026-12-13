@@ -4,13 +4,20 @@ on:
   workflow_dispatch:
     inputs:
       account:
-        description: Create or reset the selected account in ADMIN_EMAILS order
+        description: Account in ADMIN_EMAILS order
         type: choice
         required: true
         options:
-          - both
           - "1"
           - "2"
+      browser_code:
+        description: Public browser code shown on the administrator's login page
+        type: string
+        required: true
+      reset:
+        description: Replace an existing password and sign out the selected administrator
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -32,12 +39,12 @@ jobs:
           node-version: "24"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Set credentials and revoke existing sessions
+      - name: Approve one browser for 15 minutes
         run: node scripts/provision-admins.mjs
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
-          ADMIN_PASSWORD_1: ${{ secrets.ADMIN_PASSWORD_1 }}
-          ADMIN_PASSWORD_2: ${{ secrets.ADMIN_PASSWORD_2 }}
+          ADMIN_BROWSER_CODE: ${{ inputs.browser_code }}
+          ADMIN_RESET: ${{ inputs.reset }}
           ADMIN_ACCOUNT: ${{ inputs.account }}
