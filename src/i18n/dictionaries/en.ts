@@ -1,4 +1,22 @@
 export const en = {
+  adminAuth: {
+    title: "Admin Sign In",
+    description: "Sign in to manage Albatross Society journeys and private travel inquiries.",
+    email: "Email address",
+    password: "Password",
+    signIn: "Sign In",
+    connecting: "Signing in…",
+    back: "Return to Albatross Society",
+    unavailable: "Admin sign-in is temporarily unavailable. Please try again later.",
+    failed: "Unable to sign in. Please try again.",
+    loading: "Loading admin workspace…",
+    redirecting: "Redirecting to admin sign-in…",
+    sessionError: "Unable to verify your admin session.",
+    retry: "Retry",
+    signOut: "Sign Out",
+    signingOut: "Signing Out…",
+    signOutError: "Unable to confirm sign-out. Please try signing out again.",
+  },
   a11y: {
     skipToContent: "Skip to main content",
     loading: "Loading…",

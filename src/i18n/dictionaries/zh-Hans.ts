@@ -1,6 +1,24 @@
 import type { Dictionary } from "./en";
 
 export const zhHans = {
+  adminAuth: {
+    title: "管理员登录",
+    description: "登录以管理 Albatross Society 的行程和私人旅行咨询。",
+    email: "电子邮箱",
+    password: "密码",
+    signIn: "登录",
+    connecting: "正在登录…",
+    back: "返回 Albatross Society",
+    unavailable: "管理员登录暂时无法使用，请稍后再试。",
+    failed: "登录失败，请重试。",
+    loading: "正在加载管理后台…",
+    redirecting: "正在跳转至管理员登录页面…",
+    sessionError: "无法验证管理员登录状态。",
+    retry: "重试",
+    signOut: "退出登录",
+    signingOut: "正在退出登录…",
+    signOutError: "无法确认是否已退出登录，请重新退出登录。",
+  },
   a11y: {
     skipToContent: "跳至主要内容",
     loading: "加载中…",

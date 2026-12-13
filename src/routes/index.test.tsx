@@ -744,7 +744,44 @@ describe("sitemap.xml route", () => {
 });
 
 describe("AdminLoginPage", () => {
-  it("renders a single h1, Cloudflare Access sign-in link, and noindex/nofollow metadata", async () => {
+  it.each([401, 403, 429, 503])(
+    "posts credentials to Better Auth and allows retry on %i",
+    async (status) => {
+      const fetchMock = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(Response.json({ message: "Private server details" }, { status }));
+      const { getByRole, getByLabelText } = render(() => <AdminLoginPage />);
+      const email = getByLabelText("Email address");
+      const password = getByLabelText("Password");
+      expect(email.getAttribute("autocomplete")).toBe("username");
+      expect(password.getAttribute("type")).toBe("password");
+      expect(password.getAttribute("autocomplete")).toBe("current-password");
+      fireEvent.input(email, { target: { value: "editor@example.test" } });
+      fireEvent.input(password, { target: { value: "test input" } });
+      fireEvent.click(getByRole("button", { name: "Sign In" }));
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/auth/sign-in/email",
+        expect.objectContaining({
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+      expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
+        email: "editor@example.test",
+        password: "test input",
+      });
+      await waitFor(() => {
+        expect(getByRole("alert").textContent).toContain(
+          status === 503 || status === 429 ? "temporarily unavailable" : "Unable to sign in",
+        );
+        expect(getByRole("alert").textContent).not.toContain("Private server details");
+        expect(getByRole("button", { name: "Sign In" }).hasAttribute("disabled")).toBe(false);
+      });
+    },
+  );
+
+  it("renders a single h1, email sign-in form, and noindex/nofollow metadata", async () => {
     const { getAllByRole, getByRole } = render(() => (
       <I18nProvider locale="en">
         <AdminLoginPage />
@@ -754,8 +791,7 @@ describe("AdminLoginPage", () => {
     expect(getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(getByRole("heading", { level: 1, name: "Admin Sign In" })).toBeTruthy();
 
-    const signInLink = getByRole("link", { name: "Continue with Cloudflare Access" });
-    expect(signInLink.getAttribute("href")).toBe("/admin");
+    expect(getByRole("button", { name: "Sign In" }).hasAttribute("disabled")).toBe(false);
 
     const backLink = getByRole("link", { name: "Return to Albatross Society" });
     expect(backLink.getAttribute("href")).toBe("/");
