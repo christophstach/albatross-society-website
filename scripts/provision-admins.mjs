@@ -16,8 +16,13 @@ function selectedAdmins(env) {
     const number = String(index + 1);
     if (env.ADMIN_ACCOUNT !== "both" && env.ADMIN_ACCOUNT !== number) return [];
     const password = env[`ADMIN_PASSWORD_${number}`];
-    if (!password || password.trim().length < 20) {
-      throw new Error("Missing or short admin password");
+    if (
+      !password ||
+      password.trim().length < 20 ||
+      password.length > 128 ||
+      /[\r\n]/.test(password)
+    ) {
+      throw new Error("Use a single-line admin password of 20 to 128 characters");
     }
     return [{ email, password }];
   });
