@@ -1,14 +1,11 @@
-import type { APIEvent } from "filesystem-routing/api";
+import { drizzleAdapter } from "@better-auth/drizzle-adapter";
+import { betterAuth } from "better-auth/minimal";
+import { eq } from "drizzle-orm";
+import type { StartMiddleware } from "@solidjs/vite-plugin";
+import type { APIHandler } from "filesystem-routing/api";
+import * as schema from "../db/auth.ts";
 import { createDb, type AppDb } from "../db/client.ts";
-import { extractD1Binding, extractRuntimeEnv, getAuthConfig, type RuntimeEnvInput } from "./env.ts";
-
-export const CF_ACCESS_JWT_HEADER = "Cf-Access-Jwt-Assertion";
-export const CF_ACCESS_COOKIE_NAME = "CF_Authorization";
-export const CF_ACCESS_LOGOUT_URL = "/cdn-cgi/access/logout";
-export const JWKS_CACHE_TTL_MS = 5 * 60 * 1000;
-const NBF_CLOCK_SKEW_SECONDS = 60;
-
-const SAFE_HTTP_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+import { extractD1Binding, extractRuntimeEnv, getAuthConfig } from "./env.ts";
 
 export interface AdminUser {
   readonly id: string;
@@ -17,495 +14,136 @@ export interface AdminUser {
   readonly avatarUrl: string | null;
 }
 
-export interface CookieOptions {
-  readonly httpOnly?: boolean;
-  readonly sameSite?: "Lax" | "Strict" | "None";
-  readonly path?: string;
-  readonly maxAge?: number;
-  readonly secure?: boolean;
+type AuthEvent = { readonly request: Request };
+const noStore = { "Cache-Control": "no-store" };
+
+function failure(status: number, error: string) {
+  return { ok: false, response: Response.json({ error }, { status, headers: noStore }) } as const;
 }
 
-export interface VerifyCloudflareAccessJwtParams {
-  readonly token: string;
-  readonly teamDomain: string;
-  readonly aud: string;
-  readonly fetchFn?: typeof fetch;
-  readonly nowSeconds?: number;
+function isAdmin(user: { email?: string; emailVerified?: boolean }, allowlist: readonly string[]) {
+  return (
+    user.emailVerified === true && !!user.email && allowlist.includes(user.email.toLowerCase())
+  );
 }
 
-export interface VerifiedCloudflareAccessClaims {
-  readonly email: string;
-  readonly sub: string;
-  readonly name: string;
-}
-
-interface JwkWithKid extends JsonWebKey {
-  readonly kid?: string;
-}
-
-interface JwksCacheEntry {
-  readonly keys: readonly JwkWithKid[];
-  readonly expiresAt: number;
-}
-
-interface JwtHeader {
-  readonly alg?: unknown;
-  readonly kid?: unknown;
-}
-
-interface JwtPayload {
-  readonly iss?: unknown;
-  readonly aud?: unknown;
-  readonly exp?: unknown;
-  readonly nbf?: unknown;
-  readonly email?: unknown;
-  readonly sub?: unknown;
-  readonly name?: unknown;
-}
-
-const jwksCache = new Map<string, JwksCacheEntry>();
-
-export function clearJwksCache(): void {
-  jwksCache.clear();
-}
-
-function isRecord(value: unknown): value is RuntimeEnvInput {
-  return typeof value === "object" && value !== null;
-}
-
-export { extractRuntimeEnv } from "./env.ts";
-
-export function bytesToBase64Url(bytes: Uint8Array): string {
-  let binary = "";
-  for (const byte of bytes) {
-    binary += String.fromCharCode(byte);
-  }
-  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
-}
-
-export function base64UrlToBytes(input: string): Uint8Array<ArrayBuffer> | null {
-  try {
-    const normalized = input.replaceAll("-", "+").replaceAll("_", "/");
-    const padLength = (4 - (normalized.length % 4)) % 4;
-    const padded = normalized + "=".repeat(padLength);
-    const binary = atob(padded);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i += 1) {
-      bytes[i] = binary.charCodeAt(i);
-    }
-    return bytes;
-  } catch {
-    return null;
-  }
-}
-
-export function encodeBase64UrlJson(value: unknown): string {
-  const bytes = new TextEncoder().encode(JSON.stringify(value));
-  return bytesToBase64Url(bytes);
-}
-
-export function decodeBase64UrlJson<T>(input: string): T | null {
-  const bytes = base64UrlToBytes(input);
-  if (!bytes) {
-    return null;
-  }
-
-  try {
-    const decoded = new TextDecoder().decode(bytes);
-    return JSON.parse(decoded) as T;
-  } catch {
-    return null;
-  }
-}
-
-export function parseCookies(header: string | null | undefined): Record<string, string> {
-  const cookies: Record<string, string> = {};
-  if (!header) {
-    return cookies;
-  }
-
-  for (const part of header.split(";")) {
-    const trimmed = part.trim();
-    if (!trimmed) {
-      continue;
-    }
-
-    const eqIndex = trimmed.indexOf("=");
-    if (eqIndex <= 0) {
-      continue;
-    }
-
-    const name = trimmed.slice(0, eqIndex).trim();
-    const rawValue = trimmed.slice(eqIndex + 1).trim();
-    if (!name) {
-      continue;
-    }
-
-    try {
-      cookies[name] = decodeURIComponent(rawValue);
-    } catch {
-      cookies[name] = rawValue;
-    }
-  }
-
-  return cookies;
-}
-
-export function serializeCookie(name: string, value: string, options: CookieOptions = {}): string {
-  const segments: string[] = [`${name}=${encodeURIComponent(value)}`];
-
-  if (options.path) {
-    segments.push(`Path=${options.path}`);
-  }
-  if (options.maxAge !== undefined) {
-    segments.push(`Max-Age=${Math.floor(options.maxAge)}`);
-  }
-  if (options.httpOnly) {
-    segments.push("HttpOnly");
-  }
-  if (options.sameSite) {
-    segments.push(`SameSite=${options.sameSite}`);
-  }
-  if (options.secure) {
-    segments.push("Secure");
-  }
-
-  return segments.join("; ");
-}
-
-export function isHttpsRequest(request: Request): boolean {
-  try {
-    return new URL(request.url).protocol === "https:";
-  } catch {
-    return false;
-  }
-}
-
-export function isLocalhostRequest(request: Request): boolean {
-  try {
-    const hostname = new URL(request.url).hostname.toLowerCase();
-    return hostname === "localhost" || hostname === "127.0.0.1";
-  } catch {
-    return false;
-  }
-}
-
-export function verifySameOrigin(request: Request): boolean {
-  if (SAFE_HTTP_METHODS.has(request.method.toUpperCase())) {
-    return true;
-  }
-
-  const originHeader = request.headers.get("origin");
-  if (!originHeader) {
-    return false;
-  }
-
-  try {
-    const requestOrigin = new URL(request.url).origin;
-    const headerOrigin = new URL(originHeader).origin;
-    return headerOrigin === requestOrigin;
-  } catch {
-    return false;
-  }
-}
-
-export function extractCloudflareAccessJwt(request: Request): string | null {
-  const headerToken = request.headers.get(CF_ACCESS_JWT_HEADER)?.trim();
-  if (headerToken) {
-    return headerToken;
-  }
-
-  const cookies = parseCookies(request.headers.get("cookie"));
-  const cookieToken = cookies[CF_ACCESS_COOKIE_NAME]?.trim();
-  return cookieToken || null;
-}
-
-function normalizeTeamDomain(teamDomain: string): string {
-  return teamDomain
-    .trim()
-    .replace(/^https?:\/\//i, "")
-    .replace(/\/+$/, "");
-}
-
-function matchesAudience(claimAud: unknown, expectedAud: string): boolean {
-  if (typeof claimAud === "string") {
-    return claimAud === expectedAud;
-  }
-  if (Array.isArray(claimAud)) {
-    return claimAud.some((entry) => typeof entry === "string" && entry === expectedAud);
-  }
-  return false;
-}
-
-async function fetchJwksKeys(
-  teamDomain: string,
-  fetchFn: typeof fetch,
-  forceRefresh: boolean,
-): Promise<readonly JwkWithKid[] | null> {
-  const cacheKey = teamDomain.toLowerCase();
-  const nowMs = Date.now();
-
-  if (!forceRefresh) {
-    const cached = jwksCache.get(cacheKey);
-    if (cached && cached.expiresAt > nowMs) {
-      return cached.keys;
-    }
-  }
-
-  const certsUrl = `https://${teamDomain}/cdn-cgi/access/certs`;
-  const response = await fetchFn(certsUrl, {
-    method: "GET",
-    headers: { Accept: "application/json" },
-  });
-
-  if (!response.ok) {
-    return null;
-  }
-
-  const data: unknown = await response.json();
-  if (!isRecord(data) || !Array.isArray(data.keys)) {
-    return null;
-  }
-
-  const keys = data.keys.filter((key): key is JwkWithKid => isRecord(key));
-  jwksCache.set(cacheKey, {
-    keys,
-    expiresAt: nowMs + JWKS_CACHE_TTL_MS,
-  });
-
-  return keys;
-}
-
-async function findJwkByKid(
-  teamDomain: string,
-  kid: string,
-  fetchFn: typeof fetch,
-): Promise<JwkWithKid | null> {
-  const keys = await fetchJwksKeys(teamDomain, fetchFn, false);
-  const existing = keys?.find((key) => key.kid === kid);
-  if (existing) {
-    return existing;
-  }
-
-  const refreshedKeys = await fetchJwksKeys(teamDomain, fetchFn, true);
-  return refreshedKeys?.find((key) => key.kid === kid) ?? null;
-}
-
-export async function verifyCloudflareAccessJwt(
-  params: VerifyCloudflareAccessJwtParams,
-): Promise<VerifiedCloudflareAccessClaims | null> {
-  const normalizedDomain = normalizeTeamDomain(params.teamDomain);
-  const expectedAud = params.aud.trim();
-  if (!normalizedDomain || !expectedAud) {
-    return null;
-  }
-
-  const parts = params.token.trim().split(".");
-  if (parts.length !== 3) {
-    return null;
-  }
-
-  const [headerB64, payloadB64, signatureB64] = parts;
-  if (!headerB64 || !payloadB64 || !signatureB64) {
-    return null;
-  }
-
-  const header = decodeBase64UrlJson<JwtHeader>(headerB64);
+// Resolve Worker bindings for this request only. D1 handles cannot be reused across requests.
+function authContext(event: AuthEvent) {
+  const { request } = event;
+  const origin = new URL(request.url).origin;
   if (
-    !header ||
-    !isRecord(header) ||
-    header.alg !== "RS256" ||
-    typeof header.kid !== "string" ||
-    header.kid.trim().length === 0
+    !["GET", "HEAD", "OPTIONS"].includes(request.method) &&
+    request.headers.get("origin") !== origin
   ) {
-    return null;
+    return failure(403, "Forbidden: invalid request origin");
   }
-
-  const payload = decodeBase64UrlJson<JwtPayload>(payloadB64);
-  if (!payload || !isRecord(payload)) {
-    return null;
+  const env = extractRuntimeEnv(event);
+  const binding = extractD1Binding(env);
+  if (!binding) return failure(503, "Database unavailable");
+  const { betterAuthUrl, betterAuthSecret, adminEmails } = getAuthConfig(env);
+  if (!betterAuthUrl || betterAuthSecret.length < 32 || !adminEmails.length) {
+    return failure(503, "Admin authentication is not configured");
   }
+  if (origin !== betterAuthUrl) return failure(403, "Forbidden: unexpected host");
 
-  const expectedIss = `https://${normalizedDomain}`;
-  if (payload.iss !== expectedIss) {
-    return null;
-  }
-
-  if (!matchesAudience(payload.aud, expectedAud)) {
-    return null;
-  }
-
-  const now = params.nowSeconds ?? Math.floor(Date.now() / 1000);
-  if (typeof payload.exp !== "number" || !Number.isFinite(payload.exp) || payload.exp <= now) {
-    return null;
-  }
-
-  if (payload.nbf !== undefined) {
-    if (
-      typeof payload.nbf !== "number" ||
-      !Number.isFinite(payload.nbf) ||
-      payload.nbf > now + NBF_CLOCK_SKEW_SECONDS
-    ) {
-      return null;
-    }
-  }
-
-  const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
-  if (!email) {
-    return null;
-  }
-
-  const signatureBytes = base64UrlToBytes(signatureB64);
-  if (!signatureBytes) {
-    return null;
-  }
-
-  const fetchFn = params.fetchFn ?? fetch;
-
-  try {
-    const jwk = await findJwkByKid(normalizedDomain, header.kid, fetchFn);
-    if (!jwk) {
-      return null;
-    }
-
-    const publicKey = await crypto.subtle.importKey(
-      "jwk",
-      jwk,
-      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-      false,
-      ["verify"],
-    );
-
-    const signingInput = new TextEncoder().encode(`${headerB64}.${payloadB64}`);
-    const isValid = await crypto.subtle.verify(
-      "RSASSA-PKCS1-v1_5",
-      publicKey,
-      signatureBytes,
-      signingInput,
-    );
-
-    if (!isValid) {
-      return null;
-    }
-  } catch {
-    return null;
-  }
-
-  const sub =
-    typeof payload.sub === "string" && payload.sub.trim().length > 0 ? payload.sub.trim() : email;
-  const name =
-    typeof payload.name === "string" && payload.name.trim().length > 0
-      ? payload.name.trim()
-      : email;
-
-  return {
-    email,
-    sub,
-    name,
-  };
+  const db = createDb(binding);
+  const auth = betterAuth({
+    baseURL: betterAuthUrl,
+    secret: betterAuthSecret,
+    database: drizzleAdapter(db, { provider: "sqlite", schema, transaction: false }),
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: true,
+      requireEmailVerification: true,
+    },
+    advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
+    rateLimit: {
+      enabled: true,
+      storage: "database",
+      customRules: { "/sign-in/email": { window: 60, max: 5 } },
+    },
+    databaseHooks: {
+      session: {
+        create: {
+          async before(session) {
+            const [user] = await db
+              .select()
+              .from(schema.user)
+              .where(eq(schema.user.id, session.userId));
+            if (!user || !isAdmin(user, adminEmails)) return false;
+          },
+        },
+      },
+    },
+    session: { disableSessionRefresh: true },
+    onAPIError: { errorURL: betterAuthUrl + "/admin/login" },
+  });
+  return { ok: true, db, auth, adminEmails } as const;
 }
 
 export async function requireAdmin(
-  event: APIEvent,
+  event: AuthEvent,
 ): Promise<
   | { readonly ok: true; readonly user: AdminUser; readonly db: AppDb }
   | { readonly ok: false; readonly response: Response }
 > {
-  if (!verifySameOrigin(event.request)) {
+  const ctx = authContext(event);
+  if (!ctx.ok) return ctx;
+  try {
+    const session = await ctx.auth.api.getSession({ headers: event.request.headers });
+    if (!session) return failure(401, "Unauthorized");
+    const { user } = session;
+    if (!isAdmin(user, ctx.adminEmails)) return failure(403, "Forbidden");
     return {
-      ok: false,
-      response: Response.json(
-        { error: "Forbidden: invalid request origin" },
-        { status: 403, headers: { "Cache-Control": "no-store" } },
-      ),
+      ok: true,
+      db: ctx.db,
+      user: { id: user.id, email: user.email, name: user.name, avatarUrl: user.image ?? null },
     };
+  } catch {
+    return failure(503, "Session unavailable");
   }
-
-  const runtimeEnv = extractRuntimeEnv(event);
-  const d1 = extractD1Binding(runtimeEnv);
-  if (!d1) {
-    return {
-      ok: false,
-      response: Response.json(
-        { error: "Database unavailable" },
-        { status: 503, headers: { "Cache-Control": "no-store" } },
-      ),
-    };
-  }
-
-  const db = createDb(d1);
-  const authConfig = getAuthConfig(runtimeEnv);
-  const hasTeamDomain = Boolean(authConfig.cfAccessTeamDomain);
-  const hasAud = Boolean(authConfig.cfAccessAud);
-
-  if (!hasTeamDomain && !hasAud) {
-    if (isLocalhostRequest(event.request)) {
-      return {
-        ok: true,
-        user: {
-          id: "dev-local",
-          email: authConfig.devAdminEmail || "admin@localhost",
-          name: "Local Dev Admin",
-          avatarUrl: null,
-        },
-        db,
-      };
-    }
-
-    return {
-      ok: false,
-      response: Response.json(
-        { error: "Cloudflare Access is not configured" },
-        { status: 503, headers: { "Cache-Control": "no-store" } },
-      ),
-    };
-  }
-
-  if (!authConfig.cfAccessTeamDomain || !authConfig.cfAccessAud) {
-    return {
-      ok: false,
-      response: Response.json(
-        { error: "Cloudflare Access is not configured" },
-        { status: 503, headers: { "Cache-Control": "no-store" } },
-      ),
-    };
-  }
-
-  const token = extractCloudflareAccessJwt(event.request);
-  if (!token) {
-    return {
-      ok: false,
-      response: Response.json(
-        { error: "Unauthorized" },
-        { status: 401, headers: { "Cache-Control": "no-store" } },
-      ),
-    };
-  }
-
-  const claims = await verifyCloudflareAccessJwt({
-    token,
-    teamDomain: authConfig.cfAccessTeamDomain,
-    aud: authConfig.cfAccessAud,
-  });
-
-  if (!claims) {
-    return {
-      ok: false,
-      response: Response.json(
-        { error: "Unauthorized" },
-        { status: 401, headers: { "Cache-Control": "no-store" } },
-      ),
-    };
-  }
-
-  return {
-    ok: true,
-    user: {
-      id: claims.sub,
-      email: claims.email,
-      name: claims.name,
-      avatarUrl: null,
-    },
-    db,
-  };
 }
+
+// Expose sign-in only, keeping registration and credential management private.
+// Use the HTTP handler for Better Auth's D1-backed rate limit, and return only the cookie.
+export const signIn: APIHandler = async (event) => {
+  const ctx = authContext(event);
+  if (!ctx.ok) return ctx.response;
+  const response = await ctx.auth.handler(event.request);
+  if (!response.ok) {
+    if (response.status === 429) return failure(429, "Too many requests").response;
+    if (response.status >= 500) return failure(503, "Sign-in unavailable").response;
+    return failure(401, "Invalid email or password").response;
+  }
+  const headers = new Headers(noStore);
+  for (const cookie of response.headers.getSetCookie()) headers.append("Set-Cookie", cookie);
+  return Response.json({ ok: true }, { headers });
+};
+
+export const signOut: APIHandler = async (event) => {
+  const ctx = authContext(event);
+  if (!ctx.ok) return ctx.response;
+  const { headers } = await ctx.auth.api.signOut({
+    headers: event.request.headers,
+    returnHeaders: true,
+  });
+  headers.set("Cache-Control", "no-store");
+  return Response.json({ ok: true, logoutUrl: "/admin/login" }, { headers });
+};
+
+export const protectAdminPages: StartMiddleware = async (event, next) => {
+  const path = new URL(event.request.url).pathname.replace(/\/+$/, "").toLowerCase();
+  if (path !== "/admin" && !path.startsWith("/admin/")) return next();
+  event.response.headers.set("Cache-Control", "no-store");
+  if (path === "/admin/login") return next();
+
+  const result = await requireAdmin(event);
+  if (result.ok) return next();
+  const status = result.response.status;
+  const error =
+    status === 401 ? "" : status === 403 ? "?error=unauthorized" : "?error=not_configured";
+  return new Response(null, {
+    status: 303,
+    headers: { ...noStore, Location: "/admin/login" + error },
+  });
+};
