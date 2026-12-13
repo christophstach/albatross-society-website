@@ -137,13 +137,15 @@ Configure the repository under **Settings → Secrets and variables → Actions*
 
 Better Auth stores users, accounts, sessions and verification data in the existing D1 database. Alchemy applies SQL migrations from `drizzle/`, generates a random `BETTER_AUTH_SECRET` once per stage and preserves it in state. Keep that state private and persistent. Alchemy binds the generated value as a Worker secret. Production uses `SITE_URL` as `BETTER_AUTH_URL`.
 
-Sign-in requires both a privately provisioned email/password account and a matching address in `ADMIN_EMAILS`. There is no public registration. For local sign-in, set `ADMIN_EMAILS` in an ignored `.env` and run `pnpm infra:dev` for the local Worker with D1. Visit `http://localhost:8787/admin/login`. Plain `pnpm dev` is suitable for public pages and lacks the Worker bindings.
+Sign-in requires both a privately provisioned email/password account and a matching address in `ADMIN_EMAILS`. There is no public registration.
+
+For local sign-in, set `ADMIN_EMAILS` in an ignored `.env` and run `pnpm infra:dev` for the local Worker with D1. Seed a matching test account separately in local D1 before visiting `http://localhost:8787/admin/login`. The GitHub Actions provisioning workflow only updates production D1. Plain `pnpm dev` is suitable for public pages and lacks the Worker bindings.
 
 ### Provision or reset an admin password
 
 After deployment and D1 migration, use the [private provisioning workflow](.github/workflows/provision-admins.yml) on `main`. It runs [the provisioning script](scripts/provision-admins.mjs) with the existing Cloudflare credentials.
 
-1. Check the order of the two addresses in `ADMIN_EMAILS`. Generate a distinct password of at least 20 characters for each selected account in a password manager.
+1. Check the order of the two addresses in `ADMIN_EMAILS`. Use a password manager to generate a distinct password for each selected account. Each password must contain 20–128 characters with no carriage returns or line feeds (CR/LF).
 2. Set temporary GitHub Actions **secrets** `ADMIN_PASSWORD_1` and/or `ADMIN_PASSWORD_2` for the first and second addresses respectively. Never enter a password in workflow inputs.
 3. Run the workflow manually on `main`. Select `both` for initial setup, or `1` or `2` for a single account. Confirm successful completion and delete the temporary password secrets. Share each password only with its intended recipient through a private channel.
 
