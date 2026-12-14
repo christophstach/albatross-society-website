@@ -1,11 +1,8 @@
 # Project Agent Instructions
 
-## Orchestration & Delivery
+## Delivery
 
-- **Work directly by default.** Answer questions, investigate issues, and implement cohesive low-risk changes (including bug fixes, UI, CSS, copy, docs and tests) without loading the orchestrator, spawning workers or creating orchestration artifacts. Multiple steps, files, checks or a commit alone do not trigger orchestration.
-- **Escalate only when warranted.** Use `orchestrator` (`.agents/skills/orchestrator/SKILL.md`) when explicitly requested, for routine GitHub Actions edits (`LIGHT`), substantial features or refactors benefiting from parallel work or independent review (`STANDARD`), and high-risk work such as authentication, security, database migrations or production infrastructure (`STRICT`). Highest risk wins. Reassess if scope changes.
-- In orchestrated runs, follow the skill's Hybrid Delegation and isolation rules. All modes retain the approval, verification and delivery rules below.
-- **Delivery Mode (`delivery_mode: direct_main`):** In this repository, direct delivery to `main` is preferred—do not create extra pull requests unless explicitly requested. During orchestrated work, still isolate active edits in temporary worktrees so `main` stays clean while work is in progress. Once all verification gates pass, fast-forward/merge directly into `main`, push to `origin/main`, and clean up temporary worktrees and `orch/<run_id>/*` branches.
+- Work directly by default. Once verification passes, integrate changes into `main` and push to `origin/main`. Create pull requests only when explicitly requested.
 - Never force-push (`--force`) or rewrite history on `main`, and always pause with a clear, non-cryptic, plain-language decision (preferring `ask_question`, matching the user's language, and hiding internal IDs/rule codes) for unapproved breaking changes, public API or schema edits, new dependencies, destructive operations, or merge conflicts.
 - Keep `.worktrees/` ignored in `.gitignore`.
 
