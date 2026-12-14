@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import {
   checkGoogleDeployment,
   checkPlan,
+  productionRecoveryPoint,
   resolveOrigin,
   summarizePlan,
   verifyStaging,
@@ -122,4 +123,35 @@ it("outputs only expected resource IDs and fixed action counts", () => {
   expect(summary).toContain("Missing IDs — Database");
   expect(summary).toContain("replace 4");
   expect(summary).not.toContain("sensitive");
+});
+
+it("checks a production-only recovery point without disclosing private identifiers", async () => {
+  let bookmark = "private-bookmark";
+  let uuid = "private-id";
+  let percentage = 100;
+  const request = async (path) => {
+    if (path.endsWith("/settings"))
+      return { bindings: [{ type: "d1", name: "DB", id: "private-id" }] };
+    if (path.endsWith("/deployments"))
+      return {
+        deployments: [
+          {
+            created_on: "2026-01-01T00:00:00Z",
+            versions: [{ version_id: "private-version", percentage }],
+          },
+        ],
+      };
+    if (path.startsWith("/d1/database?")) return [{ name: "albatross-society-db", uuid }];
+    expect(path).toMatch(/^\/d1\/database\/private-id\/time_travel\/bookmark\?timestamp=/);
+    return { bookmark };
+  };
+  const summary = await productionRecoveryPoint(request);
+  expect(summary).toContain("2026-01-01T00:00:00.000Z");
+  expect(summary).not.toContain("private");
+  bookmark = "";
+  await expect(productionRecoveryPoint(request)).rejects.toThrow("recovery point");
+  percentage = 50;
+  await expect(productionRecoveryPoint(request)).rejects.toThrow("version");
+  uuid = "staging";
+  await expect(productionRecoveryPoint(request)).rejects.toThrow("mismatch");
 });

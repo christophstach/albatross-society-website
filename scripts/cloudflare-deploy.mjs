@@ -103,6 +103,37 @@ export async function checkGoogleDeployment(env, request = cloudflare) {
     );
 }
 
+// Keep the backup inside D1. Only timestamps go into the public Actions summary.
+export async function productionRecoveryPoint(request = cloudflare) {
+  const script = "/workers/scripts/" + stackName;
+  const { bindings } = await request(script + "/settings");
+  const db = bindings.find((row) => row.type === "d1" && row.name === "DB");
+  const id = db?.id ?? db?.database_id;
+  const databases = await request("/d1/database?name=albatross-society-db");
+  if (!id || !databases.some((row) => row.name === "albatross-society-db" && row.uuid === id))
+    throw new Error("Production database mismatch");
+  const result = await request(script + "/deployments");
+  const latest = (result.deployments ?? result).toSorted(
+    (a, b) => Date.parse(b.created_on) - Date.parse(a.created_on),
+  )[0];
+  const version = latest?.versions?.[0];
+  if (!version?.version_id || version.percentage !== 100 || latest.versions.length !== 1)
+    throw new Error("Cannot identify active production version");
+  const deployed = new Date(latest.created_on).toISOString();
+  const timestamp = new Date().toISOString();
+  const { bookmark } = await request(
+    "/d1/database/" +
+      encodeURIComponent(id) +
+      "/time_travel/bookmark?timestamp=" +
+      encodeURIComponent(timestamp),
+  );
+  if (typeof bookmark !== "string" || !bookmark.trim())
+    throw new Error("Missing D1 recovery point");
+  return (
+    "Verified D1 Time Travel at " + timestamp + ". Previous Worker deployment at " + deployed + "."
+  );
+}
+
 async function deploy(stage) {
   const Alchemist = await import("alchemy/Alchemist");
   const Effect = await import("effect/Effect");
@@ -113,6 +144,10 @@ async function deploy(stage) {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, summarizePlan(plan) + "\n\n");
     checkPlan(plan, stage);
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, "Plan checks passed. Applying changes.\n\n");
+    if (stage === "production" && process.env.GOOGLE_CUTOVER_READY === "true") {
+      const recovery = yield* Effect.promise(() => productionRecoveryPoint());
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY, recovery + "\n\n");
+    }
     yield* Alchemist.apply(plan);
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, "Alchemy deployment complete.\n\n");
   });
