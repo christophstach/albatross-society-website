@@ -66,6 +66,7 @@ jobs:
       (github.event_name == 'workflow_dispatch' ||
        (github.event_name == 'push' && vars.DEPLOY_PAUSED != 'true'))
     runs-on: ubuntu-latest
+    environment: ${{ inputs.stage || 'staging' }}
     concurrency:
       group: ${{ inputs.stage == 'production' && 'deploy-prod' || 'deploy-staging' }}
       cancel-in-progress: false

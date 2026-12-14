@@ -128,13 +128,13 @@ Every run includes `pnpm check` and a production build. Pull requests targeting 
 
 Both stages use the `albatross-society-website` stack with separate Cloudflare state, databases, buckets and generated Better Auth secrets. Staging starts with its own migrations and no production accounts or uploads. Its deployment summary links to the staging site after checking live bindings.
 
-Configure the repository under **Settings → Secrets and variables → Actions**.
+Keep shared Cloudflare credentials and variables under **Settings → Secrets and variables → Actions**. Under **Settings → Environments**, configure `staging` and `production` for deployments from `main` only. The deploy job selects the matching environment. Pushes use staging when enabled.
 
 ### Secrets
 
 - `CLOUDFLARE_API_TOKEN` — Scope the token to the target account. Grant Workers Scripts, D1 and R2 edit permissions, plus Account Settings and Secrets Store permissions for Alchemy's remote `Cloudflare.state()` store. When binding a custom domain, also grant permission to read the target zone and manage the Worker domain there.
 - `CLOUDFLARE_ACCOUNT_ID` — The target account's 32-character hexadecimal ID.
-- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` — Credentials for a Google OAuth web application. Alchemy binds both as Worker secrets. Keep them out of source control, build logs and `VITE_*` variables.
+- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` — Set both as environment secrets separately in `staging` and `production` using each environment’s Google OAuth web client. Avoid repository-level copies because GitHub falls back to repository secrets when an environment secret is missing. Alchemy binds both as Worker secrets. Keep them out of source control, build logs and `VITE_*` variables.
 
 ### Variables
 
@@ -157,7 +157,7 @@ The only sign-in provider is Google. The first successful login creates a new ad
 
 ### OAuth configuration
 
-In the [Google Cloud console](https://console.cloud.google.com/auth/clients), create a Web application client and register these exact authorized redirect URIs.
+In the [Google Cloud console](https://console.cloud.google.com/auth/clients), create a separate Web application client for each environment and register its corresponding authorized redirect URI.
 
 | Environment  | Redirect URI                                                                                                                                                                                                   |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
