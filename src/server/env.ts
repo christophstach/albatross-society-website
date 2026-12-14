@@ -13,6 +13,8 @@ export interface SiteConfigShape {
 export interface AuthEnvConfig {
   readonly betterAuthUrl: string;
   readonly betterAuthSecret: string;
+  readonly googleClientId: string;
+  readonly googleClientSecret: string;
   readonly adminEmails: readonly string[];
 }
 
@@ -78,11 +80,15 @@ const authConfigProgram: Effect.Effect<AuthEnvConfig, Config.ConfigError> = Effe
   function* () {
     const betterAuthUrl = yield* readAuthString("BETTER_AUTH_URL");
     const betterAuthSecret = yield* readAuthString("BETTER_AUTH_SECRET");
+    const googleClientId = yield* readAuthString("GOOGLE_CLIENT_ID");
+    const googleClientSecret = yield* readAuthString("GOOGLE_CLIENT_SECRET");
     const adminEmails = yield* readAuthString("ADMIN_EMAILS");
 
     return {
       betterAuthUrl: normalizeAuthOrigin(betterAuthUrl),
       betterAuthSecret: betterAuthSecret.trim(),
+      googleClientId: googleClientId.trim(),
+      googleClientSecret: googleClientSecret.trim(),
       adminEmails: [
         ...new Set(
           adminEmails
@@ -234,6 +240,8 @@ export function getAuthConfig(env?: RuntimeEnvInput): AuthEnvConfig {
       Effect.orElseSucceed((): AuthEnvConfig => ({
         betterAuthUrl: "",
         betterAuthSecret: "",
+        googleClientId: "",
+        googleClientSecret: "",
         adminEmails: [],
       })),
     ),

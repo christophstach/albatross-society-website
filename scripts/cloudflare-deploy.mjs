@@ -77,6 +77,32 @@ export function checkPlan(plan, stage) {
     throw new Error("Unexpected Alchemy plan");
 }
 
+const googleKeys = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"];
+const hasGoogleBindings = (bindings) =>
+  googleKeys.every((key) => bindings.some((row) => row.name === key && row.type === "secret_text"));
+
+async function productionGoogleConfigured(request) {
+  const { bindings } = await request(`/workers/scripts/${stackName}/settings`);
+  return hasGoogleBindings(bindings);
+}
+
+class GoogleConfigError extends Error {}
+
+export async function checkGoogleDeployment(env, request = cloudflare) {
+  if (googleKeys.some((key) => !env[key]?.trim()))
+    throw new GoogleConfigError(
+      "Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in GitHub Actions secrets.",
+    );
+  if (
+    env.ALCHEMY_STAGE === "production" &&
+    env.GOOGLE_CUTOVER_READY !== "true" &&
+    !(await productionGoogleConfigured(request).catch(() => false))
+  )
+    throw new GoogleConfigError(
+      "Confirm staging Google sign-in and the production D1 backup before the first production migration.",
+    );
+}
+
 async function deploy(stage) {
   const Alchemist = await import("alchemy/Alchemist");
   const Effect = await import("effect/Effect");
@@ -107,6 +133,7 @@ export async function verifyStaging(site, request = cloudflare) {
     (db?.id ?? db?.database_id) !== matches[0].uuid ||
     binding("MEDIA", "r2_bucket")?.bucket_name !== "albatross-society-media-staging" ||
     !binding("BETTER_AUTH_SECRET", "secret_text") ||
+    !hasGoogleBindings(bindings) ||
     binding("ALCHEMY_STAGE", "plain_text")?.text !== "staging" ||
     ["SITE_URL", "VITE_SITE_URL", "BETTER_AUTH_URL"].some(
       (key) => binding(key, "plain_text")?.text !== site,
@@ -131,10 +158,19 @@ if (import.meta.main) {
         break;
       }
       case "deploy":
+        await checkGoogleDeployment(env).catch((error) => {
+          if (error instanceof GoogleConfigError)
+            appendFileSync(env.GITHUB_STEP_SUMMARY, error.message + "\n");
+          throw error;
+        });
         await deploy(stage);
         break;
       case "verify":
-        if (stage !== "staging") throw new Error("Expected staging");
+        if (stage === "production") {
+          if (!(await productionGoogleConfigured(cloudflare)))
+            throw new Error("Missing Google bindings");
+          break;
+        }
         await verifyStaging(env.SITE_URL);
         appendFileSync(
           env.GITHUB_STEP_SUMMARY,

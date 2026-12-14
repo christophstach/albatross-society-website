@@ -1,4 +1,3 @@
-import { createHash, webcrypto } from "node:crypto";
 import { cleanup, fireEvent, render, waitFor } from "@solidjs/testing-library";
 import { flush, type Component } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -534,6 +533,17 @@ describe("PrivacyPage", () => {
   );
 });
 
+function DualConsumer() {
+  const all = useJourneys();
+  const published = usePublishedJourneys();
+  return (
+    <div>
+      <span data-testid="all-title">{all()[0]?.title.en}</span>
+      <span data-testid="published-title">{published()[0]?.title.en}</span>
+    </div>
+  );
+}
+
 describe("journeysStore", () => {
   it("deduplicates concurrent /api/journeys fetches across multiple consumers", async () => {
     resetJourneysCacheForTests();
@@ -549,17 +559,6 @@ describe("journeysStore", () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
       return Response.json({ journeys: [updatedJourney] }, { status: 200 });
     });
-
-    function DualConsumer() {
-      const all = useJourneys();
-      const published = usePublishedJourneys();
-      return (
-        <div>
-          <span data-testid="all-title">{all()[0]?.title.en}</span>
-          <span data-testid="published-title">{published()[0]?.title.en}</span>
-        </div>
-      );
-    }
 
     const { getByTestId } = render(() => <DualConsumer />);
 
@@ -769,183 +768,68 @@ describe("AdminLoginPage", () => {
     window.history.replaceState(null, "", "/");
   });
 
-  it("shows only the browser code, preserves the proof on retry and clears it after setup", async () => {
-    vi.stubGlobal("crypto", webcrypto);
-    const email = "some.editor@example.test";
-    const newPassword = "b".repeat(24);
-    const fetchMock = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(Response.json({}, { status: 401 }))
-      .mockResolvedValueOnce(Response.json({ ok: true, mustChangePassword: true }))
-      .mockResolvedValueOnce(Response.json({ ok: true }));
-    const { getByRole, getByLabelText, queryByLabelText } = render(() => <AdminLoginPage />);
-    const requestCode = async () => {
-      fireEvent.input(getByLabelText("Email address"), { target: { value: email } });
-      fireEvent.input(getByLabelText("Password"), {
-        target: { value: " " + email.toUpperCase() + " " },
-      });
-      fireEvent.click(getByRole("button", { name: "Sign In" }));
-      const code = await waitFor(() => getByLabelText("Browser code") as HTMLInputElement);
-      expect(code.readOnly).toBe(true);
-      expect(code.value).toMatch(/^[a-f0-9]{64}$/);
-      return code.value;
-    };
-    const code = await requestCode();
-    expect(fetchMock).not.toHaveBeenCalled();
-    const proceed = getByRole("button", { name: "Continue after approval" });
-    fireEvent.click(proceed);
-    await waitFor(() => expect(getByRole("alert").textContent).toContain("awaiting approval"));
-    const proof = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)).password;
-    expect(proof).toMatch(/^setup-v1:[0-9a-f]{64}$/);
-    expect(createHash("sha256").update(proof).digest("hex")).toBe(code);
-    expect(document.body.innerHTML).not.toContain(proof);
-    expect(window.location.href).not.toContain(proof);
-    fireEvent.click(proceed);
-    const save = await waitFor(() => getByRole("button", { name: "Save password" }));
-    expect(fetchMock.mock.calls[1]?.[1]?.body).toBe(fetchMock.mock.calls[0]?.[1]?.body);
-    expect(queryByLabelText("Temporary password")).toBeNull();
-    expect(queryByLabelText("Browser code")).toBeNull();
-    fireEvent.input(getByLabelText("New password"), { target: { value: email } });
-    fireEvent.input(getByLabelText("Confirm new password"), { target: { value: email } });
-    fireEvent.click(save);
-    await waitFor(() =>
-      expect(getByRole("alert").textContent).toContain("Choose a different password"),
-    );
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    fireEvent.input(getByLabelText("New password"), { target: { value: newPassword } });
-    fireEvent.input(getByLabelText("Confirm new password"), { target: { value: newPassword } });
-    fireEvent.click(save);
-    await waitFor(() => expect(getByRole("status").textContent).toContain("Sign in again"));
-    expect(JSON.parse(String(fetchMock.mock.calls[2]?.[1]?.body))).toEqual({
-      currentPassword: proof,
-      newPassword,
-    });
-    const secondCode = await requestCode();
-    expect(secondCode).not.toBe(code);
-    fireEvent.click(getByRole("button", { name: "Cancel setup" }));
-    await waitFor(() => getByLabelText("Password"));
-    expect(await requestCode()).not.toBe(secondCode);
-  });
-
-  it("keeps a temporary login on the password form until the new credential is saved", async () => {
-    const currentPassword = "a".repeat(24);
-    const newPassword = "b".repeat(24);
-    const fetchMock = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(Response.json({ ok: true, mustChangePassword: true }))
-      .mockResolvedValueOnce(Response.json({ ok: true }));
-    const { getByRole, getByLabelText, queryByLabelText } = render(() => <AdminLoginPage />);
-    fireEvent.input(getByLabelText("Email address"), { target: { value: "editor@example.test" } });
-    fireEvent.input(getByLabelText("Password"), { target: { value: currentPassword } });
-    fireEvent.click(getByRole("button", { name: "Sign In" }));
-    const submit = await waitFor(() => getByRole("button", { name: "Save password" }));
-    expect(window.location.search).toBe("?change=1");
-    expect(queryByLabelText("Email address")).toBeNull();
-    const temporaryPassword = getByLabelText("Temporary password") as HTMLInputElement;
-    expect(temporaryPassword.value).toBe("");
-    fireEvent.input(temporaryPassword, { target: { value: currentPassword } });
-    expect(getByLabelText("New password").getAttribute("autocomplete")).toBe("new-password");
-    for (const invalid of ["short", currentPassword, "x".repeat(129)]) {
-      fireEvent.input(getByLabelText("New password"), { target: { value: invalid } });
-      fireEvent.input(getByLabelText("Confirm new password"), { target: { value: invalid } });
-      fireEvent.click(submit);
-      flush();
-      expect(getByRole("alert").textContent).toContain("Choose a different password");
-    }
-    fireEvent.input(getByLabelText("New password"), { target: { value: newPassword } });
-    fireEvent.click(submit);
-    await waitFor(() => expect(getByRole("alert").textContent).toContain("do not match"));
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-
-    fireEvent.input(getByLabelText("Confirm new password"), { target: { value: newPassword } });
-    fireEvent.click(submit);
-    await waitFor(() => expect(getByRole("status").textContent).toContain("Sign in again"));
-    expect(fetchMock).toHaveBeenLastCalledWith(
-      "/api/auth/change-password",
-      expect.objectContaining({
-        method: "POST",
-        credentials: "same-origin",
-        body: JSON.stringify({ currentPassword, newPassword }),
-      }),
-    );
-    expect(window.location.search).toBe("");
-    expect((getByLabelText("Password") as HTMLInputElement).value).toBe("");
-    expect(queryByLabelText("New password")).toBeNull();
-  });
-
-  it("recovers from a rejected change and returns to sign-in for expired sessions", async () => {
-    window.history.replaceState(null, "", "/admin/login?change=1");
-    vi.spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(Response.json({ message: "private" }, { status: 400 }))
-      .mockResolvedValueOnce(Response.json({}, { status: 401 }));
-    const { getByLabelText, getByRole } = render(() => <AdminLoginPage />);
-    fireEvent.input(getByLabelText("Temporary password"), { target: { value: "a".repeat(24) } });
-    fireEvent.input(getByLabelText("New password"), { target: { value: "b".repeat(24) } });
-    fireEvent.input(getByLabelText("Confirm new password"), { target: { value: "b".repeat(24) } });
-    const save = getByRole("button", { name: "Save password" });
-    fireEvent.click(save);
-    await waitFor(() =>
-      expect(getByRole("alert").textContent).toContain("Check your temporary password"),
-    );
-    fireEvent.click(save);
-    await waitFor(() => expect(getByRole("alert").textContent).toContain("session has ended"));
-    expect(getByRole("button", { name: "Sign In" })).toBeTruthy();
-  });
-
-  it("allows sign-out during a mandatory password change", async () => {
-    window.history.replaceState(null, "", "/admin/login?change=1");
-    const fetchMock = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(Response.json({ ok: true }));
+  it.each([
+    ["unauthorized", "does not have admin access"],
+    ["access_denied", "Google sign-in was cancelled"],
+    ["not_configured", "temporarily unavailable"],
+    ["unknown-error", "Unable to sign in"],
+  ])("explains the %s callback error", (error, message) => {
+    window.history.replaceState(null, "", "/admin/login?error=" + error);
     const { getByRole } = render(() => <AdminLoginPage />);
-    fireEvent.click(getByRole("button", { name: "Sign Out" }));
-    await waitFor(() => expect(getByRole("button", { name: "Sign In" })).toBeTruthy());
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/api/auth/logout",
-      expect.objectContaining({ method: "POST" }),
+    expect(getByRole("alert").textContent).toContain(message);
+    expect(getByRole("button", { name: "Sign in with Google" }).hasAttribute("disabled")).toBe(
+      false,
     );
-    expect(window.location.search).toBe("");
   });
 
-  it.each([401, 403, 429, 503])(
-    "posts credentials to Better Auth and allows retry on %i",
+  it("opens Google's account selection page after starting sign-in", async () => {
+    const url = "https://accounts.google.com/o/oauth2/v2/auth";
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({ url }));
+    const { getByRole } = render(() => <AdminLoginPage />);
+    const button = getByRole("button", { name: "Sign in with Google" });
+    const replace = vi.fn();
+    vi.stubGlobal(
+      "window",
+      Object.create(window, { location: { value: { replace, search: "" } } }),
+    );
+    fireEvent.click(button);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(url));
+  });
+
+  it.each([429, 503, 500, 200])(
+    "handles failed or unsafe sign-in responses (%i)",
     async (status) => {
       const fetchMock = vi
         .spyOn(globalThis, "fetch")
-        .mockResolvedValueOnce(Response.json({ message: "Private server details" }, { status }));
-      const { getByRole, getByLabelText } = render(() => <AdminLoginPage />);
-      const email = getByLabelText("Email address");
-      const password = getByLabelText("Password");
-      expect(email.getAttribute("autocomplete")).toBe("username");
-      expect(password.getAttribute("type")).toBe("password");
-      expect(password.getAttribute("autocomplete")).toBe("current-password");
-      fireEvent.input(email, { target: { value: "editor@example.test" } });
-      fireEvent.input(password, { target: { value: "test input" } });
-      fireEvent.click(getByRole("button", { name: "Sign In" }));
+        .mockResolvedValueOnce(
+          Response.json(
+            { url: "https://accounts.google.com.example.org", error: "Private details" },
+            { status },
+          ),
+        );
+      const { getByRole } = render(() => <AdminLoginPage />);
+      const button = getByRole("button", { name: "Sign in with Google" });
+      fireEvent.click(button);
       expect(fetchMock).toHaveBeenCalledWith(
-        "/api/auth/sign-in/email",
+        "/api/auth/sign-in/google",
         expect.objectContaining({
           method: "POST",
           credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
+          redirect: "error",
         }),
       );
-      expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
-        email: "editor@example.test",
-        password: "test input",
-      });
       await waitFor(() => {
         expect(getByRole("alert").textContent).toContain(
           status === 503 || status === 429 ? "temporarily unavailable" : "Unable to sign in",
         );
-        expect(getByRole("alert").textContent).not.toContain("Private server details");
-        expect(getByRole("button", { name: "Sign In" }).hasAttribute("disabled")).toBe(false);
+        expect(getByRole("alert").textContent).not.toContain("Private details");
+        expect(button.hasAttribute("disabled")).toBe(false);
       });
     },
   );
 
-  it("renders a single h1, email sign-in form, and noindex/nofollow metadata", async () => {
-    const { getAllByRole, getByRole } = render(() => (
+  it("renders a single h1, Google sign-in button, and noindex/nofollow metadata", async () => {
+    const { container, getAllByRole, getByRole } = render(() => (
       <I18nProvider locale="en">
         <AdminLoginPage />
       </I18nProvider>
@@ -954,7 +838,11 @@ describe("AdminLoginPage", () => {
     expect(getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(getByRole("heading", { level: 1, name: "Admin Sign In" })).toBeTruthy();
 
-    expect(getByRole("button", { name: "Sign In" }).hasAttribute("disabled")).toBe(false);
+    expect(getAllByRole("button")).toHaveLength(1);
+    expect(container.querySelector("input")).toBeNull();
+    expect(getByRole("button", { name: "Sign in with Google" }).hasAttribute("disabled")).toBe(
+      false,
+    );
 
     const backLink = getByRole("link", { name: "Return to Albatross Society" });
     expect(backLink.getAttribute("href")).toBe("/");

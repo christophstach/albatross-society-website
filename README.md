@@ -134,6 +134,7 @@ Configure the repository under **Settings → Secrets and variables → Actions*
 
 - `CLOUDFLARE_API_TOKEN` — Scope the token to the target account. Grant Workers Scripts, D1 and R2 edit permissions, plus Account Settings and Secrets Store permissions for Alchemy's remote `Cloudflare.state()` store. When binding a custom domain, also grant permission to read the target zone and manage the Worker domain there.
 - `CLOUDFLARE_ACCOUNT_ID` — The target account's 32-character hexadecimal ID.
+- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` — Credentials for a Google OAuth web application. Alchemy binds both as Worker secrets. Keep them out of source control, build logs and `VITE_*` variables.
 
 ### Variables
 
@@ -144,7 +145,7 @@ Configure the repository under **Settings → Secrets and variables → Actions*
 
 ### Deployment safeguards
 
-Production deployments run separately from admin provisioning and verify the original Worker, database, media and authentication identities before and after deployment. Keep the legacy `prod` state for these checks and recovery. Never deploy or destroy `prod`.
+Production deployments verify the original Worker, database, media and authentication identities before and after deployment. Keep the legacy `prod` state for these checks and recovery. Never deploy or destroy `prod`.
 
 The workflow checks the Alchemy plan and applies it under the same state lease. It rejects creation in production and rejects replacement, deletion and adoption in either environment. If verification fails, inspect resource ownership before retrying. Verify public DNS and the custom domain separately.
 
@@ -152,24 +153,26 @@ The workflow checks the Alchemy plan and applies it under the same state lease. 
 
 Better Auth stores users, accounts, sessions and verification data in the existing D1 database. Alchemy applies SQL migrations from `drizzle/`, generates a random `BETTER_AUTH_SECRET` once per stage and preserves it in state. Keep that state private and persistent. Alchemy binds the generated value as a Worker secret. Production uses `SITE_URL` as `BETTER_AUTH_URL`.
 
-Sign-in requires a privately provisioned account whose email is both approved and enabled in `ADMIN_EMAILS`. There is no public registration. During setup, D1 stores a browser fingerprint and an expiry time. Before opening any admin page or using admin APIs, the administrator must replace this approval with a personal password. D1 then stores only its Better Auth hash.
+The only sign-in provider is Google. The first successful login creates a new administrator if Google verifies the email and that exact address appears in both the [approved list](src/server/approved-admins.ts) and `ADMIN_EMAILS`. Every session check enforces the same allowlist.
 
-For local sign-in, set `ADMIN_EMAILS` in an ignored `.env` and run `pnpm infra:dev` for the local Worker with D1. Seed a matching test account separately in local D1 before visiting `http://localhost:8787/admin/login`. The GitHub Actions provisioning workflow only updates production D1. Plain `pnpm dev` is suitable for public pages and lacks the Worker bindings.
+### OAuth configuration
 
-### First sign-in or password reset
+In the [Google Cloud console](https://console.cloud.google.com/auth/clients), create a Web application client and register these exact authorized redirect URIs.
 
-Deploy the updated login page and Worker to production first. Set `ADMIN_EMAILS` to both [approved addresses](src/server/approved-admins.ts) in the exact order shown. Use one [Provision admin accounts](.github/workflows/provision-admins.yml) run per person. No password secrets or email delivery are needed.
+| Environment  | Redirect URI                                                                                                                                                                                                   |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local Worker | `http://localhost:8787/api/auth/callback/google`                                                                                                                                                               |
+| Staging      | Use `https://albatross-society-website-staging.albatross-society.workers.dev/api/auth/callback/google`. With the optional custom domain, use `https://staging.albatross-society.com/api/auth/callback/google`. |
+| Production   | `https://albatross-society.com/api/auth/callback/google`                                                                                                                                                       |
 
-1. The administrator opens `/admin/login` on the production domain, enters their approved email address in both fields and submits the form. Keep this tab open. The browser generates a private random value and displays its public fingerprint.
-2. The operator confirms the person's identity and browser code directly with them. On GitHub, select **Actions → Provision admin accounts → Run workflow** on `main`. Choose account `1` or `2` in the configured order and paste only the public browser code. Check **Reset** only when replacing an established password. Approval revokes sessions for the selected account.
-3. Within 15 minutes of approval, the administrator continues in the same tab, chooses a unique password of 20–128 characters and signs in again with that password. The email address alone cannot open a session. The private browser value and the chosen password stay out of GitHub.
-4. If the tab is closed, reloaded or the approval expires, repeat the process with a fresh code. A new approval replaces any pending one for this account.
+For local sign-in, set `ADMIN_EMAILS`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in an ignored `.env`. Run `pnpm infra:dev` and open `http://localhost:8787/admin/login`. Plain `pnpm dev` lacks the Worker bindings.
 
-### Production verification and rollback
+### Migration and verification
 
-- Record the current Worker version before deployment. Verify the deployment and D1 migration completed and privately provision the approved accounts before testing.
-- In a browser without a Better Auth session, confirm `/admin` redirects to sign-in and `/api/auth/me` returns 401. Confirm each provisioned administrator must change their password before accessing admin data, can sign back in with the new password, reload the dashboard, open journeys, media and inquiries, then sign out. Verify the session is rejected after logout. Check that an unlisted account is denied.
-- Verify public pages and monitor Worker errors. To roll back, restore a previous Worker version that supports Better Auth with its existing bindings. Keep the additive D1 tables in place and preserve Alchemy state.
+1. Configure the GitHub secrets and enabled admins. Deploy staging. Migration `0005_google_only_auth.sql` clears all prior users, accounts, sessions, verification records and rate limits in the target database. Journeys, media and inquiries remain intact.
+2. Verify that anonymous visits to `/admin` redirect to sign-in and `/api/auth/me` returns 401. Test sign-in with both approved admins, reload the dashboard, inspect journeys, media and inquiries, then sign out. Verify that the session stops working and an unlisted account cannot register. Check cancellation and retry.
+3. Before the first production migration, record the current Worker version and make a private, recoverable backup of production D1. Confirm the production redirect URI. Select `production` in **Deploy** and check the first migration box only after staging sign-in and the backup succeed.
+4. Repeat the checks in production, verify public pages and monitor Worker errors. If rollback is necessary, coordinate recovery of the previous database schema and matching Worker. Reconcile later business data before restoring a backup. Preserve Alchemy state.
 
 ## Contributor & Agent Guidelines
 

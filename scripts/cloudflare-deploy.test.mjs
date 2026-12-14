@@ -1,6 +1,12 @@
 // @vitest-environment node
 import { expect, it } from "vitest";
-import { checkPlan, resolveOrigin, summarizePlan, verifyStaging } from "./cloudflare-deploy.mjs";
+import {
+  checkGoogleDeployment,
+  checkPlan,
+  resolveOrigin,
+  summarizePlan,
+  verifyStaging,
+} from "./cloudflare-deploy.mjs";
 
 const production = {
   ALCHEMY_STAGE: "production",
@@ -62,11 +68,36 @@ it("checks plan identity, required resources and destructive changes before appl
   expect(() => checkPlan(plan, "production")).toThrow();
 });
 
+const googleBindings = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"].map((name) => ({
+  type: "secret_text",
+  name,
+}));
+
+const existing = async () => ({ bindings: googleBindings });
+const legacy = async () => ({ bindings: [] });
+
+it("requires both Google secrets and checks production readiness before the first cutover", async () => {
+  const config = { GOOGLE_CLIENT_ID: "test-id", GOOGLE_CLIENT_SECRET: "test-secret" };
+  await expect(
+    checkGoogleDeployment({ ...staging, ...config, GOOGLE_CLIENT_ID: "" }, legacy),
+  ).rejects.toThrow("GOOGLE_CLIENT_ID");
+  await expect(
+    checkGoogleDeployment({ ...production, ...config, GOOGLE_CLIENT_SECRET: " " }, existing),
+  ).rejects.toThrow("GOOGLE_CLIENT_SECRET");
+  await expect(checkGoogleDeployment({ ...production, ...config }, legacy)).rejects.toThrow(
+    "backup",
+  );
+  await checkGoogleDeployment({ ...staging, ...config }, legacy);
+  await checkGoogleDeployment({ ...production, ...config, GOOGLE_CUTOVER_READY: "true" }, legacy);
+  await checkGoogleDeployment({ ...production, ...config }, existing);
+});
+
 it("checks that the staging Worker uses its own live database, media and auth origin", async () => {
   const bindings = [
     { type: "d1", name: "DB", id: "stage-id" },
     { type: "r2_bucket", name: "MEDIA", bucket_name: "albatross-society-media-staging" },
     { type: "secret_text", name: "BETTER_AUTH_SECRET" },
+    ...googleBindings,
     { type: "plain_text", name: "ALCHEMY_STAGE", text: "staging" },
     ...["SITE_URL", "BETTER_AUTH_URL", "VITE_SITE_URL"].map((name) => ({
       type: "plain_text",

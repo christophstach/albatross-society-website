@@ -46,10 +46,8 @@ export const account = sqliteTable(
     accessTokenExpiresAt: integer("access_token_expires_at", { mode: "timestamp_ms" }),
     refreshTokenExpiresAt: integer("refresh_token_expires_at", { mode: "timestamp_ms" }),
     scope: text("scope"),
+    // Better Auth checks for this nullable column even when password login is disabled.
     password: text("password"),
-    mustChangePassword: integer("must_change_password", { mode: "boolean" })
-      .notNull()
-      .default(true),
     ...timestamps(),
   },
   (t) => [

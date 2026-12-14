@@ -1,22 +1,21 @@
 // @vitest-environment node
-import { createHash, randomBytes } from "node:crypto";
+
 import { readFileSync } from "node:fs";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import { hashPassword } from "better-auth/crypto";
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { POST as changePassword } from "../routes/api/auth/change-password.ts";
+
+import { afterEach, vi, beforeEach, describe, expect, it } from "vitest";
+import { GET as callback } from "../routes/api/auth/callback/google.ts";
 import { POST as logout } from "../routes/api/auth/logout.ts";
 import { GET as me } from "../routes/api/auth/me.ts";
-import { POST as signIn } from "../routes/api/auth/sign-in/email.ts";
+import { POST as signIn } from "../routes/api/auth/sign-in/google.ts";
 import { approvedAdminEmails } from "./approved-admins.ts";
 import { protectAdminPages, requireAdmin } from "./auth.ts";
 
 const origin = "https://example.com";
 const email = approvedAdminEmails[0]!;
-const password = crypto.randomUUID();
+
 const secret = crypto.randomUUID();
 let db: DatabaseSync;
-let hash: string;
 
 // Execute the actual Drizzle queries against the migrated SQLite schema, through D1's statement API.
 const DB = {
@@ -50,7 +49,14 @@ const DB = {
     };
   },
 };
-const env = { DB, BETTER_AUTH_URL: origin, BETTER_AUTH_SECRET: secret, ADMIN_EMAILS: email };
+const env = {
+  DB,
+  BETTER_AUTH_URL: origin,
+  BETTER_AUTH_SECRET: secret,
+  ADMIN_EMAILS: approvedAdminEmails.join(","),
+  GOOGLE_CLIENT_ID: "test-client",
+  GOOGLE_CLIENT_SECRET: crypto.randomUUID(),
+};
 
 function event(path: string, init: RequestInit = {}, bindings: Record<string, unknown> = env) {
   const request = Object.assign(new Request(origin + path, init), {
@@ -66,212 +72,120 @@ function page(path: string, cookie = "") {
   );
 }
 
-async function login(
-  inputPassword: string = password,
-  bindings = env,
-  inputEmail = email,
-): Promise<Response> {
+beforeEach(() => {
+  db = new DatabaseSync(":memory:");
+  for (const name of ["0003_better_auth", "0004_first_login", "0005_google_only_auth"]) {
+    db.exec(readFileSync(new URL("../../drizzle/" + name + ".sql", import.meta.url), "utf8"));
+  }
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  db.close();
+});
+
+async function start(bindings = env) {
   return (await signIn(
     event(
-      "/api/auth/sign-in/email",
+      "/api/auth/sign-in/google",
       {
         method: "POST",
-        headers: { origin, "Content-Type": "application/json", "CF-Connecting-IP": "192.0.2.1" },
-        body: JSON.stringify({ email: inputEmail, password: inputPassword }),
+        headers: { origin, "CF-Connecting-IP": "192.0.2.1" },
       },
       bindings,
     ),
   )) as Response;
 }
 
-async function change(
-  cookie: string,
-  currentPassword: string,
-  newPassword: string,
-  bindings = env,
-): Promise<Response> {
-  return (await changePassword(
+// Mock only Google's server-side token response. Better Auth handles state, cookies and storage.
+async function login(address = email, verified = true, bindings = env, cancelled = false) {
+  const started = await start(bindings);
+  expect(started.status).toBe(200);
+  const url = new URL((await started.json()).url);
+  expect(url.origin).toBe("https://accounts.google.com");
+  expect(url.searchParams.get("redirect_uri")).toBe(origin + "/api/auth/callback/google");
+  const state = url.searchParams.get("state")!;
+  const cookie = started.headers
+    .getSetCookie()
+    .map((c) => c.split(";")[0])
+    .join("; ");
+  const profile = { sub: "google-user", name: "Editor", email: address, email_verified: verified };
+  vi.stubGlobal("fetch", async (input: Request | string | URL) => {
+    expect(input instanceof Request ? input.url : String(input)).toBe(
+      "https://oauth2.googleapis.com/token",
+    );
+    return Response.json({
+      access_token: "test",
+      token_type: "Bearer",
+      expires_in: 3600,
+      id_token: "e30." + Buffer.from(JSON.stringify(profile)).toString("base64url") + ".test",
+    });
+  });
+  const params = new URLSearchParams(
+    cancelled ? { state, error: "access_denied" } : { state, code: "test" },
+  );
+  return (await callback(
     event(
-      "/api/auth/change-password",
-      {
-        method: "POST",
-        headers: { origin, cookie, "Content-Type": "application/json" },
-        body: JSON.stringify({ currentPassword, newPassword }),
-      },
+      "/api/auth/callback/google?" + params,
+      { headers: { cookie, "CF-Connecting-IP": "192.0.2.1" } },
       bindings,
     ),
   )) as Response;
 }
 
-async function sessionCookie(mustChangePassword = false, inputPassword: string = password) {
-  const response = await login(inputPassword);
-  expect(response.status).toBe(200);
-  expect(await response.json()).toEqual({ ok: true, mustChangePassword });
-  const cookie = response.headers.get("Set-Cookie")!;
+async function sessionCookie(address = email) {
+  const response = await login(address);
+  expect(response.headers.get("Location")).toBe("/admin");
+  const cookie = response.headers.getSetCookie().find((c) => c.includes("session_token="))!;
   expect(cookie).toMatch(/HttpOnly/i);
   expect(cookie).toMatch(/Secure/i);
   return cookie.split(";")[0]!;
 }
 
-beforeAll(async () => {
-  hash = await hashPassword(password);
-});
-beforeEach(() => {
-  db = new DatabaseSync(":memory:");
-  db.exec(readFileSync(new URL("../../drizzle/0003_better_auth.sql", import.meta.url), "utf8"));
-  db.prepare(
-    "INSERT INTO auth_user (id, name, email, email_verified, created_at, updated_at) VALUES ('u','Editor',?,1,0,0)",
-  ).run(email);
-  db.prepare(
-    "INSERT INTO auth_account (id, user_id, account_id, provider_id, password, created_at, updated_at) VALUES ('a','u','u','credential',?,0,0)",
-  ).run(hash);
-  db.exec(readFileSync(new URL("../../drizzle/0004_first_login.sql", import.meta.url), "utf8"));
-});
-afterEach(() => db.close());
-
-function approveBrowser(expiresAt = Date.now() + 15 * 60_000) {
-  const proof = "setup-v1:" + randomBytes(32).toString("hex");
-  const digest = createHash("sha256").update(proof).digest("hex");
-  db.prepare("UPDATE auth_account SET password=?").run(`setup-v1:${expiresAt}:${digest}`);
-  return { proof, digest };
-}
-
-describe("admin browser approval", () => {
-  it("rejects the email and public approval digest as credentials", async () => {
-    const { digest } = approveBrowser();
-    const attempts = await Promise.all(
-      [email, digest, "setup-v1:" + digest].map((value) => login(value)),
-    );
-    for (const response of attempts) {
-      expect(response.status).toBe(401);
-      expect(response.headers.has("Set-Cookie")).toBe(false);
-    }
-  });
-
-  it("only lets the approved browser choose a password once and then requires a fresh login", async () => {
-    const { proof, digest } = approveBrowser();
-    const cookie = await sessionCookie(true, proof);
-    expect(await requireAdmin(event("/api/auth/me", { headers: { cookie } }))).toMatchObject({
-      ok: false,
-      mustChangePassword: true,
-    });
-    const next = crypto.randomUUID();
-    expect((await change(cookie, email, next)).status).toBe(400);
-    expect((await change(cookie, proof, "  " + email.toUpperCase() + " ")).status).toBe(400);
-    expect((await change(cookie, proof, "setup-v1:" + digest)).status).toBe(400);
-    expect((await change(cookie, proof, next)).status).toBe(200);
-    expect((await change(cookie, proof, next)).status).toBe(401);
-    expect((await login(proof)).status).toBe(401);
-    const freshCookie = await sessionCookie(false, next);
-    expect((await page("/admin", freshCookie)).status).toBe(200);
-  });
-
-  it.each([-1, 16 * 60_000, NaN])(
-    "rejects an invalid approval lifetime of %s ms",
-    async (duration) => {
-      const { proof } = approveBrowser(Date.now() + duration);
-      expect((await login(proof)).status).toBe(401);
-      expect(db.prepare("SELECT count(*) AS n FROM auth_session").get()?.n).toBe(0);
+describe("Google admin authentication", () => {
+  it.each(approvedAdminEmails)(
+    "creates a single account and allows repeat sign-in for admin %#",
+    async (address) => {
+      await sessionCookie(address);
+      await sessionCookie(address);
+      expect(db.prepare("SELECT email FROM auth_user").all()).toEqual([{ email: address }]);
+      expect(
+        db
+          .prepare("SELECT provider_id, access_token, refresh_token, id_token FROM auth_account")
+          .all(),
+      ).toEqual([
+        { provider_id: "google", access_token: null, refresh_token: null, id_token: null },
+      ]);
     },
   );
 
-  it("disallows a browser credential with the password change flag cleared", async () => {
-    const { proof } = approveBrowser();
-    const cookie = await sessionCookie(true, proof);
-    db.exec("UPDATE auth_account SET must_change_password=0");
-    expect((await change(cookie, proof, crypto.randomUUID())).status).toBe(401);
-    expect((await login(proof)).status).toBe(401);
-    expect((await page("/admin", cookie)).status).toBe(303);
-  });
+  it.each([
+    [email, false, env.ADMIN_EMAILS],
+    [email, true, approvedAdminEmails[1]!],
+    ["unapproved@example.com", true, "unapproved@example.com"],
+  ] as const)(
+    "rejects an ineligible profile before provisioning (case %#)",
+    async (address, verified, emails) => {
+      const response = await login(address, verified, { ...env, ADMIN_EMAILS: emails });
+      expect(response.headers.get("Location")).toBe("/admin/login?error=unauthorized");
+      for (const table of ["auth_user", "auth_account", "auth_session"])
+        expect(db.prepare("SELECT count(*) AS n FROM " + table).get()?.n).toBe(0);
+    },
+  );
 
-  it("expires the pending session along with its browser approval", async () => {
-    const { proof, digest } = approveBrowser();
-    const cookie = await sessionCookie(true, proof);
-    db.prepare("UPDATE auth_account SET password=?").run(`setup-v1:${Date.now() - 1}:${digest}`);
-    expect((await change(cookie, proof, crypto.randomUUID())).status).toBe(401);
-    expect((await page("/admin", cookie)).headers.get("Location")).toBe("/admin/login");
-  });
-});
-
-describe("admin authentication", () => {
-  it("restricts pre-migration passwords until changed, then requires fresh sign-in on every device", async () => {
-    const cookie = await sessionCookie(true);
-    const second = await sessionCookie(true);
-    const nextPassword = crypto.randomUUID();
-    const pending = (await me(event("/api/auth/me", { headers: { cookie } }))) as Response;
-    expect(pending.status).toBe(403);
-    expect(await pending.json()).toEqual({ code: "PASSWORD_CHANGE_REQUIRED" });
-    expect((await page("/admin/inquiries", cookie)).headers.get("Location")).toBe(
-      "/admin/login?change=1",
+  it("handles cancellation without creating a user", async () => {
+    expect((await login(email, true, env, true)).headers.get("Location")).toContain(
+      "error=access_denied",
     );
-    expect(
-      await requireAdmin(
-        event("/api/admin/journeys", { method: "POST", headers: { cookie, origin } }),
-      ),
-    ).toMatchObject({ ok: false, response: { status: 403 } });
-    expect((await change(cookie, password, password)).status).toBe(400);
-    expect((await change(cookie, password, "short")).status).toBe(400);
-    expect((await change(cookie, password, "x".repeat(129))).status).toBe(400);
-    expect((await change(cookie, password, nextPassword + "\n")).status).toBe(400);
-    expect((await change(cookie, "wrong", nextPassword)).status).toBe(400);
-    const result = await change(cookie, password, nextPassword);
-    expect(result.status).toBe(200);
-    expect(result.headers.get("Set-Cookie")).toMatch(/Max-Age=0/i);
-    expect(result.headers.get("Cache-Control")).toBe("no-store");
-    const revoked = await Promise.all(
-      [cookie, second].map((oldCookie) =>
-        me(event("/api/auth/me", { headers: { cookie: oldCookie } })),
-      ),
-    );
-    expect(revoked).toMatchObject([{ status: 401 }, { status: 401 }]);
-    expect((await login()).status).toBe(401);
-    const freshCookie = await sessionCookie(false, nextPassword);
-    expect((await page("/admin", freshCookie)).status).toBe(200);
-    expect((await change(freshCookie, nextPassword, password)).status).toBe(403);
+    expect(db.prepare("SELECT count(*) AS n FROM auth_user").get()?.n).toBe(0);
   });
 
-  it("rejects unapproved addresses even when configured and verified", async () => {
-    const email2 = approvedAdminEmails[1]!;
-    db.prepare("UPDATE auth_user SET email=?").run(email2);
-    const both = { ...env, ADMIN_EMAILS: approvedAdminEmails.join(",") };
-    expect((await login(password, both, email2)).status).toBe(200);
-    const other = "unapproved@example.com";
-    db.prepare("UPDATE auth_user SET email=?").run(other);
-    expect((await login(password, { ...env, ADMIN_EMAILS: other }, other)).status).toBe(401);
-  });
-
-  it("rejects unauthorized and expired sessions before password changes", async () => {
-    const cookie = await sessionCookie(true);
-    const next = crypto.randomUUID();
-    expect((await change("", password, next)).status).toBe(401);
-    expect(
-      (await change(cookie, password, next, { ...env, ADMIN_EMAILS: approvedAdminEmails[1]! }))
-        .status,
-    ).toBe(403);
-    db.exec("UPDATE auth_session SET expires_at=1");
-    expect((await change(cookie, password, next)).status).toBe(401);
-  });
-
-  it("limits failed password changes across sessions", async () => {
-    const cookie = await sessionCookie(true);
-    const second = await sessionCookie(true);
-    const next = crypto.randomUUID();
-    const failed = await Promise.all(
-      Array.from({ length: 5 }, () => change(cookie, "wrong", next)),
-    );
-    expect(failed.map((r) => r.status)).toEqual([400, 400, 400, 400, 400]);
-    expect((await change(second, password, next)).status).toBe(429);
-  });
-
-  it("accepts only one concurrent replacement of the same password", async () => {
-    const first = await sessionCookie(true);
-    const second = await sessionCookie(true);
-    const results = await Promise.all([
-      change(first, password, crypto.randomUUID()),
-      change(second, password, crypto.randomUUID()),
-    ]);
-    expect(results.map((r) => r.status).toSorted()).toEqual([200, 401]);
-    expect(db.prepare("SELECT count(*) AS n FROM auth_session").get()?.n).toBe(0);
+  it("limits repeated OAuth starts", async () => {
+    // Complete each D1 counter update before the next request.
+    for (let i = 0; i < 5; i++) {
+      // oxlint-disable-next-line no-await-in-loop
+      expect((await start()).status).toBe(200);
+    }
+    expect((await start()).status).toBe(429);
   });
 
   it("denies missing bindings, unconfigured localhost and unexpected origins", async () => {
@@ -286,7 +200,7 @@ describe("admin authentication", () => {
     async (headers) => {
       const mutation = event("/api/admin/journeys", { method: "POST", headers });
       expect(await requireAdmin(mutation)).toMatchObject({ ok: false, response: { status: 403 } });
-      expect(await changePassword(mutation)).toMatchObject({ status: 403 });
+      expect(await signIn(mutation)).toMatchObject({ status: 403 });
       expect(await logout(mutation)).toMatchObject({ status: 403 });
     },
   );
@@ -300,13 +214,12 @@ describe("admin authentication", () => {
   });
 
   it("persists a session, authorizes admin pages and APIs, then revokes it on logout", async () => {
-    db.exec("UPDATE auth_account SET must_change_password=0");
     const cookie = await sessionCookie();
     expect((await page("/admin", cookie)).status).toBe(200);
     const current = event("/api/auth/me", { headers: { cookie } });
     const response = (await me(current)) as Response;
     expect(await response.json()).toEqual({
-      user: { id: "u", email, name: "Editor", avatarUrl: null },
+      user: { id: expect.any(String), email, name: "Editor", avatarUrl: null },
     });
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     const result = (await logout(
@@ -318,28 +231,20 @@ describe("admin authentication", () => {
   });
 
   it("denies a removed admin at sign-in and on every existing session", async () => {
-    db.exec("UPDATE auth_account SET must_change_password=0");
     const cookie = await sessionCookie();
     const removed = { ...env, ADMIN_EMAILS: "other@example.com" };
     expect(await me(event("/api/auth/me", { headers: { cookie } }, removed))).toMatchObject({
       status: 403,
     });
-    expect((await login(password, removed)).status).toBe(401);
+    expect((await login(email, true, removed)).headers.get("Location")).toContain("unauthorized");
     expect(db.prepare("SELECT count(*) AS n FROM auth_session").get()?.n).toBe(1);
   });
 
   it("rejects expired sessions and unverified users", async () => {
-    db.exec("UPDATE auth_account SET must_change_password=0");
     const cookie = await sessionCookie();
     db.exec("UPDATE auth_session SET expires_at=1");
     expect(await me(event("/api/auth/me", { headers: { cookie } }))).toMatchObject({ status: 401 });
     db.exec("UPDATE auth_user SET email_verified=0");
-    expect((await login()).status).toBe(401);
-  });
-
-  it("limits unsuccessful password submissions across requests", async () => {
-    const failures = await Promise.all(Array.from({ length: 5 }, () => login("wrong-password")));
-    expect(failures.map((response) => response.status)).toEqual([401, 401, 401, 401, 401]);
-    expect((await login()).status).toBe(429);
+    expect((await login(email, false)).headers.get("Location")).toContain("unauthorized");
   });
 });

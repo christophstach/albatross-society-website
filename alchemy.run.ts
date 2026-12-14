@@ -3,15 +3,35 @@ import * as Alchemy from "alchemy";
 import * as State from "alchemy/State";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
+import { approvedAdminEmails } from "./src/server/approved-admins.ts";
 import { resolveDeployment } from "./src/server/deployment.ts";
+
+const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim() || "";
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim() || "";
+const adminEmails = process.env.ADMIN_EMAILS?.trim() || "";
 
 const deployment = Effect.gen(function* () {
   const context = yield* Alchemy.AlchemyContext;
   const stage = yield* Alchemy.Stage;
+  if (!context.dev) {
+    if (!googleClientId || !googleClientSecret) {
+      return yield* Effect.die(
+        new Error("Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET before deploying."),
+      );
+    }
+    if (
+      !adminEmails
+        .split(",")
+        .some((email) => approvedAdminEmails.includes(email.trim().toLowerCase()))
+    ) {
+      return yield* Effect.die(
+        new Error("Enable an approved admin in ADMIN_EMAILS before deploying."),
+      );
+    }
+  }
   return resolveDeployment(stage, context.dev, process.env);
 });
-
-const adminEmails = process.env.ADMIN_EMAILS?.trim() || "";
 
 export const Database = Cloudflare.D1.Database(
   "Database",
@@ -35,9 +55,6 @@ export const Website = Cloudflare.Website.StaticSite(
     const context = yield* Alchemy.AlchemyContext;
     const { stage, workerName, customDomain, siteUrl } = yield* deployment;
     const authSecret = yield* Alchemy.makeRandom("BetterAuthSecret");
-    if (!context.dev && !adminEmails.split(",").some((email) => email.trim())) {
-      return yield* Effect.die(new Error("Set ADMIN_EMAILS before deploying."));
-    }
     return {
       name: workerName,
       ...(stage === "staging" ? { workersDev: !customDomain } : {}),
@@ -61,6 +78,8 @@ export const Website = Cloudflare.Website.StaticSite(
         VITE_SITE_URL: siteUrl,
         BETTER_AUTH_URL: context.dev ? "http://localhost:8787" : siteUrl,
         BETTER_AUTH_SECRET: authSecret,
+        GOOGLE_CLIENT_ID: Redacted.make(googleClientId),
+        GOOGLE_CLIENT_SECRET: Redacted.make(googleClientSecret),
         ADMIN_EMAILS: adminEmails,
       },
       ...(customDomain ? { domain: customDomain } : {}),

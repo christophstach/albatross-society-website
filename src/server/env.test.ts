@@ -172,11 +172,15 @@ describe("src/server/env", () => {
     const config = getAuthConfig({
       BETTER_AUTH_URL: "https://Example.com/",
       BETTER_AUTH_SECRET: " test-only ",
+      GOOGLE_CLIENT_ID: " client-test ",
+      GOOGLE_CLIENT_SECRET: " secret-test ",
       ADMIN_EMAILS: "Admin@Example.com, second@example.org , admin@example.com,,",
     });
     expect(config).toEqual({
       betterAuthUrl: "https://example.com",
       betterAuthSecret: "test-only",
+      googleClientId: "client-test",
+      googleClientSecret: "secret-test",
       adminEmails: ["admin@example.com", "second@example.org"],
     });
   });
@@ -187,6 +191,8 @@ describe("src/server/env", () => {
     ).toEqual({
       betterAuthUrl: "http://localhost:8787",
       betterAuthSecret: "",
+      googleClientId: "",
+      googleClientSecret: "",
       adminEmails: [],
     });
   });
@@ -206,6 +212,8 @@ describe("src/server/env", () => {
     expectTypeOf<WebsiteEnv["VITE_SITE_URL"]>().toEqualTypeOf<string>();
     expectTypeOf<WebsiteEnv["BETTER_AUTH_URL"]>().toEqualTypeOf<string>();
     expectTypeOf<WebsiteEnv["BETTER_AUTH_SECRET"]>().toEqualTypeOf<string>();
+    expectTypeOf<WebsiteEnv["GOOGLE_CLIENT_ID"]>().toEqualTypeOf<string>();
+    expectTypeOf<WebsiteEnv["GOOGLE_CLIENT_SECRET"]>().toEqualTypeOf<string>();
     expectTypeOf<WebsiteEnv["ADMIN_EMAILS"]>().toEqualTypeOf<string>();
   });
 });

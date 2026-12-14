@@ -214,6 +214,29 @@
     padding-block: var(--space-8) var(--space-16);
   }
 
+  .admin-login {
+    display: grid;
+    place-items: center;
+  }
+
+  .admin-login .admin-card {
+    inline-size: min(100%, 28rem);
+  }
+
+  .admin-login .admin-card__header {
+    justify-content: flex-start;
+  }
+
+  .admin-login .admin-card__body {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .admin-login .admin-label,
+  .admin-login .admin-alert {
+    margin: var(--space-0);
+  }
+
   .admin-page-header {
     display: flex;
     flex-wrap: wrap;

@@ -142,9 +142,10 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
-      path: "/api/auth/change-password";
+      path: "/api/auth/callback/google";
       page: false;
-      $POST: FileRouteLazyRef<Pick<typeof import("./src/routes/api/auth/change-password"), Extract<"POST", keyof typeof import("./src/routes/api/auth/change-password")>>>;
+      $GET: FileRouteLazyRef<Pick<typeof import("./src/routes/api/auth/callback/google"), Extract<"GET", keyof typeof import("./src/routes/api/auth/callback/google")>>>;
+      $HEAD: FileRouteLazyRef<Pick<typeof import("./src/routes/api/auth/callback/google"), Extract<"GET", keyof typeof import("./src/routes/api/auth/callback/google")>>>;
       $$route?: undefined;
     },
     {
@@ -161,9 +162,9 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
-      path: "/api/auth/sign-in/email";
+      path: "/api/auth/sign-in/google";
       page: false;
-      $POST: FileRouteLazyRef<Pick<typeof import("./src/routes/api/auth/sign-in/email"), Extract<"POST", keyof typeof import("./src/routes/api/auth/sign-in/email")>>>;
+      $POST: FileRouteLazyRef<Pick<typeof import("./src/routes/api/auth/sign-in/google"), Extract<"POST", keyof typeof import("./src/routes/api/auth/sign-in/google")>>>;
       $$route?: undefined;
     },
     {
