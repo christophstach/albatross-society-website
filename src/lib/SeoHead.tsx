@@ -202,7 +202,11 @@ export function SeoHead(props: SeoHeadProps) {
       <Meta name="twitter:card" content={twitterCard()} />
       <Meta name="twitter:title" content={fullTitle()} />
       <Show when={serializedJsonLd()}>
-        {(json) => <Script type="application/ld+json">{json()}</Script>}
+        {(json) => (
+          <Script key="page-schema" type="application/ld+json">
+            {json()}
+          </Script>
+        )}
       </Show>
     </Head>
   );
