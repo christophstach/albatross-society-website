@@ -42,28 +42,30 @@ function ensureJourneysLoaded(): void {
 }
 
 export function useJourneys(): Accessor<readonly Journey[]> {
+  // Register the effect on both paths to keep Solid hydration keys aligned.
+  createEffect(
+    () => !isServer,
+    (client) => {
+      if (client && !document.getElementById("public-journeys")) ensureJourneysLoaded();
+    },
+  );
   if (isServer) {
     const snapshot = getRequestEvent()?.locals.publicJourneys as readonly Journey[] | undefined;
     return () => snapshot ?? JOURNEYS;
   }
-  if (!hasFetched) {
-    const serialized = document.getElementById("public-journeys")?.textContent;
-    if (serialized) {
-      setCachedJourneys(JSON.parse(serialized) as Journey[]);
-      hasFetched = true;
-    }
+  const serialized = document.getElementById("public-journeys")?.textContent;
+  if (serialized) {
+    // Read the same snapshot synchronously without queuing a reactive update during hydration.
+    const snapshot = JSON.parse(serialized) as readonly Journey[];
+    return () => snapshot;
   }
-  createEffect(() => true, ensureJourneysLoaded);
   return cachedJourneys;
 }
 
 export function usePublishedJourneys(): Accessor<readonly Journey[]> {
   const journeys = useJourneys();
 
-  return createMemo(() => {
-    const published = journeys().filter((item) => item.status === "published");
-    return published;
-  });
+  return createMemo(() => journeys().filter((item) => item.status === "published"));
 }
 
 export function resetJourneysCacheForTests(): void {
