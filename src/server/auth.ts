@@ -1,3 +1,4 @@
+import { inquiryQuery } from "../lib/inquiry-link.ts";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth/minimal";
 import { eq } from "drizzle-orm";
@@ -158,6 +159,7 @@ export async function requireAdmin(
 export const signIn: APIHandler = async (event) => {
   const ctx = authContext(event);
   if (!ctx.ok) return ctx.response;
+  const inquiry = inquiryQuery(new URL(event.request.url).search);
   const headers = new Headers(event.request.headers);
   headers.delete("content-length");
   headers.set("Content-Type", "application/json");
@@ -167,7 +169,7 @@ export const signIn: APIHandler = async (event) => {
       headers,
       body: JSON.stringify({
         provider: "google",
-        callbackURL: "/admin",
+        callbackURL: inquiry ? "/admin/inquiries" + inquiry : "/admin",
         errorCallbackURL: "/admin/login",
         disableRedirect: true,
       }),
@@ -213,7 +215,13 @@ export const protectAdminPages: StartMiddleware = async (event, next) => {
   if (result.ok) return next();
   const status = result.response.status;
   const error =
-    status === 401 ? "" : status === 403 ? "?error=unauthorized" : "?error=not_configured";
+    status === 401
+      ? path === "/admin/inquiries"
+        ? inquiryQuery(new URL(event.request.url).search)
+        : ""
+      : status === 403
+        ? "?error=unauthorized"
+        : "?error=not_configured";
   return new Response(null, {
     status: 303,
     headers: { ...noStore, Location: "/admin/login" + error },

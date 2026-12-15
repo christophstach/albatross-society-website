@@ -1,3 +1,4 @@
+import { inquiryQuery } from "../../lib/inquiry-link.ts";
 import { useInRouter, useLocation } from "@solidjs/router";
 import { isServer } from "@solidjs/web";
 import { For, Show, createEffect, createMemo, createSignal, type ParentProps } from "solid-js";
@@ -32,7 +33,11 @@ function getInitials(name: string, email: string): string {
 
 function redirectToLogin(unauthorized = false): void {
   if (typeof window !== "undefined") {
-    window.location.replace(unauthorized ? "/admin/login?error=unauthorized" : "/admin/login");
+    window.location.replace(
+      unauthorized
+        ? "/admin/login?error=unauthorized"
+        : "/admin/login" + inquiryQuery(window.location.search),
+    );
   }
 }
 

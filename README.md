@@ -174,6 +174,12 @@ For local sign-in, set `ADMIN_EMAILS`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SEC
 3. Before the first production migration, record the current Worker version and make a private, recoverable backup of production D1. Confirm the production redirect URI. Select `production` in **Deploy** and check the first migration box only after staging sign-in and the backup succeed.
 4. Repeat the checks in production, verify public pages and monitor Worker errors. If rollback is necessary, coordinate recovery of the previous database schema and matching Worker. Reconcile later business data before restoring a backup. Preserve Alchemy state.
 
+## Inquiry notifications
+
+Before deploying either stage, onboard the sending domain for `concierge@albatross-society.com` in Cloudflare Email Service and verify the destination defined by `inquiryRecipient` in `src/server/approved-admins.ts`. Preserve existing inbound mail routing. Alchemy restricts the `INQUIRY_EMAIL` Worker binding to that one destination. Enable the recipient in `ADMIN_EMAILS` for dashboard access.
+
+Both stages send live notifications. Test with synthetic contact details on staging and check the inbox, Reply-To and View Inquiry link after signing in. The website confirms the D1 save independently of delivery. If an alert is missing, check the admin inquiry list and Worker logs. Failed sends are logged without customer data and are not retried.
+
 ## Contributor & Agent Guidelines
 
 See [AGENTS.md](./AGENTS.md) for architecture conventions, accessibility/SEO requirements, and workflow governance. Claude Code users automatically inherit these rules via [CLAUDE.md](./CLAUDE.md).

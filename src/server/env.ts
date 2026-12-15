@@ -1,4 +1,4 @@
-import type { D1Database, ImagesBinding, R2Bucket } from "@cloudflare/workers-types";
+import type { D1Database, ImagesBinding, R2Bucket, SendEmail } from "@cloudflare/workers-types";
 import { Config, ConfigProvider, Context, Effect, Layer, Option } from "effect";
 
 export const DEFAULT_SITE_URL = "https://albatross-society.com";
@@ -135,6 +135,12 @@ export const getSiteUrl = (env?: RuntimeEnvInput): string =>
       Effect.orElseSucceed(() => DEFAULT_SITE_URL),
     ),
   );
+
+export function extractEmailBinding(env?: RuntimeEnvInput): SendEmail | undefined {
+  const binding = env?.INQUIRY_EMAIL;
+  if (isObj(binding) && typeof binding.send === "function") return binding as unknown as SendEmail;
+  return undefined;
+}
 
 export function extractD1Binding(env?: RuntimeEnvInput): D1Database | undefined {
   if (!env) {

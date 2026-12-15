@@ -1,3 +1,4 @@
+import { inquiryQuery } from "../../lib/inquiry-link.ts";
 import { useInRouter, useLocation } from "@solidjs/router";
 import { isServer } from "@solidjs/web";
 import { Show, createMemo, createSignal } from "solid-js";
@@ -31,12 +32,15 @@ export default function AdminLoginPage() {
     if (pending()) return;
     setPending(true);
     try {
-      const response = await fetch("/api/auth/sign-in/google", {
-        method: "POST",
-        credentials: "same-origin",
-        redirect: "error",
-        headers: { Accept: "application/json" },
-      });
+      const response = await fetch(
+        "/api/auth/sign-in/google" + inquiryQuery(window.location.search),
+        {
+          method: "POST",
+          credentials: "same-origin",
+          redirect: "error",
+          headers: { Accept: "application/json" },
+        },
+      );
       if (!response.ok) {
         setError(response.status === 503 || response.status === 429 ? "not_configured" : "failed");
         return;

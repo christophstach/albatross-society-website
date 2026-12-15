@@ -305,56 +305,87 @@ describe("src/server/inquiries", () => {
       expect(body).toEqual({ error: "Database unavailable" });
     });
 
-    it("returns 201 when D1 binding persists the inquiry", async () => {
-      const fakeD1 = {
-        prepare: vi.fn(() => {
-          const stmt = {
-            bind: vi.fn(() => stmt),
-            raw: vi.fn(async () => [
-              [
-                "persisted-inq-id",
-                "Jane Golfer",
-                "jane@example.com",
-                "across-iberia",
-                "4 golfers",
-                "Autumn 2026",
-                "Hello",
-                "en",
-                "new",
-                "",
-                Date.parse("2026-06-01T12:00:00.000Z"),
-                Date.parse("2026-06-01T12:00:00.000Z"),
-              ],
-            ]),
-            all: vi.fn(async () => ({ results: [], success: true, meta: {} })),
-            run: vi.fn(async () => ({ results: [], success: true, meta: {} })),
-            first: vi.fn(async () => null),
-          };
-          return stmt;
-        }),
-      } as unknown as D1Database;
+    it.each(["success", "failed delivery", "failed insert"])(
+      "handles %s with the notification binding",
+      async (scenario) => {
+        const send = vi.fn(async () => {
+          if (scenario === "failed delivery") throw new Error("private provider details");
+        });
+        const waitUntil = vi.fn<(task: Promise<void>) => void>();
+        const message = "高爾夫旅行 <script>請聯絡我</script>";
 
-      const event: APIEvent = {
-        request: new Request("https://albatross-society.com/api/inquiries", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: "Jane Golfer",
-            email: "jane@example.com",
-            journeySlug: "across-iberia",
-            groupSize: "4 golfers",
-            preferredSeason: "Autumn 2026",
-            message: "Hello",
-            locale: "en",
+        const fakeD1 = {
+          prepare: vi.fn(() => {
+            if (scenario === "failed insert") throw new Error("insert failed");
+            const stmt = {
+              bind: vi.fn(() => stmt),
+              raw: vi.fn(async () => [
+                [
+                  "persisted-inq-id",
+                  "Jane Golfer",
+                  "jane@example.com",
+                  "across-iberia",
+                  "4 golfers",
+                  "Autumn 2026",
+                  message,
+                  "zh-Hant",
+                  "new",
+                  "",
+                  Date.parse("2026-06-01T12:00:00.000Z"),
+                  Date.parse("2026-06-01T12:00:00.000Z"),
+                ],
+              ]),
+              all: vi.fn(async () => ({ results: [], success: true, meta: {} })),
+              run: vi.fn(async () => ({ results: [], success: true, meta: {} })),
+              first: vi.fn(async () => null),
+            };
+            return stmt;
           }),
-        }),
-        env: { DB: fakeD1 },
-      };
+        } as unknown as D1Database;
 
-      const response = (await POST(event)) as Response;
-      expect(response.status).toBe(201);
-      const body = (await response.json()) as { ok: boolean; id: string };
-      expect(body).toEqual({ ok: true, id: "persisted-inq-id" });
-    });
+        const event: APIEvent = {
+          request: new Request("https://albatross-society.com/api/inquiries", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: "Jane Golfer",
+              email: "jane@example.com",
+              journeySlug: "across-iberia",
+              groupSize: "4 golfers",
+              preferredSeason: "Autumn 2026",
+              message: message,
+              locale: "zh-Hant",
+            }),
+          }),
+          env: { DB: fakeD1, INQUIRY_EMAIL: { send }, SITE_URL: "https://example.com" },
+        };
+
+        Object.assign(event.request, { waitUntil });
+        if (scenario === "failed insert") {
+          await expect(POST(event)).rejects.toThrow();
+          expect(send).not.toHaveBeenCalled();
+          return;
+        }
+        const response = (await POST(event)) as Response;
+        expect(waitUntil).toHaveBeenCalledOnce();
+        await waitUntil.mock.calls[0]![0];
+        expect(send).toHaveBeenCalledExactlyOnceWith({
+          from: { name: "Albatross Society", email: "concierge@albatross-society.com" },
+          to: "salomelee128@gmail.com",
+          replyTo: "jane@example.com",
+          subject: "New inquiry — Jane Golfer",
+          text: expect.stringContaining(message),
+          html: expect.stringContaining(
+            'href="https://example.com/admin/inquiries?inquiry=persisted-inq-id"',
+          ),
+        });
+        expect(send).toHaveBeenCalledWith(
+          expect.objectContaining({ html: expect.stringContaining("&lt;script&gt;") }),
+        );
+        expect(response.status).toBe(201);
+        const body = (await response.json()) as { ok: boolean; id: string };
+        expect(body).toEqual({ ok: true, id: "persisted-inq-id" });
+      },
+    );
   });
 });

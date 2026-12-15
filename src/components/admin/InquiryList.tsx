@@ -89,10 +89,20 @@ export function InquiryList() {
           const items = payload.inquiries ?? [];
           setInquiries(items);
 
-          const currentSelected = selectedId();
+          const linkedId =
+            token === 0 ? new URLSearchParams(window.location.search).get("inquiry") : null;
+          const currentSelected = linkedId ?? selectedId();
           if (currentSelected) {
             const found = items.find((item) => item.id === currentSelected);
             if (found) {
+              if (linkedId) {
+                setSelectedId(found.id);
+                requestAnimationFrame(() =>
+                  document
+                    .getElementById("inquiry-detail-" + found.id)
+                    ?.scrollIntoView?.({ block: "center" }),
+                );
+              }
               setDraftStatus(found.status);
               setDraftNotes(found.adminNotes);
             } else {

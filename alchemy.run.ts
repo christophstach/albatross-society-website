@@ -4,7 +4,7 @@ import * as State from "alchemy/State";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
-import { approvedAdminEmails } from "./src/server/approved-admins.ts";
+import { approvedAdminEmails, inquiryRecipient } from "./src/server/approved-admins.ts";
 import { resolveDeployment } from "./src/server/deployment.ts";
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim() || "";
@@ -71,6 +71,9 @@ export const Website = Cloudflare.Website.StaticSite(
       },
       env: {
         DB: Database,
+        INQUIRY_EMAIL: Cloudflare.Email.SendEmail("INQUIRY_EMAIL", {
+          destinationAddress: inquiryRecipient,
+        }),
         MEDIA: MediaBucket,
         IMAGES: Cloudflare.Images.Images("IMAGES"),
         VITE_DEPLOY_STAGE: stage,

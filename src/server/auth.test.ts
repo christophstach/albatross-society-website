@@ -83,10 +83,10 @@ afterEach(() => {
   db.close();
 });
 
-async function start(bindings = env) {
+async function start(bindings = env, query = "") {
   return (await signIn(
     event(
-      "/api/auth/sign-in/google",
+      "/api/auth/sign-in/google" + query,
       {
         method: "POST",
         headers: { origin, "CF-Connecting-IP": "192.0.2.1" },
@@ -97,8 +97,14 @@ async function start(bindings = env) {
 }
 
 // Mock only Google's server-side token response. Better Auth handles state, cookies and storage.
-async function login(address = email, verified = true, bindings = env, cancelled = false) {
-  const started = await start(bindings);
+async function login(
+  address = email,
+  verified = true,
+  bindings = env,
+  cancelled = false,
+  query = "",
+) {
+  const started = await start(bindings, query);
   expect(started.status).toBe(200);
   const url = new URL((await started.json()).url);
   expect(url.origin).toBe("https://accounts.google.com");
@@ -204,6 +210,22 @@ describe("Google admin authentication", () => {
       expect(await logout(mutation)).toMatchObject({ status: 403 });
     },
   );
+
+  it("returns to the requested inquiry through Google sign-in", async () => {
+    const query = "?inquiry=inq-1";
+    expect((await page("/admin/inquiries" + query)).headers.get("Location")).toBe(
+      "/admin/login" + query,
+    );
+    expect((await login(email, true, env, false, query)).headers.get("Location")).toBe(
+      "/admin/inquiries" + query,
+    );
+  });
+
+  it("ignores external redirect targets", async () => {
+    expect(
+      (await login(email, true, env, false, "?inquiry=//example.org")).headers.get("Location"),
+    ).toBe("/admin");
+  });
 
   it("protects the first admin render and leaves the login and public pages accessible", async () => {
     expect((await page("/admin")).headers.get("Location")).toBe("/admin/login");

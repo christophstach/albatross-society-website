@@ -412,6 +412,22 @@ describe("JourneyEditor", () => {
 });
 
 describe("InquiryList", () => {
+  it("opens the inquiry linked in the notification", async () => {
+    const original = window.location.href;
+    try {
+      window.history.replaceState(null, "", "/admin/inquiries?inquiry=inq-1");
+      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+        jsonResponse({ inquiries: SAMPLE_INQUIRIES }),
+      );
+      const { getByText } = render(() => <InquiryList />);
+      await waitFor(() =>
+        expect(getByText("Interested in April dates for 6 golfers.")).toBeTruthy(),
+      );
+    } finally {
+      window.history.replaceState(null, "", original);
+    }
+  });
+
   it("loads inquiries, expands detail, saves PATCH updates, and deletes with inline confirmation", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
