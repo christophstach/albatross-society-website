@@ -30,7 +30,17 @@ export default function JourneysPage() {
       }),
     );
 
-    return trips.length === 1 ? trips[0] : trips;
+    return {
+      "@context": "https://schema.org",
+      "@type": "ItemList",
+      name: t("meta.journeysTitle"),
+      numberOfItems: trips.length,
+      itemListElement: trips.map((item, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        item,
+      })),
+    };
   });
 
   return (

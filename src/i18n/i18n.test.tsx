@@ -216,7 +216,7 @@ describe("dictionaries, translation, interpolation, and Intl formatters", () => 
         "a11y.loading",
         "a11y.skipToContent",
         "a11y.themeToggle",
-        "meta.homeTitle",
+        "meta.homeLabel",
         "meta.privacyTitle",
         "meta.notFoundTitle",
         "meta.siteName",
@@ -253,7 +253,7 @@ describe("dictionaries, translation, interpolation, and Intl formatters", () => 
 
     const tZhHans = createTranslator("zh-Hans");
     expect(tZhHans("a11y.skipToContent")).toBe("跳至主要内容");
-    expect(tZhHans("meta.homeTitle")).toBe("首页");
+    expect(tZhHans("meta.homeLabel")).toBe("首页");
 
     expect(translate("zh-Hans", "missing.key" as TranslationKey)).toBe("missing.key");
   });
@@ -326,7 +326,7 @@ function ReactiveConsumer() {
   return (
     <div>
       <span data-testid="locale">{i18n.locale()}</span>
-      <span data-testid="title">{i18n.t("meta.homeTitle")}</span>
+      <span data-testid="title">{i18n.t("meta.homeLabel")}</span>
       <span data-testid="skip">{i18n.t("a11y.skipToContent")}</span>
       <span data-testid="path">{i18n.localizePath("/tours")}</span>
       <span data-testid="currency">

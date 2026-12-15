@@ -1,6 +1,11 @@
 import type { StartMiddleware } from "@solidjs/vite-plugin";
 import { createAPIHandler } from "filesystem-routing/api";
 import routes from "virtual:file-routes";
+import { createDb } from "./db/client";
+import { stripLocalePrefix } from "./i18n/config";
+import { extractD1Binding, extractRuntimeEnv } from "./server/env";
+import { listPublicJourneys } from "./server/journeys";
+import { servePreview } from "./server/preview";
 import { protectAdminPages } from "./server/auth.ts";
 
 const SECURITY_HEADERS: ReadonlyArray<readonly [string, string]> = [
@@ -21,8 +26,18 @@ const securityHeadersMiddleware: StartMiddleware = async (event, next) => {
   return next();
 };
 
+const loadJourneys: StartMiddleware = async (event, next) => {
+  const path = stripLocalePrefix(new URL(event.request.url).pathname);
+  if (path === "/" || path === "/journeys" || path.startsWith("/journeys/")) {
+    const binding = extractD1Binding(extractRuntimeEnv(event));
+    if (binding) event.locals.publicJourneys = await listPublicJourneys(createDb(binding));
+  }
+  return next();
+};
 export default [
   securityHeadersMiddleware,
   protectAdminPages,
+  servePreview,
+  loadJourneys,
   createAPIHandler(routes),
 ] satisfies StartMiddleware[];

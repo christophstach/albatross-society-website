@@ -1,7 +1,7 @@
 import { useInRouter, useParams } from "@solidjs/router";
 import { Show, createMemo } from "solid-js";
 import { JourneyDetail } from "../../components/JourneyDetail";
-import { getLocalizedText } from "../../content/journeys";
+import { ACROSS_IBERIA_JOURNEY, getLocalizedText } from "../../content/journeys";
 import { useI18n } from "../../i18n";
 import { SeoHead } from "../../lib/SeoHead";
 import { useJourneys } from "../../lib/journeysStore";
@@ -30,12 +30,24 @@ export default function JourneyDetailPage(props: JourneyDetailPageProps) {
   return (
     <Show when={journey()} fallback={<NotFoundPage />}>
       {(activeJourney) => {
+        // Older databases contain the original seed copy. Keep editorial overrides.
+        const metadata = (field: "metaTitle" | "metaDescription") => {
+          const current = activeJourney();
+          const value = getLocalizedText(current[field], locale());
+          if (
+            current.slug === ACROSS_IBERIA_JOURNEY.slug &&
+            value === getLocalizedText(ACROSS_IBERIA_JOURNEY[field], locale())
+          ) {
+            return field === "metaTitle" ? t("meta.iberiaTitle") : t("meta.iberiaDescription");
+          }
+          return value;
+        };
         const jsonLd = createMemo(() => {
           const current = activeJourney();
           const currentLocale = locale();
           return createTouristTripJsonLd({
             name: getLocalizedText(current.title, currentLocale),
-            description: getLocalizedText(current.metaDescription, currentLocale),
+            description: metadata("metaDescription"),
             url: buildCanonicalUrl(localizePath(`/journeys/${current.slug}`)),
             inLanguage: currentLocale,
             touristType: current.touristTypes,
@@ -63,8 +75,9 @@ export default function JourneyDetailPage(props: JourneyDetailPageProps) {
         return (
           <>
             <SeoHead
-              title={getLocalizedText(activeJourney().metaTitle, locale())}
-              description={getLocalizedText(activeJourney().metaDescription, locale())}
+              noIndex={activeJourney().status !== "published"}
+              title={metadata("metaTitle")}
+              description={metadata("metaDescription")}
               pathname={`/journeys/${activeJourney().slug}`}
               ogImage={coverImageUrl()}
               ogImageAlt={coverImageAlt()}

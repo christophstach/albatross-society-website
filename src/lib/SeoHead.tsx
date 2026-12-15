@@ -7,6 +7,8 @@ import {
   buildCanonicalUrl,
   buildPageTitle,
   serializeJsonLd,
+  previewCard,
+  previewImage,
   type JsonLdObject,
 } from "./seo";
 
@@ -29,7 +31,7 @@ export interface SeoHeadProps {
 }
 
 export function SeoHead(props: SeoHeadProps) {
-  const { locale: contextLocale } = useI18n();
+  const { locale: contextLocale, t } = useI18n();
   const activeLocale = createMemo<Locale>(() => props.locale ?? contextLocale());
   const resolvedSiteName = createMemo(() => props.siteName?.trim() || SITE_DEFAULTS.name);
   const fullTitle = createMemo(() => buildPageTitle(props.title, resolvedSiteName()));
@@ -58,20 +60,81 @@ export function SeoHead(props: SeoHeadProps) {
     return `${indexDirective}, ${followDirective}`;
   });
   const ogType = createMemo(() => props.ogType ?? SITE_DEFAULTS.ogType);
-  const resolvedOgImage = createMemo(() => {
-    const explicit = props.ogImage?.trim();
-    if (explicit) return explicit;
-    if (isNoIndex()) return undefined;
-    return buildCanonicalUrl("/images/hero-iberia-golf.jpg", props.siteUrl);
+  const preview = createMemo(() =>
+    props.pathname && !isNoIndex()
+      ? previewImage(props.pathname, props.ogImage, props.siteUrl)
+      : undefined,
+  );
+  const resolvedOgImage = createMemo(() => preview()?.url);
+  const imageAlt = createMemo(() => {
+    if (!resolvedOgImage()) return undefined;
+    if (preview()?.custom) return props.ogImageAlt?.trim() || fullTitle();
+    return t(`meta.${previewCard(props.pathname ?? "/")}Alt`);
   });
   const twitterCard = createMemo(() => {
     if (props.twitterCard) return props.twitterCard;
     return resolvedOgImage() ? "summary_large_image" : SITE_DEFAULTS.twitterCard;
   });
-  const serializedJsonLd = createMemo(() =>
-    props.jsonLd ? serializeJsonLd(props.jsonLd) : undefined,
-  );
-
+  const serializedJsonLd = createMemo(() => {
+    const url = canonicalUrl();
+    const path = props.pathname;
+    if (!url || !path || isNoIndex()) return undefined;
+    const data = props.jsonLd;
+    const entities: JsonLdObject[] = data ? (Array.isArray(data) ? [...data] : [data]) : [];
+    const context = "https://schema.org";
+    const localized = (relative: string) =>
+      buildCanonicalUrl(localizePath(relative, activeLocale()), props.siteUrl);
+    const website = localized("/");
+    const crumbs = [{ name: t("meta.homeLabel"), item: website }];
+    if (path.startsWith("/journeys/"))
+      crumbs.push({ name: t("nav.journeys"), item: localized("/journeys") });
+    if (path !== "/") crumbs.push({ name: props.title || fullTitle(), item: url });
+    const breadcrumb =
+      crumbs.length > 1
+        ? {
+            "@type": "BreadcrumbList",
+            itemListElement: crumbs.map((crumb, index) => ({
+              "@type": "ListItem",
+              position: index + 1,
+              name: crumb.name,
+              item: crumb.item,
+            })),
+          }
+        : undefined;
+    const pageType =
+      path === "/journeys"
+        ? "CollectionPage"
+        : path === "/about"
+          ? "AboutPage"
+          : path === "/inquire"
+            ? "ContactPage"
+            : "WebPage";
+    const main = entities.find(
+      (entry) =>
+        entry["@type"] === "ItemList" ||
+        entry["@type"] === "TouristTrip" ||
+        entry["@type"] === "TravelAgency",
+    );
+    if (main && path !== "/") {
+      const id = url + "#main";
+      entities[entities.indexOf(main)] = { ...main, "@id": id, image: resolvedOgImage() };
+    }
+    entities.push({
+      "@context": context,
+      "@type": pageType,
+      name: fullTitle(),
+      description: description(),
+      url,
+      inLanguage: activeLocale(),
+      image: resolvedOgImage(),
+      isPartOf: { "@type": "WebSite", url: website, name: resolvedSiteName() },
+      breadcrumb,
+      ...(main && path !== "/"
+        ? { mainEntity: { "@type": main["@type"], "@id": url + "#main" } }
+        : {}),
+    });
+    return serializeJsonLd(entities);
+  });
   return (
     <Head>
       <Title>{fullTitle()}</Title>
@@ -120,11 +183,15 @@ export function SeoHead(props: SeoHeadProps) {
         {(image) => (
           <>
             <Meta property="og:image" content={image()} />
+            <Meta property="og:image:secure_url" content={image()} />
+            <Meta property="og:image:type" content="image/jpeg" />
+            <Meta property="og:image:width" content="1200" />
+            <Meta property="og:image:height" content="630" />
             <Meta name="twitter:image" content={image()} />
           </>
         )}
       </Show>
-      <Show when={props.ogImageAlt?.trim()}>
+      <Show when={imageAlt()}>
         {(alt) => (
           <>
             <Meta property="og:image:alt" content={alt()} />

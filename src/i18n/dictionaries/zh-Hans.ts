@@ -35,24 +35,35 @@ export const zhHans = {
   },
   meta: {
     siteName: "Albatross Society",
-    homeTitle: "首页",
+    homeLabel: "首页",
+    homeTitle: "葡萄牙与西班牙私人高尔夫之旅",
     homeDescription:
-      "专为喜欢慢慢玩的旅者定制葡萄牙与西班牙私人高尔夫和生活美学之旅——把锦标赛球场、米其林美食、历史庄园酒店，以及不打球伴侣的专属安排自然融为一体。",
-    journeysTitle: "伊比利亚旅程",
+      "定制葡萄牙与西班牙私人高尔夫之旅，在锦标赛球场挥杆，入住历史庄园，品尝当地佳肴。我们也为不打球的旅伴单独安排行程。",
+    homeAlt: "伊比利亚半岛的海滨高尔夫球场",
+    journeysTitle: "葡萄牙与西班牙高尔夫旅行路线",
     journeysDescription:
-      "从里斯本与阿尔加维出发，一路走到索托格兰德与瓦伦西亚，为私密小圈子量身打造的伊比利亚高尔夫与人文路线。",
-    experiencesTitle: "精彩体验",
+      "探索葡萄牙与西班牙的私人高尔夫路线，了解沿途球场、城市与文化景点，为亲友小团挑选合适的行程。",
+    journeysAlt: "孔波尔塔沙丘上的松树",
+    experiencesTitle: "伊比利亚高尔夫、美食与文化体验",
     experiencesDescription:
-      "在锦标赛级球场挥杆，走进伊比利亚历史名城、米其林餐厅与精品庄园，也为不打球的同行伴侣准备同样精彩的专属体验。",
-    aboutTitle: "关于我们",
+      "从锦标赛球场到葡萄园晚宴、宫殿参观与庄园住宿，探索适合球友与同行旅伴的葡萄牙和西班牙旅行体验。",
+    experiencesAlt: "暮色中俯瞰葡萄园的晚餐",
+    aboutTitle: "关于我们的高尔夫旅行顾问团队",
     aboutDescription:
-      "Albatross Society 是一家专注葡萄牙与西班牙的私人旅行顾问团队，带您以不赶路的节奏，体验地道的高尔夫与当地生活。",
-    inquireTitle: "预约咨询",
+      "认识 Albatross Society 的旅行顾问，了解我们如何根据您的节奏和兴趣，规划葡萄牙与西班牙私人高尔夫及文化之旅。",
+    aboutAlt: "历史庄园庭院中的泳池",
+    inquireTitle: "预约私人高尔夫旅行咨询",
     inquireDescription:
-      "和我们的伊比利亚旅行顾问聊聊您的想法，为您的家人或好友量身规划一趟专属的高尔夫与生活美学之旅。",
+      "告诉我们出发日期、同行人数和心仪球场，与旅行顾问一起规划专属的葡萄牙与西班牙高尔夫之旅。",
+    inquireAlt: "索托格兰德庭院中的餐桌",
     privacyTitle: "隐私与保密承诺",
     privacyDescription:
-      "了解 Albatross Society 如何谨慎妥善地保护您的个人信息、私人咨询记录与旅行偏好。",
+      "了解 Albatross Society 如何处理您的联系方式、旅行偏好与私人咨询记录，以及如何就个人信息问题联系我们。",
+    privacyAlt: "深绿色背景上的象牙白色 Albatross Society 字标",
+    iberiaTitle: "漫游伊比利亚高尔夫之旅：从里斯本到瓦伦西亚",
+    iberiaDescription:
+      "从里斯本出发，途经阿尔加维和索托格兰德，抵达瓦伦西亚。为 2 至 12 人小团定制 10 至 14 天的高尔夫行程，同行旅伴也可灵活安排活动。",
+    iberiaAlt: "里斯本与辛特拉附近的海崖球道",
     notFoundTitle: "页面未找到",
   },
   nav: {

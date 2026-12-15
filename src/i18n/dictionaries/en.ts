@@ -33,24 +33,35 @@ export const en = {
   },
   meta: {
     siteName: "Albatross Society",
-    homeTitle: "Home",
+    homeLabel: "Home",
+    homeTitle: "Private Golf Tours in Portugal & Spain",
     homeDescription:
-      "Private, unhurried golf and lifestyle journeys across Portugal and Spain—pairing championship fairways with Michelin dining, historic estates, and parallel companion programs.",
-    journeysTitle: "Iberian Journeys",
+      "Plan a private golf tour of Portugal and Spain with championship courses, historic estates, local dining and tailored days for non-golfers.",
+    homeAlt: "Coastal golf course on the Iberian Peninsula",
+    journeysTitle: "Golf Itineraries in Portugal & Spain",
     journeysDescription:
-      "Explore our signature Iberian route from Lisbon and the Algarve to Sotogrande and Valencia, crafted for small circles who value rhythm, atmosphere, and place.",
-    experiencesTitle: "Experiences",
+      "Explore private golf itineraries through Portugal and Spain. Compare destinations, courses and cultural stops to plan a trip for your group.",
+    journeysAlt: "Pines above the dunes at Comporta",
+    experiencesTitle: "Iberian Golf, Food & Cultural Experiences",
     experiencesDescription:
-      "Championship golf, storied Iberian destinations, Michelin-starred gastronomy, boutique estates, and parallel cultural programs designed for every traveler.",
-    aboutTitle: "About the Society",
+      "Pair a round of golf with vineyard dinners, palace visits and boutique stays. Explore experiences for golfers and their companions in Portugal and Spain.",
+    experiencesAlt: "Dinner overlooking a vineyard at dusk",
+    aboutTitle: "Our Golf Travel Consultants",
     aboutDescription:
-      "Albatross Society is a private travel atelier dedicated to unhurried golf and cultural journeys across the Iberian Peninsula.",
-    inquireTitle: "Private Inquiry",
+      "Meet the team behind Albatross Society and discover how we plan private golf and cultural journeys across Portugal and Spain.",
+    aboutAlt: "Pool in the courtyard of a historic estate",
+    inquireTitle: "Plan a Private Golf Trip",
     inquireDescription:
-      "Begin a private conversation with our Iberian travel concierge to shape a bespoke golf and lifestyle journey for your circle.",
+      "Tell our travel consultants your dates, group size and preferred courses to start planning a private golf trip to Portugal and Spain.",
+    inquireAlt: "A courtyard table in Sotogrande",
     privacyTitle: "Privacy & Confidentiality",
     privacyDescription:
-      "How Albatross Society safeguards your personal information, private inquiries, and travel preferences with discretion.",
+      "Learn how Albatross Society handles your contact details, travel preferences and private inquiries, and how to reach us about your data.",
+    privacyAlt: "Ivory Albatross Society wordmark on deep green",
+    iberiaTitle: "Across Iberia Golf Tour, Lisbon to Valencia",
+    iberiaDescription:
+      "Travel from Lisbon through the Algarve and Sotogrande to Valencia on a 10–14 day golf tour for 2–12 guests, with a flexible itinerary for companions.",
+    iberiaAlt: "Clifftop fairway near Lisbon and Sintra",
     notFoundTitle: "Page Not Found",
   },
   nav: {

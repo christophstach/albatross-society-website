@@ -104,7 +104,7 @@ describe("HomePage", () => {
     {
       locale: "en",
       heading: "Journeys shaped by rhythm, atmosphere, and place.",
-      title: "Home | Albatross Society",
+      title: "Private Golf Tours in Portugal & Spain | Albatross Society",
       canonical: "https://albatross-society.com/",
       ogLocale: "en_US",
       ogAlternates: ["zh_CN", "zh_TW"],
@@ -115,7 +115,7 @@ describe("HomePage", () => {
     {
       locale: "zh-Hans",
       heading: "把时间留给球场、风景，和一场不赶路的旅行。",
-      title: "首页 | Albatross Society",
+      title: "葡萄牙与西班牙私人高尔夫之旅 | Albatross Society",
       canonical: "https://albatross-society.com/zh-hans",
       ogLocale: "zh_CN",
       ogAlternates: ["en_US", "zh_TW"],
@@ -126,7 +126,7 @@ describe("HomePage", () => {
     {
       locale: "zh-Hant",
       heading: "把時間留給球場、風景，和一場不趕路的旅行。",
-      title: "首頁 | Albatross Society",
+      title: "葡萄牙與西班牙私人高爾夫之旅 | Albatross Society",
       canonical: "https://albatross-society.com/zh-hant",
       ogLocale: "zh_TW",
       ogAlternates: ["en_US", "zh_CN"],
@@ -189,6 +189,7 @@ describe("HomePage", () => {
           "TravelAgency",
           "WebSite",
           "TouristTrip",
+          "WebPage",
         ]);
       });
     },
@@ -411,28 +412,28 @@ describe("Dedicated subpages and localized re-exports", () => {
       name: "JourneysPage",
       Component: JourneysPage,
       heading: "Curated Golf Journeys",
-      title: "Iberian Journeys | Albatross Society",
+      title: "Golf Itineraries in Portugal & Spain | Albatross Society",
       canonical: "https://albatross-society.com/journeys",
     },
     {
       name: "ExperiencesPage",
       Component: ExperiencesPage,
       heading: "Experiences",
-      title: "Experiences | Albatross Society",
+      title: "Iberian Golf, Food & Cultural Experiences | Albatross Society",
       canonical: "https://albatross-society.com/experiences",
     },
     {
       name: "AboutPage",
       Component: AboutPage,
       heading: "About Albatross Society",
-      title: "About the Society | Albatross Society",
+      title: "Our Golf Travel Consultants | Albatross Society",
       canonical: "https://albatross-society.com/about",
     },
     {
       name: "InquirePage",
       Component: InquirePage,
       heading: "Private Inquiry",
-      title: "Private Inquiry | Albatross Society",
+      title: "Plan a Private Golf Trip | Albatross Society",
       canonical: "https://albatross-society.com/inquire",
     },
   ])(
@@ -586,7 +587,7 @@ describe("JourneyDetailPage", () => {
     {
       locale: "en",
       heading: "Across Iberia",
-      title: "Across Iberia | Albatross Society",
+      title: "Across Iberia Golf Tour, Lisbon to Valencia | Albatross Society",
       canonical: "https://albatross-society.com/journeys/across-iberia",
       backHref: "/journeys",
       inquireHref: "/inquire?journey=across-iberia",
@@ -594,7 +595,7 @@ describe("JourneyDetailPage", () => {
     {
       locale: "zh-Hans",
       heading: "漫游伊比利亚",
-      title: "漫游伊比利亚 | Albatross Society",
+      title: "漫游伊比利亚高尔夫之旅：从里斯本到瓦伦西亚 | Albatross Society",
       canonical: "https://albatross-society.com/zh-hans/journeys/across-iberia",
       backHref: "/zh-hans/journeys",
       inquireHref: "/zh-hans/inquire?journey=across-iberia",
@@ -602,7 +603,7 @@ describe("JourneyDetailPage", () => {
     {
       locale: "zh-Hant",
       heading: "漫遊伊比利",
-      title: "漫遊伊比利 | Albatross Society",
+      title: "漫遊伊比利高爾夫之旅：從里斯本到瓦倫西亞 | Albatross Society",
       canonical: "https://albatross-society.com/zh-hant/journeys/across-iberia",
       backHref: "/zh-hant/journeys",
       inquireHref: "/zh-hant/inquire?journey=across-iberia",
@@ -643,14 +644,16 @@ describe("JourneyDetailPage", () => {
 
         const jsonLdScript = document.head.querySelector('script[type="application/ld+json"]');
         expect(jsonLdScript?.textContent).toBeTruthy();
-        const parsed = JSON.parse(jsonLdScript?.textContent ?? "{}") as {
+        const [parsed, page] = JSON.parse(jsonLdScript?.textContent ?? "[]") as {
           "@type": string;
           name?: string;
           url?: string;
-        };
-        expect(parsed["@type"]).toBe("TouristTrip");
-        expect(parsed.name).toBe(heading);
-        expect(parsed.url).toBe(canonical);
+          breadcrumb?: { itemListElement: unknown[] };
+        }[];
+        expect(page?.breadcrumb?.itemListElement).toHaveLength(3);
+        expect(parsed?.["@type"]).toBe("TouristTrip");
+        expect(parsed?.name).toBe(heading);
+        expect(parsed?.url).toBe(canonical);
       });
     },
   );
@@ -965,7 +968,9 @@ describe("siteMediaStore and dynamic public media", () => {
       expect(heroImg?.getAttribute("alt")).toBe("Sunset over Iberian links");
 
       const ogImage = document.head.querySelector('meta[property="og:image"]');
-      expect(ogImage?.getAttribute("content")).toBe("/api/media/custom-hero.webp");
+      expect(ogImage?.getAttribute("content")).toBe(
+        "https://albatross-society.com/images/og/home-v1.jpg",
+      );
 
       const firstPillarImg = homeContainer.querySelector("img.experience-card__image");
       expect(firstPillarImg?.getAttribute("src")).toBe("/api/media/custom-pillar-golf.webp");
@@ -1105,7 +1110,9 @@ describe("siteMediaStore and dynamic public media", () => {
       expect(heroBannerImg?.getAttribute("alt")).toBe("Iberian coast at dawn");
 
       const ogImage = document.head.querySelector('meta[property="og:image"]');
-      expect(ogImage?.getAttribute("content")).toBe("/api/media/iberia-cover.webp");
+      expect(ogImage?.getAttribute("content")).toBe(
+        "https://albatross-society.com/images/og/covers/across-iberia-v1/iberia-cover.webp.jpg",
+      );
     });
   });
 });

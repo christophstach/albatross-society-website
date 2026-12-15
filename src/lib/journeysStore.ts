@@ -1,6 +1,6 @@
-import { isServer } from "@solidjs/web";
+import { getRequestEvent, isServer } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, type Accessor } from "solid-js";
-import { JOURNEYS, getPublishedJourneys, type Journey } from "../content/journeys";
+import { JOURNEYS, type Journey } from "../content/journeys";
 
 const [cachedJourneys, setCachedJourneys] = createSignal<readonly Journey[]>(JOURNEYS);
 
@@ -42,15 +42,18 @@ function ensureJourneysLoaded(): void {
 }
 
 export function useJourneys(): Accessor<readonly Journey[]> {
-  createEffect(
-    () => (isServer ? null : true),
-    (isClient) => {
-      if (isClient) {
-        ensureJourneysLoaded();
-      }
-    },
-  );
-
+  if (isServer) {
+    const snapshot = getRequestEvent()?.locals.publicJourneys as readonly Journey[] | undefined;
+    return () => snapshot ?? JOURNEYS;
+  }
+  if (!hasFetched) {
+    const serialized = document.getElementById("public-journeys")?.textContent;
+    if (serialized) {
+      setCachedJourneys(JSON.parse(serialized) as Journey[]);
+      hasFetched = true;
+    }
+  }
+  createEffect(() => true, ensureJourneysLoaded);
   return cachedJourneys;
 }
 
@@ -59,7 +62,7 @@ export function usePublishedJourneys(): Accessor<readonly Journey[]> {
 
   return createMemo(() => {
     const published = journeys().filter((item) => item.status === "published");
-    return published.length > 0 ? published : getPublishedJourneys();
+    return published;
   });
 }
 

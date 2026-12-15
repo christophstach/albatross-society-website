@@ -32,6 +32,7 @@ const THEME_INIT_SCRIPT = `(()=>{try{var t=localStorage.getItem("albatross-theme
 
 export default function Document(props: ParentProps) {
   const pathname = resolveDocumentPathname();
+  const journeys = isServer ? getRequestEvent()?.locals.publicJourneys : undefined;
   const meta = LOCALE_METADATA[getLocaleFromPathname(pathname)];
   const isHomeRoute = HOME_PATHNAMES.has(pathname);
 
@@ -43,6 +44,8 @@ export default function Document(props: ParentProps) {
         <meta name="color-scheme" content="light dark" />
         <meta name="theme-color" content="#f9f7f2" media="(prefers-color-scheme: light)" />
         <meta name="theme-color" content="#0e1714" media="(prefers-color-scheme: dark)" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png" />
+        <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <script>{THEME_INIT_SCRIPT}</script>
         <Show when={isHomeRoute}>
@@ -71,7 +74,16 @@ export default function Document(props: ParentProps) {
         </noscript>
         <HydrationScript />
       </head>
-      <body>{props.children}</body>
+      <body>
+        {props.children}{" "}
+        <Show when={journeys}>
+          {(value) => (
+            <script type="application/json" id="public-journeys">
+              {JSON.stringify(value()).replaceAll("<", "\\u003c")}
+            </script>
+          )}
+        </Show>
+      </body>
     </html>
   );
 }

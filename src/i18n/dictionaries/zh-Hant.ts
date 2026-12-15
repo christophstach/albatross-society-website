@@ -35,24 +35,35 @@ export const zhHant = {
   },
   meta: {
     siteName: "Albatross Society",
-    homeTitle: "首頁",
+    homeLabel: "首頁",
+    homeTitle: "葡萄牙與西班牙私人高爾夫之旅",
     homeDescription:
-      "專為喜歡慢慢玩的旅人量身規劃葡萄牙與西班牙私人高爾夫與生活美學之旅——將錦標賽球場、米其林美食、歷史莊園旅宿，以及不打球旅伴的專屬安排自然融為一體。",
-    journeysTitle: "伊比利旅程",
+      "量身規劃葡萄牙與西班牙私人高爾夫之旅，在錦標賽球場揮桿，入住歷史莊園，品嚐在地佳餚。我們也為不打球的旅伴另排行程。",
+    homeAlt: "伊比利半島的濱海高爾夫球場",
+    journeysTitle: "葡萄牙與西班牙高爾夫旅遊路線",
     journeysDescription:
-      "從里斯本與阿爾加維出發，一路走到索托格蘭德與瓦倫西亞，為私密小圈子量身打造的伊比利高爾夫與人文路線。",
-    experiencesTitle: "精彩體驗",
+      "探索葡萄牙與西班牙的私人高爾夫路線，認識沿途球場、城市與文化景點，為親友小團挑選合適的行程。",
+    journeysAlt: "孔波爾塔沙丘上的松樹",
+    experiencesTitle: "伊比利高爾夫、美食與文化體驗",
     experiencesDescription:
-      "在錦標賽級球場揮桿，走進伊比利歷史名城、米其林餐廳與精品莊園，也為不打球的同行旅伴準備同樣精彩的專屬體驗。",
-    aboutTitle: "關於我們",
+      "從錦標賽球場到葡萄園晚宴、宮殿導覽與莊園住宿，探索適合球友與同行旅伴的葡萄牙和西班牙旅遊體驗。",
+    experiencesAlt: "暮色中俯瞰葡萄園的晚餐",
+    aboutTitle: "關於我們的高爾夫旅遊顧問團隊",
     aboutDescription:
-      "Albatross Society 是一家專注於葡萄牙與西班牙的私人旅行顧問團隊，帶您以不趕路的節奏，體驗道地的高爾夫與在地生活。",
-    inquireTitle: "預約諮詢",
+      "認識 Albatross Society 的旅遊顧問，了解我們如何依照您的步調和興趣，規劃葡萄牙與西班牙私人高爾夫及文化之旅。",
+    aboutAlt: "歷史莊園庭院中的泳池",
+    inquireTitle: "預約私人高爾夫旅遊諮詢",
     inquireDescription:
-      "和我們的伊比利旅行顧問聊聊您的想法，為您的家人或好友量身規劃一趟專屬的高爾夫與生活美學之旅。",
+      "告訴我們出發日期、同行人數與心儀球場，和旅遊顧問一起規劃專屬的葡萄牙與西班牙高爾夫之旅。",
+    inquireAlt: "索托格蘭德庭院中的餐桌",
     privacyTitle: "隱私與保密承諾",
     privacyDescription:
-      "了解 Albatross Society 如何審慎妥善地保護您的個人資料、私人諮詢紀錄與旅行偏好。",
+      "了解 Albatross Society 如何處理您的聯絡資料、旅遊偏好與私人諮詢紀錄，以及如何就個人資料問題聯絡我們。",
+    privacyAlt: "深綠色背景上的象牙白色 Albatross Society 字標",
+    iberiaTitle: "漫遊伊比利高爾夫之旅：從里斯本到瓦倫西亞",
+    iberiaDescription:
+      "從里斯本出發，途經阿爾加維與索托格蘭德，抵達瓦倫西亞。為 2 至 12 人小團量身規劃 10 至 14 天的高爾夫行程，同行旅伴也能彈性安排活動。",
+    iberiaAlt: "里斯本與辛特拉附近的海崖球道",
     notFoundTitle: "找不到頁面",
   },
   nav: {

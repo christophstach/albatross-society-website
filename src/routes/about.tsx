@@ -3,7 +3,7 @@ import { ProcessSteps } from "../components/ProcessSteps";
 import { resolveMediaSrcSet } from "../content/media";
 import { useI18n, type TranslationKey } from "../i18n";
 import { SeoHead } from "../lib/SeoHead";
-import { createOrganizationJsonLd } from "../lib/seo";
+import { buildCanonicalUrl, createOrganizationJsonLd } from "../lib/seo";
 import { resolveMediaAlt, useSiteMedia } from "../lib/siteMediaStore";
 
 interface ValueCardData {
@@ -37,6 +37,7 @@ export default function AboutPage() {
 
   const jsonLd = createMemo(() =>
     createOrganizationJsonLd({
+      logo: buildCanonicalUrl("/icon-512.png"),
       type: "TravelAgency",
       name: t("meta.siteName"),
       description: t("meta.aboutDescription"),

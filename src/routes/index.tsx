@@ -78,11 +78,6 @@ export default function HomePage() {
 
   const heroImage = createMemo(() => siteMedia()["home.hero"]);
   const heroAlt = createMemo(() => resolveMediaAlt(heroImage(), locale(), t("hero.imageAlt")));
-  const heroOgImage = createMemo(() => {
-    const url = heroImage().url.trim();
-    return url === "/images/hero-iberia-golf.webp" ? "/images/hero-iberia-golf.jpg" : url;
-  });
-
   const featuredImage = createMemo(() => {
     const cover = singleJourney().coverImage;
     if (cover?.url && cover.url.trim().length > 0) {
@@ -98,11 +93,13 @@ export default function HomePage() {
     const currentLocale = locale();
     return [
       createOrganizationJsonLd({
+        logo: buildCanonicalUrl("/icon-512.png"),
         type: "TravelAgency",
         name: t("meta.siteName"),
         description: t("meta.homeDescription"),
       }),
       createWebSiteJsonLd({
+        url: buildCanonicalUrl(localizePath("/")),
         name: t("meta.siteName"),
         description: t("meta.homeDescription"),
         inLanguage: currentLocale,
@@ -133,8 +130,6 @@ export default function HomePage() {
         title={t("meta.homeTitle")}
         description={t("meta.homeDescription")}
         pathname="/"
-        ogImage={heroOgImage()}
-        ogImageAlt={heroAlt()}
         jsonLd={jsonLd()}
       />
 

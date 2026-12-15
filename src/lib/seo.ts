@@ -1,3 +1,4 @@
+import { isValidMediaKey } from "../content/mediaKey";
 import { DEFAULT_LOCALE, getAlternatePaths, localizePath, type Locale } from "../i18n";
 
 function readEnvString(key: "VITE_SITE_NAME" | "VITE_SITE_URL"): string | undefined {
@@ -223,4 +224,48 @@ export function createTouristTripJsonLd(input: TouristTripJsonLdInput): JsonLdOb
 
 export function serializeJsonLd(data: JsonLdObject | readonly JsonLdObject[]): string {
   return JSON.stringify(data).replaceAll("<", "\\u003c");
+}
+
+export function previewCard(path: string) {
+  switch (path) {
+    case "/":
+      return "home";
+    case "/about":
+      return "about";
+    case "/experiences":
+      return "experiences";
+    case "/privacy":
+      return "privacy";
+    case "/inquire":
+      return "inquire";
+    case "/journeys/across-iberia":
+      return "iberia";
+    default:
+      return "journeys";
+  }
+}
+
+export function previewImage(path: string, cover?: string, siteUrl = SITE_DEFAULTS.url) {
+  const card = previewCard(path);
+  const file = card === "iberia" ? "across-iberia" : card;
+  const fallback = buildCanonicalUrl(`/images/og/${file}-v1.jpg`, siteUrl);
+  if (path.startsWith("/journeys/") && cover) {
+    try {
+      const source = new URL(cover, siteUrl);
+      const key = source.pathname.slice("/api/media/".length);
+      if (
+        source.pathname.startsWith("/api/media/") &&
+        isValidMediaKey(key) &&
+        source.origin === new URL(siteUrl).origin
+      ) {
+        return {
+          url: buildCanonicalUrl(`/images/og/covers/${file}-v1/${key}.jpg`, siteUrl),
+          custom: true,
+        };
+      }
+    } catch {
+      // Invalid media URLs use the branded card.
+    }
+  }
+  return { url: fallback, custom: false };
 }

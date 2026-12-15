@@ -1,3 +1,5 @@
+import { isValidMediaKey } from "../content/mediaKey";
+export { isValidMediaKey };
 import type { R2Bucket } from "@cloudflare/workers-types";
 
 export const MAX_MEDIA_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
@@ -25,8 +27,6 @@ const EXTENSION_TO_MIME: Readonly<Record<string, AllowedMediaMimeType>> = {
   png: "image/png",
   avif: "image/avif",
 };
-
-const MEDIA_KEY_PATTERN = /^[a-z0-9][a-z0-9._-]{0,120}\.(webp|jpg|jpeg|png|avif)$/;
 
 export interface MediaAsset {
   readonly key: string;
@@ -72,13 +72,6 @@ export function resetInMemoryMediaStore(): void {
 
 export function isAllowedMediaMimeType(value: string): value is AllowedMediaMimeType {
   return Object.hasOwn(MIME_TO_EXTENSION, value);
-}
-
-export function isValidMediaKey(key: string): boolean {
-  if (key.includes("..") || key.includes("/") || key.includes("\\")) {
-    return false;
-  }
-  return MEDIA_KEY_PATTERN.test(key);
 }
 
 export function getMediaPublicUrl(key: string): string {
