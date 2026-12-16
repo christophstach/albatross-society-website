@@ -128,13 +128,15 @@ Every run includes `pnpm check` and a production build. Pull requests targeting 
 
 Both stages use the `albatross-society-website` stack with separate Cloudflare state, databases, buckets and generated Better Auth secrets. Staging starts with its own migrations and no production accounts or uploads. Its deployment summary links to the staging site after checking live bindings.
 
-Keep shared Cloudflare credentials and variables under **Settings → Secrets and variables → Actions**. Under **Settings → Environments**, configure `staging` and `production` for deployments from `main` only. The deploy job selects the matching environment. Pushes use staging when enabled.
+Keep shared repository variables under **Settings → Secrets and variables → Actions**. Under **Settings → Environments**, configure `staging` and `production` for deployments from `main` only. The deploy job selects the matching environment. Pushes use staging when enabled.
 
 ### Secrets
 
-- `CLOUDFLARE_API_TOKEN` — Scope the token to the target account. Grant Workers Scripts, D1 and R2 edit permissions, plus Account Settings and Secrets Store permissions for Alchemy's remote `Cloudflare.state()` store. When binding a custom domain, also grant permission to read the target zone and manage the Worker domain there.
+Set all four deployment secrets separately as **environment secrets** in both `staging` and `production`, and avoid repository-level copies because GitHub falls back to repository secrets when an environment secret is missing:
+
+- `CLOUDFLARE_API_TOKEN` — Create a separate Account API Token per stage (`albatross-society-staging` and `albatross-society-production`) scoped to the `albatross-society` account with Account Settings **Read**, Workers Scripts **Edit**, D1 **Edit**, Workers R2 Storage **Edit**, and Secrets Store **Edit** (for Alchemy's remote `Cloudflare.state()` store), plus Zone **Read** and Workers Routes **Edit** scoped to the `albatross-society.com` zone for custom domains.
 - `CLOUDFLARE_ACCOUNT_ID` — The target account's 32-character hexadecimal ID.
-- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` — Set both as environment secrets separately in `staging` and `production` using each environment’s Google OAuth web client. Avoid repository-level copies because GitHub falls back to repository secrets when an environment secret is missing. Alchemy binds both as Worker secrets. Keep them out of source control, build logs and `VITE_*` variables.
+- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` — Each environment’s Google OAuth web client. Alchemy binds both as Worker secrets. Keep them out of source control, build logs and `VITE_*` variables.
 
 ### Variables
 
