@@ -134,7 +134,7 @@ Keep shared repository variables under **Settings → Secrets and variables → 
 
 Set all four deployment secrets separately as **environment secrets** in both `staging` and `production`, and avoid repository-level copies because GitHub falls back to repository secrets when an environment secret is missing:
 
-- `CLOUDFLARE_API_TOKEN` — Create a separate Account API Token per stage (`albatross-society-staging` and `albatross-society-production`) scoped to the `albatross-society` account with Account Settings **Read**, Workers Scripts **Edit**, D1 **Edit**, Workers R2 Storage **Edit**, and Secrets Store **Edit** (for Alchemy's remote `Cloudflare.state()` store), plus Zone **Read** and Workers Routes **Edit** scoped to the `albatross-society.com` zone for custom domains.
+- `CLOUDFLARE_API_TOKEN` — Create a separate Account API Token per stage (`albatross-society-github-staging` and `albatross-society-github-production`) scoped to the `albatross-society` account with Account Settings **Read**, Workers Scripts **Edit**, D1 **Edit**, Workers R2 Storage **Edit**, and Secrets Store **Edit** (for Alchemy's remote `Cloudflare.state()` store), plus Zone **Read** and Workers Routes **Edit** scoped to the `albatross-society.com` zone for custom domains.
 - `CLOUDFLARE_ACCOUNT_ID` — The target account's 32-character hexadecimal ID.
 - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` — Each environment’s Google OAuth web client. Alchemy binds both as Worker secrets. Keep them out of source control, build logs and `VITE_*` variables.
 
