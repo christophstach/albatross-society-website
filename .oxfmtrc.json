@@ -8,12 +8,11 @@
   "endOfLine": "lf",
   "ignorePatterns": [
     ".worktrees/**",
-    "dist/**",
-    ".output/**",
-    ".alchemy/**",
-    ".nitro/**",
-    "node_modules/**",
+    "**/dist/**",
+    "**/.output/**",
+    "**/.alchemy/**",
+    "**/node_modules/**",
     "pnpm-lock.yaml",
-    "file-routes.d.ts"
+    "apps/web/src/routeTree.gen.ts"
   ]
 }

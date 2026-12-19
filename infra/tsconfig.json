@@ -1,0 +1,8 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["alchemy.run.ts"],
+  "exclude": [".alchemy", "node_modules"]
+}

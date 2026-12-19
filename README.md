@@ -1,15 +1,17 @@
 # Albatross Society Website
 
-Web application boilerplate for **Albatross Society**, a travel consulting company offering curated golf tours.
+Web application and admin platform for **Albatross Society**, a travel consulting company offering curated private golf and cultural journeys across Iberia.
 
 ## Tech Stack
 
-- **UI & SSR:** [SolidJS 2](https://www.solidjs.com/) (`solid-js`, `@solidjs/web`, `@solidjs/vite-plugin` in Start mode, `@solidjs/router`, `@solidjs/meta`, `filesystem-routing`)
-- **Server & Edge Bundling:** [Nitro v3](https://v3.nitro.build/) (`cloudflare-module` preset outputting `.output/server/index.mjs` + `.output/public`)
-- **Infrastructure & Effect Runtime:** [Effect-TS v4](https://effect.website/) + [Alchemy](https://alchemy.run/) (`@alchemy.run/cloudflare` in `alchemy.run.ts`)
-- **Styling:** Layered vanilla CSS custom properties (`src/styles/**`) with light/dark, reduced-motion, and forced-colors support
-- **Internationalization (i18n):** Zero-dependency localization in `src/i18n/**` supporting English (`en`), Simplified Chinese (`zh-Hans`), and Traditional Chinese (`zh-Hant`) with file-based localized routes, SSR `<html lang>`, `hreflang` alternates, and `Intl` formatters
-- **Testing & Tooling:** Vitest, `@solidjs/testing-library`, TypeScript, `oxlint` (with strict `jsx-a11y`), `oxfmt`, Vite 8, `pnpm` 12
+- **Monorepo & Runtime:** `pnpm@12` ESM workspace (`apps/web`, `packages/ui`, `infra`), Node 24 (`>=22.22.0`)
+- **UI & SSR:** [SolidJS 2](https://www.solidjs.com/) (`solid-js`, `@solidjs/web` with `useHead`, `@solidjs/vite-plugin` in Start mode)
+- **Routing:** [TanStack Solid Router v2](https://tanstack.com/router) (`@tanstack/solid-router`, `@tanstack/router-plugin`, auto code-splitting, `routeTree.gen.ts`)
+- **Bundler & Hosting:** [Vite 8](https://vite.dev/) Environment API + [Alchemy v2](https://alchemy.run/) (`Cloudflare.Website.Vite`, `@alchemy.run/cloudflare`, `@alchemy.run/frontend-frameworks`) deployed to Cloudflare Workers with D1, R2, Images, and Email Service
+- **Backend & Auth:** [Effect v4](https://effect.website/) (`effect/Schema`, typed services/layers, tagged errors), Drizzle ORM (`apps/web/drizzle/`), Better Auth (Google OAuth admin auth), and `cloudflare:workers` bindings
+- **Styling & Fonts:** Pure layered CSS custom properties (`packages/ui/src/styles/**`) + self-hosted Fontsource variable fonts (`Cormorant Garamond` and `Plus Jakarta Sans`)
+- **Internationalization (i18n):** Zero-dependency localization in `apps/web/src/i18n/**` supporting English (`en`), Simplified Chinese (`zh-Hans`), and Traditional Chinese (`zh-Hant`)
+- **Quality & Testing:** TypeScript 7 + `@effect/tsgo`, type-aware `oxlint` (`oxlint-tsgolint`, strict categories + `jsx-a11y`), `oxfmt`, Vitest 5, `@solidjs/testing-library`, and automated `axe-core` WCAG route checks
 
 ## Prerequisites
 
@@ -36,84 +38,55 @@ Verify formatting, linting, types, tests, and the production build:
 
 ```bash
 pnpm check
-pnpm build
 ```
 
 ## Project Structure
 
 ```text
 .
-├── alchemy.run.ts          # Effect-TS + Alchemy Cloudflare infrastructure
-├── vite.config.ts          # Vite 8 + SolidJS 2 Start + Nitro v3 (cloudflare-module)
-├── vitest.config.ts        # Vitest + SolidJS testing setup
-├── file-routes.d.ts        # Generated virtual:file-routes types (tracked so fresh clones pass pnpm typecheck)
-├── .oxlintrc.json          # Oxlint rules (including jsx-a11y)
+├── apps/web/               # SolidJS 2 + TanStack Router web app, admin workspace, and API
+│   ├── drizzle/            # Committed D1 SQL migrations
+│   ├── public/             # Static assets, _headers, robots.txt, manifest, favicons, OG images
+│   ├── src/
+│   │   ├── Document.tsx    # Root HTML shell (SSR lang, Fontsource preloads, nonce script)
+│   │   ├── App.tsx         # Root TanStack <RouterProvider />
+│   │   ├── router.tsx      # TanStack Solid Router factory
+│   │   ├── middleware.ts   # Nonce CSP, security/noindex headers, /robots.txt, auth, API router
+│   │   ├── routes/         # TanStack file-based routes (en, zh-hans, zh-hant, admin)
+│   │   ├── pages/          # Shared page components & axe-core WCAG tests
+│   │   ├── lib/            # SeoHead (useHead), SEO/JSON-LD helpers, client stores
+│   │   ├── i18n/           # Zero-dependency i18n (en, zh-Hans, zh-Hant)
+│   │   └── server/         # Effect v4 Schema validation, services, tagged errors, API routes
+│   ├── vite.config.ts      # Vite 8 + TanStack Router plugin + Solid Start
+│   └── vitest.config.ts    # Vitest 5 + SolidJS testing + axe-core
+├── packages/ui/            # Source-only design tokens, @layer CSS cascade, and UI primitives
+├── infra/
+│   └── alchemy.run.ts      # Alchemy v2 Cloudflare.Website.Vite, D1, R2, Images, Email stack
+├── scripts/                # Cloudflare deployment verification & production migration guards
+├── .oxlintrc.json          # Type-aware Oxlint rules (strict categories + jsx-a11y)
 ├── .oxfmtrc.json           # Oxfmt formatting configuration
-├── public/
-│   └── robots.txt          # Crawler directives including the Sitemap: directive
-└── src/
-    ├── Document.tsx        # Root HTML shell (dynamic SSR lang, metadata, hydration script, body)
-    ├── App.tsx             # Root router, default <SeoHead />, skip-to-content link, <main>, and <Loading>
-    ├── router.ts           # Filesystem router setup
-    ├── middleware.ts       # Server middleware
-    ├── env.d.ts            # Ambient TypeScript declarations
-    ├── i18n/
-    │   ├── config.ts       # Locale registry (en, zh-Hans, zh-Hant), URL prefixes, Accept-Language negotiation
-    │   ├── dictionaries/
-    │   │   ├── en.ts       # English dictionary
-    │   │   ├── zh-Hans.ts  # Simplified Chinese dictionary
-    │   │   ├── zh-Hant.ts  # Traditional Chinese dictionary
-    │   │   └── index.ts    # Dictionary exports & typed lookup
-    │   ├── translator.ts   # Typed interpolation and Intl date/number/currency formatters
-    │   ├── context.tsx     # SSR-safe <I18nProvider> and useI18n() hook
-    │   ├── index.ts        # Public i18n entrypoint
-    │   └── i18n.test.tsx   # i18n unit tests
-    ├── lib/
-    │   ├── seo.ts          # SEO metadata, canonical URL, and JSON-LD helpers
-    │   ├── SeoHead.tsx     # Page-level <SeoHead> component
-    │   └── seo.test.ts     # SEO unit tests
-    ├── server/
-    │   ├── env.ts          # Typed server environment configuration
-    │   └── env.test.ts     # Server environment unit and type tests
-    ├── styles/
-    │   ├── index.css       # Entry stylesheet importing all layers
-    │   ├── layers.css      # @layer reset, tokens, base, components, utilities
-    │   ├── reset.css       # Baseline reset and prefers-reduced-motion defaults
-    │   ├── tokens.primitives.css # Primitive tokens (including CJK font stacks & line-height)
-    │   ├── tokens.semantic.css # Semantic tokens (light/dark, forced-colors, reduced-motion)
-    │   ├── base.css        # Base element, typography (with CJK :lang rules), and :focus-visible styles
-    │   └── a11y.css        # Accessibility utilities (.sr-only, .sr-only-focusable, .skip-link)
-    └── routes/
-        ├── index.tsx       # Home route (en)
-        ├── index.test.tsx  # Home route tests
-        ├── zh-hans/
-        │   └── index.tsx   # Localized Simplified Chinese home route
-        ├── zh-hant/
-        │   └── index.tsx   # Localized Traditional Chinese home route
-        ├── [...404].tsx    # 404 fallback route
-        └── sitemap.xml.ts  # Dynamic XML sitemap endpoint with localized hreflang alternates
+└── renovate.json           # Automated dependency update groups and release age policies
 ```
-
-> Note: `@solidjs/meta@2` uses Solid's built-in head registry without a provider, so `src/App.tsx` renders default `<SeoHead />` directly alongside the skip-to-content link, `<main>`, and `<Loading>` boundary.
 
 ## Scripts
 
-| Command           | Description                                                           |
-| ----------------- | --------------------------------------------------------------------- |
-| `pnpm dev`        | Start the local Vite development server with SolidJS SSR              |
-| `pnpm build`      | Build the production app and Cloudflare Worker bundle into `.output/` |
-| `pnpm preview`    | Preview the built production app locally                              |
-| `pnpm infra:plan` | Preview Cloudflare infrastructure changes with Alchemy                |
-| `pnpm infra:dev`  | Run Alchemy infrastructure in dev mode                                |
-| `pnpm deploy`     | Deploy the Worker and Cloudflare resources via Alchemy                |
-| `pnpm destroy`    | Destroy Alchemy-managed Cloudflare resources                          |
-| `pnpm check`      | Run `fmt:check`, `lint`, `typecheck`, and `test` in sequence          |
-| `pnpm fmt`        | Format files with `oxfmt`                                             |
-| `pnpm fmt:check`  | Check formatting with `oxfmt --check`                                 |
-| `pnpm lint`       | Lint codebase with `oxlint`                                           |
-| `pnpm lint:fix`   | Auto-fix lint issues with `oxlint --fix`                              |
-| `pnpm typecheck`  | Run `tsc --noEmit`                                                    |
-| `pnpm test`       | Run tests with Vitest                                                 |
+| Command             | Description                                                          |
+| ------------------- | -------------------------------------------------------------------- |
+| `pnpm dev`          | Start local Alchemy + `workerd` dev server with live Worker bindings |
+| `pnpm dev:web`      | Start local Vite + SolidJS SSR dev server without Worker bindings    |
+| `pnpm build`        | Build production client and SSR bundles (`apps/web/dist/`)           |
+| `pnpm preview`      | Preview the built production app locally                             |
+| `pnpm infra:plan`   | Preview Cloudflare infrastructure changes with Alchemy               |
+| `pnpm infra:dev`    | Run Alchemy infrastructure in dev mode (`workerd`)                   |
+| `pnpm deploy`       | Deploy the Worker and Cloudflare resources via Alchemy               |
+| `pnpm destroy`      | Destroy Alchemy-managed Cloudflare resources                         |
+| `pnpm check`        | Run `format:check`, `lint`, `typecheck`, `test`, and `build`         |
+| `pnpm format`       | Format files with `oxfmt`                                            |
+| `pnpm format:check` | Check formatting with `oxfmt --check`                                |
+| `pnpm lint`         | Type-aware lint with `oxlint --type-aware --deny-warnings`           |
+| `pnpm lint:fix`     | Auto-fix lint issues with `oxlint --type-aware --fix`                |
+| `pnpm typecheck`    | Run strict TypeScript 7 + `@effect/tsgo` checks across workspaces    |
+| `pnpm test`         | Run Vitest unit, component, script, and `axe-core` WCAG tests        |
 
 ## CI/CD (GitHub Actions)
 
@@ -142,7 +115,7 @@ Set all four deployment secrets separately as **environment secrets** in both `s
 
 - `SITE_URL` and `CUSTOM_DOMAIN` — Set production to `https://albatross-society.com` and `albatross-society.com`. Each deployment uses the selected stage’s origin for the Vite build, Worker and Better Auth.
 - `STAGING_CUSTOM_DOMAIN` — Leave unset to discover the Cloudflare account’s existing `workers.dev` subdomain. Once the zone is ready, set this to `staging.albatross-society.com` and redeploy staging to bind that hostname. Staging pages request no indexing.
-- `ADMIN_EMAILS` — Comma-separated subset of the [two approved addresses](src/server/approved-admins.ts). Removing an address blocks access at the next deployment, including existing sessions. Adding any other address cannot grant access.
+- `ADMIN_EMAILS` — Comma-separated subset of the [two approved addresses](apps/web/src/server/approved-admins.ts). Removing an address blocks access at the next deployment, including existing sessions. Adding any other address cannot grant access.
 - `DEPLOY_PAUSED` — Set to `true` to pause automatic staging deployments. Checks and manual deployments remain available.
 
 ### Deployment safeguards
@@ -153,9 +126,9 @@ The workflow checks the Alchemy plan and applies it under the same state lease. 
 
 ## Administrator authentication
 
-Better Auth stores users, accounts, sessions and verification data in the existing D1 database. Alchemy applies SQL migrations from `drizzle/`, generates a random `BETTER_AUTH_SECRET` once per stage and preserves it in state. Keep that state private and persistent. Alchemy binds the generated value as a Worker secret. Production uses `SITE_URL` as `BETTER_AUTH_URL`.
+Better Auth stores users, accounts, sessions and verification data in the existing D1 database. Alchemy applies SQL migrations from `apps/web/drizzle/`, generates a random `BETTER_AUTH_SECRET` once per stage and preserves it in state. Keep that state private and persistent. Alchemy binds the generated value as a Worker secret. Production uses `SITE_URL` as `BETTER_AUTH_URL`.
 
-The only sign-in provider is Google. The first successful login creates a new administrator if Google verifies the email and that exact address appears in both the [approved list](src/server/approved-admins.ts) and `ADMIN_EMAILS`. Every session check enforces the same allowlist.
+The only sign-in provider is Google. The first successful login creates a new administrator if Google verifies the email and that exact address appears in both the [approved list](apps/web/src/server/approved-admins.ts) and `ADMIN_EMAILS`. Every session check enforces the same allowlist.
 
 ### OAuth configuration
 
@@ -167,7 +140,7 @@ In the [Google Cloud console](https://console.cloud.google.com/auth/clients), cr
 | Staging      | Use `https://albatross-society-website-staging.albatross-society.workers.dev/api/auth/callback/google`. With the optional custom domain, use `https://staging.albatross-society.com/api/auth/callback/google`. |
 | Production   | `https://albatross-society.com/api/auth/callback/google`                                                                                                                                                       |
 
-For local sign-in, set `ADMIN_EMAILS`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in an ignored `.env`. Run `pnpm infra:dev` and open `http://localhost:8787/admin/login`. Plain `pnpm dev` lacks the Worker bindings.
+For local sign-in, set `ADMIN_EMAILS`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in an ignored `.env`. Run `pnpm dev` (or `pnpm infra:dev`) and open `http://localhost:8787/admin/login`. Plain `pnpm dev:web` lacks the Worker bindings.
 
 ### Migration and verification
 
@@ -178,7 +151,7 @@ For local sign-in, set `ADMIN_EMAILS`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SEC
 
 ## Inquiry notifications
 
-Before deploying either stage, onboard the sending domain for `concierge@albatross-society.com` in Cloudflare Email Service and verify the destination defined by `inquiryRecipient` in `src/server/approved-admins.ts`. Preserve existing inbound mail routing. Alchemy restricts the `INQUIRY_EMAIL` Worker binding to that one destination. Enable the recipient in `ADMIN_EMAILS` for dashboard access.
+Before deploying either stage, onboard the sending domain for `concierge@albatross-society.com` in Cloudflare Email Service and verify the destination defined by `inquiryRecipient` in `apps/web/src/server/approved-admins.ts`. Preserve existing inbound mail routing. Alchemy restricts the `INQUIRY_EMAIL` Worker binding to that one destination. Enable the recipient in `ADMIN_EMAILS` for dashboard access.
 
 Both stages send live notifications. Test with synthetic contact details on staging and check the inbox, Reply-To and View Inquiry link after signing in. The website confirms the D1 save independently of delivery. If an alert is missing, check the admin inquiry list and Worker logs. Failed sends are logged without customer data and are not retried.
 

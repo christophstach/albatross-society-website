@@ -137,7 +137,7 @@ export async function productionRecoveryPoint(request = cloudflare) {
 async function deploy(stage) {
   const Alchemist = await import("alchemy/Alchemist");
   const Effect = await import("effect/Effect");
-  const { default: stack } = await import("../alchemy.run.ts");
+  const { default: stack } = await import("../infra/alchemy.run.ts");
   // Retain the state lease and apply the exact snapshot inspected here.
   const program = Effect.gen(function* () {
     const plan = yield* Alchemist.plan({ stack, stage, operation: "deploy" });

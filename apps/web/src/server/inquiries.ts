@@ -1,0 +1,338 @@
+import { desc, eq } from "drizzle-orm";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Result from "effect/Result";
+import * as Schema from "effect/Schema";
+import type { AppDb } from "../db/client.ts";
+import { inquiries, type InquiryRow, type InquiryStatus } from "../db/schema.ts";
+import { DEFAULT_LOCALE, isLocale, normalizeLocale, type Locale } from "../i18n/config.ts";
+import { NotFoundError, ValidationError, validationErrorFromSchema } from "./errors.ts";
+
+export type { InquiryStatus };
+
+export interface InquiryRecord {
+  readonly id: string;
+  readonly name: string;
+  readonly email: string;
+  readonly journeySlug: string | null;
+  readonly groupSize: string;
+  readonly preferredSeason: string;
+  readonly message: string;
+  readonly locale: Locale;
+  readonly status: InquiryStatus;
+  readonly adminNotes: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface CreateInquiryInput {
+  readonly name: string;
+  readonly email: string;
+  readonly journeySlug: string | null;
+  readonly groupSize: string;
+  readonly preferredSeason: string;
+  readonly message: string;
+  readonly locale: Locale;
+}
+
+export interface UpdateInquiryInput {
+  readonly status?: InquiryStatus;
+  readonly adminNotes?: string;
+}
+
+export type ValidationResult<T> =
+  | { readonly ok: true; readonly data: T }
+  | { readonly ok: false; readonly error: string };
+
+const MAX_NAME_LENGTH = 120;
+const MAX_EMAIL_LENGTH = 200;
+const MAX_SLUG_LENGTH = 80;
+const MAX_GROUP_SIZE_LENGTH = 80;
+const MAX_PREFERRED_SEASON_LENGTH = 120;
+const MAX_MESSAGE_LENGTH = 4000;
+const MAX_ADMIN_NOTES_LENGTH = 4000;
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export const InquiryStatusSchema = Schema.Literals(["new", "contacted", "archived"]);
+
+const TrimmedString = Schema.String.pipe(Schema.decodeTo(Schema.Trim));
+
+const optionalTrimmedString = (fieldName: string, maxLength: number) =>
+  Schema.optional(
+    Schema.NullOr(
+      TrimmedString.check(
+        Schema.isMaxLength(maxLength, {
+          message: `${fieldName} must be at most ${maxLength} characters.`,
+        }),
+      ),
+    ),
+  );
+
+export const CreateInquiryPayloadSchema = Schema.Struct({
+  name: TrimmedString.check(
+    Schema.isMinLength(1, { message: "name must not be empty." }),
+    Schema.isMaxLength(MAX_NAME_LENGTH, {
+      message: `name must be at most ${MAX_NAME_LENGTH} characters.`,
+    }),
+  ),
+  email: TrimmedString.check(
+    Schema.isMinLength(1, {
+      message: `email must be a valid email address of at most ${MAX_EMAIL_LENGTH} characters.`,
+    }),
+    Schema.isMaxLength(MAX_EMAIL_LENGTH, {
+      message: `email must be a valid email address of at most ${MAX_EMAIL_LENGTH} characters.`,
+    }),
+    Schema.isPattern(EMAIL_PATTERN, {
+      message: `email must be a valid email address of at most ${MAX_EMAIL_LENGTH} characters.`,
+    }),
+  ),
+  journeySlug: Schema.optional(
+    Schema.NullOr(
+      TrimmedString.check(
+        Schema.makeFilter(
+          (value) =>
+            value.length === 0 || (value.length <= MAX_SLUG_LENGTH && SLUG_PATTERN.test(value)),
+          { message: "journeySlug must be a valid slug." },
+        ),
+      ),
+    ),
+  ),
+  groupSize: optionalTrimmedString("groupSize", MAX_GROUP_SIZE_LENGTH),
+  preferredSeason: optionalTrimmedString("preferredSeason", MAX_PREFERRED_SEASON_LENGTH),
+  message: optionalTrimmedString("message", MAX_MESSAGE_LENGTH),
+  locale: Schema.optional(Schema.NullOr(TrimmedString)),
+});
+
+export const UpdateInquiryPayloadSchema = Schema.Struct({
+  status: Schema.optionalKey(InquiryStatusSchema),
+  adminNotes: Schema.optionalKey(
+    Schema.String.check(
+      Schema.isMaxLength(MAX_ADMIN_NOTES_LENGTH, {
+        message: `adminNotes must be at most ${MAX_ADMIN_NOTES_LENGTH} characters.`,
+      }),
+    ),
+  ),
+}).check(
+  Schema.makeFilter((value) => value.status !== undefined || value.adminNotes !== undefined, {
+    message: "At least one of status or adminNotes must be provided.",
+  }),
+);
+
+function normalizeCreateInquiry(
+  decoded: Schema.Schema.Type<typeof CreateInquiryPayloadSchema>,
+): CreateInquiryInput {
+  const rawSlug = decoded.journeySlug ?? "";
+  const rawLocale = decoded.locale ?? "";
+  let locale: Locale = DEFAULT_LOCALE;
+  if (rawLocale.length > 0) {
+    locale = isLocale(rawLocale) ? rawLocale : (normalizeLocale(rawLocale) ?? DEFAULT_LOCALE);
+  }
+
+  return {
+    name: decoded.name,
+    email: decoded.email,
+    journeySlug: rawSlug.length > 0 ? rawSlug : null,
+    groupSize: decoded.groupSize ?? "",
+    preferredSeason: decoded.preferredSeason ?? "",
+    message: decoded.message ?? "",
+    locale,
+  };
+}
+
+export function decodeCreateInquiryEffect(
+  raw: unknown,
+): Effect.Effect<CreateInquiryInput, ValidationError> {
+  return Schema.decodeUnknownEffect(CreateInquiryPayloadSchema)(raw).pipe(
+    Effect.map(normalizeCreateInquiry),
+    Effect.mapError(validationErrorFromSchema),
+  );
+}
+
+export function decodeUpdateInquiryEffect(
+  raw: unknown,
+): Effect.Effect<UpdateInquiryInput, ValidationError> {
+  return Schema.decodeUnknownEffect(UpdateInquiryPayloadSchema)(raw).pipe(
+    Effect.map((decoded): UpdateInquiryInput => ({
+      ...(decoded.status !== undefined ? { status: decoded.status } : {}),
+      ...(decoded.adminNotes !== undefined ? { adminNotes: decoded.adminNotes } : {}),
+    })),
+    Effect.mapError(validationErrorFromSchema),
+  );
+}
+
+export function validateCreateInquiryInput(raw: unknown): ValidationResult<CreateInquiryInput> {
+  const result = Schema.decodeUnknownResult(CreateInquiryPayloadSchema)(raw);
+  if (Result.isFailure(result)) {
+    return { ok: false, error: validationErrorFromSchema(result.failure).message };
+  }
+  return { ok: true, data: normalizeCreateInquiry(result.success) };
+}
+
+export function validateUpdateInquiryInput(raw: unknown): ValidationResult<UpdateInquiryInput> {
+  const result = Schema.decodeUnknownResult(UpdateInquiryPayloadSchema)(raw);
+  if (Result.isFailure(result)) {
+    return { ok: false, error: validationErrorFromSchema(result.failure).message };
+  }
+  const decoded = result.success;
+  return {
+    ok: true,
+    data: {
+      ...(decoded.status !== undefined ? { status: decoded.status } : {}),
+      ...(decoded.adminNotes !== undefined ? { adminNotes: decoded.adminNotes } : {}),
+    },
+  };
+}
+
+function toIsoString(value: Date | number | string): string {
+  if (value instanceof Date) {
+    return value.toISOString();
+  }
+  return new Date(value).toISOString();
+}
+
+function rowToInquiryRecord(row: InquiryRow): InquiryRecord {
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    journeySlug: row.journeySlug,
+    groupSize: row.groupSize,
+    preferredSeason: row.preferredSeason,
+    message: row.message,
+    locale: isLocale(row.locale) ? row.locale : DEFAULT_LOCALE,
+    status: row.status,
+    adminNotes: row.adminNotes,
+    createdAt: toIsoString(row.createdAt),
+    updatedAt: toIsoString(row.updatedAt),
+  };
+}
+
+export async function createInquiry(db: AppDb, input: CreateInquiryInput): Promise<InquiryRecord> {
+  const now = new Date();
+  const id = crypto.randomUUID();
+
+  const [inserted] = await db
+    .insert(inquiries)
+    .values({
+      id,
+      name: input.name,
+      email: input.email,
+      journeySlug: input.journeySlug,
+      groupSize: input.groupSize,
+      preferredSeason: input.preferredSeason,
+      message: input.message,
+      locale: input.locale,
+      status: "new",
+      adminNotes: "",
+      createdAt: now,
+      updatedAt: now,
+    })
+    .returning();
+
+  if (inserted) {
+    return rowToInquiryRecord(inserted);
+  }
+
+  const timestamp = now.toISOString();
+  return {
+    id,
+    name: input.name,
+    email: input.email,
+    journeySlug: input.journeySlug,
+    groupSize: input.groupSize,
+    preferredSeason: input.preferredSeason,
+    message: input.message,
+    locale: input.locale,
+    status: "new",
+    adminNotes: "",
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+}
+
+export async function listInquiries(
+  db: AppDb,
+  status?: InquiryStatus,
+): Promise<readonly InquiryRecord[]> {
+  const rows = status
+    ? await db
+        .select()
+        .from(inquiries)
+        .where(eq(inquiries.status, status))
+        .orderBy(desc(inquiries.createdAt))
+    : await db.select().from(inquiries).orderBy(desc(inquiries.createdAt));
+
+  return rows.map(rowToInquiryRecord);
+}
+
+export async function updateInquiry(
+  db: AppDb,
+  id: string,
+  input: UpdateInquiryInput,
+): Promise<InquiryRecord | undefined> {
+  const now = new Date();
+  const updates: {
+    status?: InquiryStatus;
+    adminNotes?: string;
+    updatedAt: Date;
+  } = {
+    updatedAt: now,
+  };
+
+  if (input.status !== undefined) {
+    updates.status = input.status;
+  }
+  if (input.adminNotes !== undefined) {
+    updates.adminNotes = input.adminNotes;
+  }
+
+  const [updated] = await db.update(inquiries).set(updates).where(eq(inquiries.id, id)).returning();
+
+  return updated ? rowToInquiryRecord(updated) : undefined;
+}
+
+export async function deleteInquiry(db: AppDb, id: string): Promise<boolean> {
+  const deleted = await db
+    .delete(inquiries)
+    .where(eq(inquiries.id, id))
+    .returning({ id: inquiries.id });
+
+  return deleted.length > 0;
+}
+
+export interface InquiryRepositoryShape {
+  readonly create: (input: CreateInquiryInput) => Effect.Effect<InquiryRecord>;
+  readonly list: (status?: InquiryStatus) => Effect.Effect<readonly InquiryRecord[]>;
+  readonly update: (
+    id: string,
+    input: UpdateInquiryInput,
+  ) => Effect.Effect<InquiryRecord, NotFoundError>;
+  readonly remove: (id: string) => Effect.Effect<void, NotFoundError>;
+}
+
+export class InquiryRepository extends Context.Service<InquiryRepository, InquiryRepositoryShape>()(
+  "@albatross/InquiryRepository",
+) {}
+
+export const InquiryRepositoryLive = (db: AppDb): Layer.Layer<InquiryRepository> =>
+  Layer.succeed(InquiryRepository, {
+    create: (input) => Effect.promise(() => createInquiry(db, input)),
+    list: (status) => Effect.promise(() => listInquiries(db, status)),
+    update: (id, input) =>
+      Effect.promise(() => updateInquiry(db, id, input)).pipe(
+        Effect.flatMap((record) =>
+          record
+            ? Effect.succeed(record)
+            : Effect.fail(new NotFoundError({ message: "Inquiry not found." })),
+        ),
+      ),
+    remove: (id) =>
+      Effect.promise(() => deleteInquiry(db, id)).pipe(
+        Effect.flatMap((deleted) =>
+          deleted ? Effect.void : Effect.fail(new NotFoundError({ message: "Inquiry not found." })),
+        ),
+      ),
+  });

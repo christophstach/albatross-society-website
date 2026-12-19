@@ -19,9 +19,9 @@
   },
   "packageRules": [
     {
-      "description": "Keep @types/node aligned with engines.node (22.x)",
+      "description": "Keep @types/node aligned with Node 24 LTS",
       "matchPackageNames": ["@types/node"],
-      "allowedVersions": "<23"
+      "allowedVersions": "<25"
     },
     {
       "description": "Auto-merge non-major updates once CI passes",
@@ -36,19 +36,23 @@
     },
     {
       "groupName": "SolidJS",
-      "matchPackageNames": ["solid-js", "/^@solidjs\\//", "filesystem-routing"]
+      "matchPackageNames": ["solid-js", "/^@solidjs\\//"]
+    },
+    {
+      "groupName": "TanStack Router",
+      "matchPackageNames": ["/^@tanstack\\//"]
     },
     {
       "groupName": "Effect",
-      "matchPackageNames": ["effect", "@effect/platform-node"]
+      "matchPackageNames": ["effect", "/^@effect\\//"]
+    },
+    {
+      "groupName": "TypeScript, Oxlint & tsgo",
+      "matchPackageNames": ["typescript", "@effect/tsgo", "oxlint", "oxlint-tsgolint", "oxfmt"]
     },
     {
       "groupName": "Better Auth",
       "matchPackageNames": ["better-auth", "/^@better-auth\\//"]
-    },
-    {
-      "groupName": "Oxc",
-      "matchPackageNames": ["oxlint", "oxfmt"]
     },
     {
       "groupName": "Drizzle",
@@ -57,6 +61,10 @@
     {
       "groupName": "Cloudflare & Alchemy",
       "matchPackageNames": ["@cloudflare/workers-types", "alchemy", "/^@alchemy\\.run\\//"]
+    },
+    {
+      "groupName": "Fontsource",
+      "matchPackageNames": ["/^@fontsource\\//", "/^@fontsource-variable\\//"]
     },
     {
       "groupName": "GitHub Actions",

@@ -1,0 +1,6 @@
+import { createFileRoute } from "@tanstack/solid-router";
+import PrivacyPage from "../pages/PrivacyPage";
+
+export const Route = createFileRoute("/privacy")({
+  component: PrivacyPage,
+});

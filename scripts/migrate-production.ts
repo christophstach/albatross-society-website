@@ -16,7 +16,7 @@ const oldTag = "alchemy:stage:prod";
 const newTag = "alchemy:stage:production";
 type Mode = "inspect" | "migrate" | "verify";
 type Output = { url: string; databaseId: string; mediaBucketName: string };
-type Snapshot = { rows: Map<string, PersistedState>; output?: Output };
+type Snapshot = { rows: Map<string, PersistedState>; output?: Output | undefined };
 
 function check(condition: unknown, message: string): asserts condition {
   if (!condition) {
@@ -64,8 +64,15 @@ function identities(state: Snapshot, account: string, name: string) {
   const database = resource(state, "Database", "Cloudflare.D1Database");
   const media = resource(state, "MediaBucket", "Cloudflare.R2.Bucket");
   const auth = resource(state, "BetterAuthSecret", "Alchemy.Random");
-  const { workerId, workerName, tags } = site.attr;
-  const { databaseId } = database.attr;
+  const siteAttr = site.attr as {
+    workerId?: unknown;
+    workerName?: unknown;
+    tags?: unknown;
+    domain?: { name?: unknown };
+    url?: unknown;
+  };
+  const { workerId, workerName, tags } = siteAttr;
+  const { databaseId } = database.attr as { databaseId?: unknown };
   check(
     [site, database, media].every((row) => row.attr.accountId === account),
     "Wrong account",
@@ -73,14 +80,16 @@ function identities(state: Snapshot, account: string, name: string) {
   check(
     site.props.name === name &&
       workerName === name &&
+      typeof workerId === "string" &&
       /^[a-f0-9]{32}$/i.test(workerId) &&
-      site.attr.domain?.name === domain &&
-      site.attr.url === "https://" + domain &&
+      siteAttr.domain?.name === domain &&
+      siteAttr.url === "https://" + domain &&
       state.output &&
-      state.output.url === site.attr.url,
+      state.output.url === siteAttr.url,
     "Unexpected Worker identity or domain",
   );
-  ownership(tags, name === oldName ? oldTag : newTag);
+  check(Array.isArray(tags), "Unexpected Worker ownership");
+  ownership(tags as string[], name === oldName ? oldTag : newTag);
   check(
     databaseId &&
       database.attr.databaseName === "albatross-society-db" &&
@@ -98,8 +107,8 @@ function identities(state: Snapshot, account: string, name: string) {
     auth,
     database,
     media,
-    workerId: String(workerId),
-    databaseId: String(databaseId),
+    workerId,
+    databaseId,
   };
 }
 
@@ -120,17 +129,23 @@ function renamed(tags: string[]) {
 }
 
 function expectedState(original: Snapshot, site: ReturnType<typeof resource>) {
-  const rows = new Map(original.rows);
-  rows.set("Website", {
-    ...site,
-    props: { ...site.props, name: stack },
-    attr: {
-      ...site.attr,
-      workerName: stack,
-      tags: renamed(site.attr.tags),
-      urls: site.attr.urls.map(renamedUrl),
-    },
-  });
+  const siteAttr = site.attr as { tags: string[]; urls: string[]; [key: string]: unknown };
+  const rows = new Map<string, PersistedState>([
+    ...original.rows,
+    [
+      "Website",
+      {
+        ...site,
+        props: { ...site.props, name: stack },
+        attr: {
+          ...siteAttr,
+          workerName: stack,
+          tags: renamed(siteAttr.tags),
+          urls: siteAttr.urls.map(renamedUrl),
+        },
+      },
+    ],
+  ]);
   // The canonical custom domain and stack output do not change.
   return { rows, output: original.output };
 }
@@ -166,7 +181,7 @@ async function live(api: Api, id: string, databaseId: string) {
   check(worker.id === id && (worker.name === oldName || worker.name === stack), "Wrong Worker");
   ownership(worker.tags, worker.name === oldName ? oldTag : newTag);
   check(
-    worker.subdomain.enabled === true && worker.subdomain.previews_enabled === true,
+    worker.subdomain.enabled && worker.subdomain.previews_enabled,
     "workers.dev settings changed",
   );
   const domains = await api<{ hostname: string; service: string }[]>(
@@ -268,7 +283,10 @@ async function main(mode: string | undefined) {
       (mode === "inspect" || mode === "migrate" || mode === "verify"),
     "Invalid inputs",
   );
-  const api: Api = async (path, patch) => {
+  const api: Api = async <T>(
+    path: string,
+    patch?: { name: string; tags: string[] },
+  ): Promise<T> => {
     const response = await fetch(
       "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(account) + path,
       {
@@ -276,7 +294,7 @@ async function main(mode: string | undefined) {
         redirect: "error",
         signal: AbortSignal.timeout(30000),
         headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-        body: patch && JSON.stringify(patch),
+        ...(patch ? { body: JSON.stringify(patch) } : {}),
       },
     );
     const operation = path.startsWith("/d1/")
@@ -291,13 +309,13 @@ async function main(mode: string | undefined) {
               ? "Worker rename"
               : "Worker identity";
     check(response.ok, operation + " request returned HTTP " + response.status);
-    const result = await response.json();
-    check(result.success && result.result, "Invalid response");
+    const result = (await response.json()) as { success?: unknown; result?: T };
+    check(result.success && result.result !== undefined, "Invalid response");
     return result.result;
   };
   console.log("Opening the configured Cloudflare state store for production.");
   const Alchemist = await import("alchemy/Alchemist");
-  const entrypoint = fileURLToPath(new URL("../alchemy.run.ts", import.meta.url));
+  const entrypoint = fileURLToPath(new URL("../infra/alchemy.run.ts", import.meta.url));
   const program = Effect.gen(function* () {
     const configured = yield* Alchemist.importStack(entrypoint);
     check(configured.stackName === stack, "Unexpected Alchemy stack");

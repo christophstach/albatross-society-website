@@ -1,0 +1,40 @@
+{
+  "name": "@albatross/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "db:generate": "drizzle-kit generate",
+    "db:studio": "drizzle-kit studio",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@albatross/ui": "workspace:*",
+    "@better-auth/drizzle-adapter": "^1.7.30",
+    "@fontsource-variable/cormorant-garamond": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@solidjs/web": "^2.0.4",
+    "@tanstack/solid-router": "^2.0.0-rc.12",
+    "better-auth": "^1.7.30",
+    "drizzle-orm": "^0.45.4",
+    "effect": "~4.2.0",
+    "solid-js": "^2.0.4"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261201.1",
+    "@solidjs/testing-library": "1.0.0-rc.2",
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@tanstack/router-plugin": "^1.170.1",
+    "@testing-library/jest-dom": "^7.0.0",
+    "@types/node": "^24.0.0",
+    "axe-core": "^4.14.1",
+    "drizzle-kit": "^0.31.11",
+    "jsdom": "^31.0.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}
