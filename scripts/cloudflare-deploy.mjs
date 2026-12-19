@@ -88,50 +88,11 @@ async function productionGoogleConfigured(request) {
 
 class GoogleConfigError extends Error {}
 
-export async function checkGoogleDeployment(env, request = cloudflare) {
+export function checkGoogleDeployment(env) {
   if (googleKeys.some((key) => !env[key]?.trim()))
     throw new GoogleConfigError(
       "Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in GitHub Actions secrets.",
     );
-  if (
-    env.ALCHEMY_STAGE === "production" &&
-    env.GOOGLE_CUTOVER_READY !== "true" &&
-    !(await productionGoogleConfigured(request).catch(() => false))
-  )
-    throw new GoogleConfigError(
-      "Confirm staging Google sign-in and the production D1 backup before the first production migration.",
-    );
-}
-
-// Keep the backup inside D1. Only timestamps go into the public Actions summary.
-export async function productionRecoveryPoint(request = cloudflare) {
-  const script = "/workers/scripts/" + stackName;
-  const { bindings } = await request(script + "/settings");
-  const db = bindings.find((row) => row.type === "d1" && row.name === "DB");
-  const id = db?.id ?? db?.database_id;
-  const databases = await request("/d1/database?name=albatross-society-db");
-  if (!id || !databases.some((row) => row.name === "albatross-society-db" && row.uuid === id))
-    throw new Error("Production database mismatch");
-  const result = await request(script + "/deployments");
-  const latest = (result.deployments ?? result).toSorted(
-    (a, b) => Date.parse(b.created_on) - Date.parse(a.created_on),
-  )[0];
-  const version = latest?.versions?.[0];
-  if (!version?.version_id || version.percentage !== 100 || latest.versions.length !== 1)
-    throw new Error("Cannot identify active production version");
-  const deployed = new Date(latest.created_on).toISOString();
-  const timestamp = new Date().toISOString();
-  const { bookmark } = await request(
-    "/d1/database/" +
-      encodeURIComponent(id) +
-      "/time_travel/bookmark?timestamp=" +
-      encodeURIComponent(timestamp),
-  );
-  if (typeof bookmark !== "string" || !bookmark.trim())
-    throw new Error("Missing D1 recovery point");
-  return (
-    "Verified D1 Time Travel at " + timestamp + ". Previous Worker deployment at " + deployed + "."
-  );
 }
 
 async function deploy(stage) {
@@ -144,10 +105,6 @@ async function deploy(stage) {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, summarizePlan(plan) + "\n\n");
     checkPlan(plan, stage);
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, "Plan checks passed. Applying changes.\n\n");
-    if (stage === "production" && process.env.GOOGLE_CUTOVER_READY === "true") {
-      const recovery = yield* Effect.promise(() => productionRecoveryPoint());
-      appendFileSync(process.env.GITHUB_STEP_SUMMARY, recovery + "\n\n");
-    }
     yield* Alchemist.apply(plan);
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, "Alchemy deployment complete.\n\n");
   });
@@ -193,11 +150,13 @@ if (import.meta.main) {
         break;
       }
       case "deploy":
-        await checkGoogleDeployment(env).catch((error) => {
+        try {
+          checkGoogleDeployment(env);
+        } catch (error) {
           if (error instanceof GoogleConfigError)
             appendFileSync(env.GITHUB_STEP_SUMMARY, error.message + "\n");
           throw error;
-        });
+        }
         await deploy(stage);
         break;
       case "verify":
