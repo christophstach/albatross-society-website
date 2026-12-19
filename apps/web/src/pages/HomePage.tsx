@@ -1,4 +1,5 @@
 import { For, Show, createMemo } from "solid-js";
+import { IberiaDirectory } from "../components/IberiaDirectory";
 import { InquiryForm } from "../components/InquiryForm";
 import { JourneyCard } from "../components/JourneyCard";
 import { ProcessSteps } from "../components/ProcessSteps";
@@ -19,7 +20,7 @@ import { resolveMediaAlt, useSiteMedia } from "../lib/siteMediaStore";
 interface ExperienceCardData {
   readonly id: string;
   readonly slot: SiteMediaSlotId;
-  readonly numberKey: TranslationKey;
+  readonly crop: "portrait" | "landscape";
   readonly titleKey: TranslationKey;
   readonly descriptionKey: TranslationKey;
   readonly imageAltKey: TranslationKey;
@@ -29,7 +30,7 @@ const EXPERIENCE_CARDS: readonly ExperienceCardData[] = [
   {
     id: "golf",
     slot: "home.pillar.golf",
-    numberKey: "experiences.items.golf.number",
+    crop: "landscape",
     titleKey: "experiences.items.golf.title",
     descriptionKey: "experiences.items.golf.description",
     imageAltKey: "experiences.items.golf.imageAlt",
@@ -37,7 +38,7 @@ const EXPERIENCE_CARDS: readonly ExperienceCardData[] = [
   {
     id: "destinations",
     slot: "home.pillar.culture",
-    numberKey: "experiences.items.destinations.number",
+    crop: "portrait",
     titleKey: "experiences.items.destinations.title",
     descriptionKey: "experiences.items.destinations.description",
     imageAltKey: "experiences.items.destinations.imageAlt",
@@ -45,7 +46,7 @@ const EXPERIENCE_CARDS: readonly ExperienceCardData[] = [
   {
     id: "gastronomy",
     slot: "home.pillar.gastronomy",
-    numberKey: "experiences.items.gastronomy.number",
+    crop: "portrait",
     titleKey: "experiences.items.gastronomy.title",
     descriptionKey: "experiences.items.gastronomy.description",
     imageAltKey: "experiences.items.gastronomy.imageAlt",
@@ -53,7 +54,7 @@ const EXPERIENCE_CARDS: readonly ExperienceCardData[] = [
   {
     id: "stays",
     slot: "home.pillar.hospitality",
-    numberKey: "experiences.items.stays.number",
+    crop: "landscape",
     titleKey: "experiences.items.stays.title",
     descriptionKey: "experiences.items.stays.description",
     imageAltKey: "experiences.items.stays.imageAlt",
@@ -133,7 +134,7 @@ export default function HomePage() {
         jsonLd={jsonLd()}
       />
 
-      {/* Section 1: Full-Bleed Editorial Hero */}
+      {/* Section 1: Full-Bleed Editorial Plate */}
       <section class="hero" aria-labelledby="home-hero-heading">
         <div class="hero__media">
           <img
@@ -185,8 +186,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Section 2: Our Approach */}
-      <section class="section" aria-labelledby="home-approach-heading">
+      {/* Section 2: Perspective — Asymmetric Editorial Spread */}
+      <section class="section section--ruled" aria-labelledby="home-approach-heading">
         <div class="container">
           <div class="approach" data-reveal="">
             <div>
@@ -194,7 +195,6 @@ export default function HomePage() {
               <h2 id="home-approach-heading" class="section-heading">
                 {t("approach.heading")}
               </h2>
-              <hr class="divider-ornament" aria-hidden="true" />
             </div>
 
             <div class="approach__body">
@@ -205,17 +205,17 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Section 3: A Different Way to Experience Iberia */}
+      {/* Section 3: Companions — Portrait Editorial Feature */}
       <section class="section section--subtle" aria-labelledby="home-different-heading">
         <div class="container">
-          <div class="split-feature" data-reveal="">
+          <div class="split-feature split-feature--portrait" data-reveal="">
             <figure class="split-feature__media">
               <img
-                class="split-feature__image"
+                class="split-feature__image split-feature__image--portrait"
                 src={featuredImage().url}
                 srcset={resolveMediaSrcSet(featuredImage())}
                 sizes={
-                  resolveMediaSrcSet(featuredImage()) ? "(max-width: 64rem) 100vw, 50vw" : undefined
+                  resolveMediaSrcSet(featuredImage()) ? "(max-width: 64rem) 100vw, 45vw" : undefined
                 }
                 width={960}
                 height={720}
@@ -237,43 +237,56 @@ export default function HomePage() {
                 <p>{t("differentWay.paragraph1")}</p>
                 <p>{t("differentWay.paragraph2")}</p>
               </div>
+              <div class="split-feature__cta">
+                <a class="text-link" href={localizePath("/experiences")}>
+                  {t("experiences.cta")}
+                </a>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Section 4: Featured Journey(s) */}
-      <section class="section" aria-labelledby="home-route-heading">
+      {/* Section 4: Featured Journey Atlas */}
+      <section class="section section--ruled" aria-labelledby="home-route-heading">
         <div class="container" data-reveal="">
           <Show
             when={featuredJourneys().length === 1}
             fallback={
               <>
-                <span class="eyebrow">{t("journeysPage.collectionEyebrow")}</span>
-                <h2 id="home-route-heading" class="section-heading">
-                  {t("journeysPage.collectionHeading")}
-                </h2>
-                <p class="section-lead">{t("journeysPage.collectionLead")}</p>
-                <hr class="divider-ornament" aria-hidden="true" />
+                <div class="editorial-section-head">
+                  <div>
+                    <span class="eyebrow">{t("journeysPage.collectionEyebrow")}</span>
+                    <h2 id="home-route-heading" class="section-heading">
+                      {t("journeysPage.collectionHeading")}
+                    </h2>
+                  </div>
+                  <p class="section-lead">{t("journeysPage.collectionLead")}</p>
+                </div>
                 <div class="journey-catalog">
                   <For each={featuredJourneys()}>
                     {(journey) => <JourneyCard journey={journey} />}
                   </For>
                 </div>
                 <div class="experience-grid__cta">
-                  <a class="btn btn--secondary" href={localizePath("/journeys")}>
+                  <a class="text-link" href={localizePath("/journeys")}>
                     {t("journeysPage.backToJourneys")}
                   </a>
                 </div>
               </>
             }
           >
-            <span class="eyebrow">{getLocalizedText(singleJourney().mapEyebrow, locale())}</span>
-            <h2 id="home-route-heading" class="section-heading">
-              {getLocalizedText(singleJourney().mapHeading, locale())}
-            </h2>
-            <p class="section-lead">{getLocalizedText(singleJourney().mapIntro, locale())}</p>
-            <hr class="divider-ornament" aria-hidden="true" />
+            <div class="editorial-section-head">
+              <div>
+                <span class="eyebrow">
+                  {getLocalizedText(singleJourney().mapEyebrow, locale())}
+                </span>
+                <h2 id="home-route-heading" class="section-heading">
+                  {getLocalizedText(singleJourney().mapHeading, locale())}
+                </h2>
+              </div>
+              <p class="section-lead">{getLocalizedText(singleJourney().mapIntro, locale())}</p>
+            </div>
             <RouteMap journey={singleJourney()} />
             <div class="experience-grid__cta">
               <a
@@ -287,34 +300,40 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Section 5: Signature Experiences */}
-      <section class="section section--dark" aria-labelledby="home-experiences-heading">
+      {/* Section 5: Four Editorial Folio Pillars (Borderless Asymmetric Spread) */}
+      <section class="section section--subtle" aria-labelledby="home-experiences-heading">
         <div class="container">
-          <div data-reveal="">
-            <span class="eyebrow">{t("experiences.eyebrow")}</span>
-            <h2 id="home-experiences-heading" class="section-heading">
-              {t("experiences.heading")}
-            </h2>
+          <div class="editorial-section-head" data-reveal="">
+            <div>
+              <span class="eyebrow">{t("experiences.eyebrow")}</span>
+              <h2 id="home-experiences-heading" class="section-heading">
+                {t("experiences.heading")}
+              </h2>
+            </div>
             <p class="section-lead">{t("experiences.lead")}</p>
           </div>
 
-          <div class="experience-grid">
+          <div class="folio-grid">
             <For each={EXPERIENCE_CARDS}>
               {(card, index) => {
                 const image = () => siteMedia()[card.slot];
                 return (
                   <article
-                    class="experience-card"
+                    class={
+                      card.crop === "portrait"
+                        ? "folio-item folio-item--portrait"
+                        : "folio-item folio-item--landscape"
+                    }
                     data-reveal=""
-                    data-reveal-delay={String((index() % 4) + 1)}
+                    data-reveal-delay={String((index() % 2) + 1)}
                   >
-                    <div class="experience-card__media">
+                    <div class="folio-item__media">
                       <img
-                        class="experience-card__image"
+                        class="folio-item__image"
                         src={image().url}
                         srcset={resolveMediaSrcSet(image())}
                         sizes={
-                          resolveMediaSrcSet(image()) ? "(max-width: 48rem) 100vw, 25vw" : undefined
+                          resolveMediaSrcSet(image()) ? "(max-width: 48rem) 100vw, 48vw" : undefined
                         }
                         width={960}
                         height={720}
@@ -323,10 +342,9 @@ export default function HomePage() {
                         decoding="async"
                       />
                     </div>
-                    <div class="experience-card__body">
-                      <span class="experience-card__number">{t(card.numberKey)}</span>
-                      <h3 class="experience-card__title">{t(card.titleKey)}</h3>
-                      <p class="experience-card__desc">{t(card.descriptionKey)}</p>
+                    <div class="folio-item__body">
+                      <h3 class="folio-item__title">{t(card.titleKey)}</h3>
+                      <p class="folio-item__desc">{t(card.descriptionKey)}</p>
                     </div>
                   </article>
                 );
@@ -335,31 +353,39 @@ export default function HomePage() {
           </div>
 
           <div class="experience-grid__cta" data-reveal="">
-            <a class="btn btn--ghost-light" href={localizePath("/experiences")}>
+            <a class="text-link" href={localizePath("/experiences")}>
               {t("experiences.cta")}
             </a>
           </div>
         </div>
       </section>
 
-      {/* Section 6: Atmospheric Quote Band */}
-      <section class="section section--stone" aria-label={t("quote.attribution")}>
+      {/* Section 6: Grounded Field Note (Replaces generic self-quote) */}
+      <section class="section section--dark" aria-labelledby="home-fieldnote-heading">
         <div class="container">
-          <figure class="quote-band" data-reveal="">
-            <hr class="divider-ornament" aria-hidden="true" />
-            <blockquote class="quote-band__text">
-              <p>{t("quote.statement")}</p>
-            </blockquote>
-            <figcaption class="quote-band__sub">{t("quote.attribution")}</figcaption>
-          </figure>
+          <article class="field-note" data-reveal="">
+            <div class="field-note__head">
+              <span class="eyebrow">{t("fieldNote.eyebrow")}</span>
+              <h2 id="home-fieldnote-heading" class="field-note__heading">
+                {t("fieldNote.heading")}
+              </h2>
+            </div>
+            <div class="field-note__body">
+              <p>{t("fieldNote.body")}</p>
+              <p class="field-note__meta">{t("fieldNote.meta")}</p>
+            </div>
+          </article>
         </div>
       </section>
 
-      {/* Section 7: How It Works */}
+      {/* Section 7: Iberia Courses & Houses Index */}
+      <IberiaDirectory headingId="home-directory-heading" />
+
+      {/* Section 8: How It Works */}
       <ProcessSteps sectionClass="section--subtle" headingId="home-process-heading" />
 
-      {/* Section 8: Private Inquiry */}
-      <section class="section" aria-labelledby="home-inquiry-heading">
+      {/* Section 9: Private Inquiry */}
+      <section class="section section--ruled" aria-labelledby="home-inquiry-heading">
         <div class="container">
           <div class="inquiry-layout" data-reveal="">
             <div class="inquiry-info">

@@ -58,9 +58,7 @@ export function JourneyCard(props: JourneyCardProps) {
 
         <ul class="journey-card__stops-preview" aria-label={t("journeysPage.stopsLabel")}>
           <For each={props.journey.stops}>
-            {(stop) => (
-              <li>{`${getLocalizedText(stop.number, locale())} · ${getLocalizedText(stop.title, locale())}`}</li>
-            )}
+            {(stop) => <li>{getLocalizedText(stop.title, locale())}</li>}
           </For>
         </ul>
 
@@ -95,7 +93,7 @@ export function JourneyCard(props: JourneyCardProps) {
           <a class="btn btn--primary" href={detailHref()}>
             {t("journeysPage.viewJourneyCta")}
           </a>
-          <a class="btn btn--secondary" href={inquireHref()}>
+          <a class="text-link" href={inquireHref()}>
             {t("journeysPage.inquireJourneyCta")}
           </a>
         </div>

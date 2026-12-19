@@ -11,16 +11,11 @@ export function ConciergeChannels() {
         <span class="concierge-channel__note">{t("concierge.email.note")}</span>
       </a>
 
-      <a
-        class="concierge-channel"
-        href="https://wa.me/34910000000"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <span class="concierge-channel__label">{t("concierge.whatsapp.label")}</span>
-        <span class="concierge-channel__value">{t("concierge.whatsapp.value")}</span>
-        <span class="concierge-channel__note">{t("concierge.whatsapp.note")}</span>
-      </a>
+      <div class="concierge-channel">
+        <span class="concierge-channel__label">{t("concierge.call.label")}</span>
+        <span class="concierge-channel__value">{t("concierge.call.value")}</span>
+        <span class="concierge-channel__note">{t("concierge.call.note")}</span>
+      </div>
 
       <div class="concierge-channel">
         <span class="concierge-channel__label">{t("concierge.wechat.label")}</span>

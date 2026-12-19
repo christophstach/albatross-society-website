@@ -37,11 +37,15 @@ export function ProcessSteps(props: ProcessStepsProps) {
       aria-labelledby={headingId()}
     >
       <div class="container">
-        <span class="eyebrow">{t("process.eyebrow")}</span>
-        <h2 id={headingId()} class="section-heading">
-          {t("process.heading")}
-        </h2>
-        <p class="section-lead">{t("process.lead")}</p>
+        <div class="editorial-section-head">
+          <div>
+            <span class="eyebrow">{t("process.eyebrow")}</span>
+            <h2 id={headingId()} class="section-heading">
+              {t("process.heading")}
+            </h2>
+          </div>
+          <p class="section-lead">{t("process.lead")}</p>
+        </div>
 
         <ol class="process-grid">
           <For each={PROCESS_STEPS}>

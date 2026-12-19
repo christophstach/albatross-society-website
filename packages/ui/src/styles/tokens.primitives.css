@@ -9,43 +9,43 @@
    */
 
   :root {
-    /* Iberian quiet-luxury neutral ramp (warm alabaster, limestone, ink) */
+    /* Editorial print paper & ink neutral ramp (warm chalk, newsprint, espresso charcoal) */
     --primitive-neutral-0: #ffffff;
-    --primitive-neutral-50: #f9f7f2;
-    --primitive-neutral-100: #efece4;
-    --primitive-neutral-200: #e3dfd5;
-    --primitive-neutral-300: #d1ccc0;
-    --primitive-neutral-400: #9e9a90;
-    --primitive-neutral-500: #6f7571;
-    --primitive-neutral-600: #4a5853;
-    --primitive-neutral-700: #283c35;
-    --primitive-neutral-800: #1a2d26;
-    --primitive-neutral-900: #182420;
-    --primitive-neutral-950: #0e1714;
+    --primitive-neutral-50: #faf8f4;
+    --primitive-neutral-100: #f2efe8;
+    --primitive-neutral-200: #e5e0d5;
+    --primitive-neutral-300: #ccc5b8;
+    --primitive-neutral-400: #958e82;
+    --primitive-neutral-500: #6b655b;
+    --primitive-neutral-600: #4f4a41;
+    --primitive-neutral-700: #332f29;
+    --primitive-neutral-800: #221f1b;
+    --primitive-neutral-900: #171512;
+    --primitive-neutral-950: #110f0d;
 
-    /* Deep pine-slate forest palette */
-    --primitive-forest-100: #f2efe8;
-    --primitive-forest-200: #d5cfc4;
-    --primitive-forest-300: #b5bfb9;
-    --primitive-forest-700: #283c35;
-    --primitive-forest-800: #1a2d26;
-    --primitive-forest-900: #0e221b;
-    --primitive-forest-950: #0e1714;
+    /* Deep ink surfaces (aliased to forest-* tokens for backward compatibility across admin & UI) */
+    --primitive-forest-100: #f3efe7;
+    --primitive-forest-200: #d4cdc0;
+    --primitive-forest-300: #aba396;
+    --primitive-forest-700: #322e28;
+    --primitive-forest-800: #211e1a;
+    --primitive-forest-900: #171512;
+    --primitive-forest-950: #110f0d;
 
-    /* Warm Iberian terracotta (WCAG 2.2 AA verified >= 4.5:1 for text/buttons) */
-    --primitive-terracotta-300: #e2a38a;
-    --primitive-terracotta-400: #d68d71;
-    --primitive-terracotta-500: #b3684c;
-    --primitive-terracotta-600: #964c33;
-    --primitive-terracotta-700: #7d3e28;
+    /* Burnt sienna Iberian clay (WCAG 2.2 AA verified >= 5.5:1 on chalk paper & white) */
+    --primitive-terracotta-300: #e6a48a;
+    --primitive-terracotta-400: #d98768;
+    --primitive-terracotta-500: #b25838;
+    --primitive-terracotta-600: #944023;
+    --primitive-terracotta-700: #763119;
 
-    /* Champagne gold hairline & ornament */
-    --primitive-gold-400: #c7b38a;
-    --primitive-gold-600: #877145;
+    /* Restrained warm sandstone / dry-brass rule */
+    --primitive-gold-400: #b59e78;
+    --primitive-gold-600: #7c6a4a;
 
     /* Brand, accent, focus, and status primitives */
-    --primitive-brand-primary-light: var(--primitive-forest-900);
-    --primitive-brand-primary-hover-light: var(--primitive-forest-800);
+    --primitive-brand-primary-light: var(--primitive-neutral-900);
+    --primitive-brand-primary-hover-light: var(--primitive-neutral-800);
     --primitive-brand-on-primary-light: var(--primitive-neutral-50);
     --primitive-brand-primary-dark: var(--primitive-forest-100);
     --primitive-brand-primary-hover-dark: var(--primitive-neutral-200);
@@ -53,35 +53,38 @@
 
     --primitive-accent-light: var(--primitive-terracotta-600);
     --primitive-accent-hover-light: var(--primitive-terracotta-700);
-    --primitive-accent-on-light: var(--primitive-neutral-0);
+    --primitive-accent-on-light: var(--primitive-neutral-50);
     --primitive-accent-dark: var(--primitive-terracotta-400);
     --primitive-accent-hover-dark: var(--primitive-terracotta-300);
     --primitive-accent-on-dark: var(--primitive-forest-950);
 
-    --primitive-focus-light: var(--primitive-forest-900);
+    --primitive-focus-light: var(--primitive-neutral-900);
     --primitive-focus-dark: var(--primitive-gold-400);
 
-    --primitive-status-danger-light: #a8382b;
+    --primitive-status-danger-light: #a23426;
     --primitive-status-danger-dark: #f09086;
-    --primitive-status-success-light: #1d6346;
-    --primitive-status-success-dark: #77cfa8;
+    --primitive-status-success-light: #245c40;
+    --primitive-status-success-dark: #7cc9a0;
     --primitive-status-warning-light: #8a5612;
     --primitive-status-warning-dark: #e6b873;
 
     /* Translucent overlays and surface tints */
     --primitive-hero-scrim: linear-gradient(
       180deg,
-      rgb(14 34 27 / 0.58) 0%,
-      rgb(14 34 27 / 0.34) 44%,
-      rgb(14 23 20 / 0.86) 100%
+      rgb(17 15 13 / 0.24) 0%,
+      rgb(17 15 13 / 0.16) 42%,
+      rgb(17 15 13 / 0.84) 100%
     );
-    --primitive-header-bg-light: rgb(249 247 242 / 0.92);
-    --primitive-header-bg-dark: rgb(14 23 20 / 0.92);
-    --primitive-backdrop: rgb(14 23 20 / 0.62);
-    --primitive-border-on-dark: rgb(249 247 242 / 0.18);
-    --primitive-border-on-dark-strong: rgb(249 247 242 / 0.42);
-    --primitive-surface-on-dark: rgb(249 247 242 / 0.06);
-    --primitive-surface-on-dark-hover: rgb(249 247 242 / 0.14);
+    --primitive-header-bg-light: rgb(250 248 244 / 0.94);
+    --primitive-header-bg-dark: rgb(17 15 13 / 0.94);
+    --primitive-backdrop: rgb(17 15 13 / 0.58);
+    --primitive-border-on-dark: rgb(243 239 231 / 0.16);
+    --primitive-border-on-dark-strong: rgb(243 239 231 / 0.42);
+    --primitive-surface-on-dark: rgb(243 239 231 / 0.04);
+    --primitive-surface-on-dark-hover: rgb(243 239 231 / 0.11);
+
+    /* Subtle natural editorial print photo grading */
+    --editorial-photo-filter: saturate(0.84) contrast(1.03) sepia(0.05);
 
     /* Modular spacing scale */
     --space-0: 0;
@@ -100,19 +103,19 @@
     --space-32: 8rem;
 
     /* Fluid layout gutters, section rhythm, and container max widths */
-    --layout-gutter: clamp(1.25rem, 4vw, 2.5rem);
-    --space-section: clamp(4.5rem, 8vw, 7.5rem);
-    --space-section-sm: clamp(3rem, 5vw, 5rem);
+    --layout-gutter: clamp(1.25rem, 4.5vw, 3rem);
+    --space-section: clamp(4.75rem, 8.5vw, 8.25rem);
+    --space-section-sm: clamp(3rem, 5.5vw, 5.25rem);
     --header-height: 4.5rem;
-    --hero-max-height: 54rem;
+    --hero-max-height: 56rem;
     --card-min-sm: 17rem;
     --card-min-md: 18rem;
     --card-min-lg: 19rem;
     --container-sm: 40rem;
     --container-md: 48rem;
     --container-lg: 64rem;
-    --container-xl: 80rem;
-    --container-prose: 65ch;
+    --container-xl: 82rem;
+    --container-prose: 62ch;
 
     /* Typography families */
     --font-sans:
@@ -142,32 +145,32 @@
     /* Typography scale */
     --text-xs: 0.75rem;
     --text-sm: 0.875rem;
-    --text-base: 1rem;
-    --text-lg: 1.125rem;
+    --text-base: 0.96875rem;
+    --text-lg: 1.09375rem;
     --text-xl: 1.25rem;
-    --text-2xl: 1.5rem;
-    --text-3xl: 1.875rem;
-    --text-4xl: 2.25rem;
-    --text-5xl: 3rem;
-    --text-display: clamp(2.75rem, 6vw, 4.75rem);
-    --text-section: clamp(2rem, 3.6vw, 3.125rem);
-    --text-quote: clamp(1.625rem, 3.2vw, 2.5rem);
+    --text-2xl: 1.5625rem;
+    --text-3xl: 1.9375rem;
+    --text-4xl: 2.375rem;
+    --text-5xl: 3.125rem;
+    --text-display: clamp(2.85rem, 6.2vw, 5.25rem);
+    --text-section: clamp(2.05rem, 3.8vw, 3.25rem);
+    --text-quote: clamp(1.5rem, 2.8vw, 2.25rem);
 
     /* Line heights */
     --leading-none: 1;
-    --leading-tight: 1.15;
-    --leading-snug: 1.35;
-    --leading-normal: 1.55;
-    --leading-relaxed: 1.7;
-    --leading-cjk: 1.75;
+    --leading-tight: 1.1;
+    --leading-snug: 1.32;
+    --leading-normal: 1.6;
+    --leading-relaxed: 1.72;
+    --leading-cjk: 1.78;
 
     /* Letter spacing */
     --tracking-tighter: -0.04em;
-    --tracking-tight: -0.015em;
+    --tracking-tight: -0.02em;
     --tracking-normal: 0em;
-    --tracking-wide: 0.03em;
-    --tracking-wider: 0.08em;
-    --tracking-eyebrow: 0.16em;
+    --tracking-wide: 0.025em;
+    --tracking-wider: 0.07em;
+    --tracking-eyebrow: 0.12em;
 
     /* Font weights */
     --weight-regular: 400;
@@ -175,25 +178,25 @@
     --weight-semibold: 600;
     --weight-bold: 700;
 
-    /* Border radii */
+    /* Border radii (sharp editorial print edges) */
     --radius-none: 0;
-    --radius-sm: 0.125rem;
-    --radius-md: 0.25rem;
-    --radius-lg: 0.5rem;
-    --radius-xl: 0.75rem;
+    --radius-sm: 0;
+    --radius-md: 0.125rem;
+    --radius-lg: 0.25rem;
+    --radius-xl: 0.375rem;
     --radius-full: 9999px;
 
     /* Border widths */
     --border-width-none: 0;
     --border-width-thin: 1px;
     --border-width-medium: 2px;
-    --border-width-thick: 4px;
+    --border-width-thick: 3px;
 
-    /* Elevation / shadow slots */
+    /* Elevation / shadow slots (restrained print depth) */
     --shadow-none: none;
-    --shadow-sm: 0 1px 2px 0 rgb(14 23 20 / 0.06);
-    --shadow-md: 0 6px 16px -4px rgb(14 23 20 / 0.08), 0 2px 6px -2px rgb(14 23 20 / 0.04);
-    --shadow-lg: 0 18px 36px -8px rgb(14 23 20 / 0.14), 0 6px 12px -4px rgb(14 23 20 / 0.06);
+    --shadow-sm: 0 1px 0 0 rgb(23 21 18 / 0.06);
+    --shadow-md: 0 8px 20px -8px rgb(23 21 18 / 0.1);
+    --shadow-lg: 0 20px 40px -12px rgb(23 21 18 / 0.18);
 
     /* Z-index layers */
     --z-base: 0;
@@ -206,8 +209,8 @@
     /* Motion durations and easings */
     --duration-instant: 0ms;
     --duration-fast: 140ms;
-    --duration-normal: 240ms;
-    --duration-slow: 420ms;
+    --duration-normal: 220ms;
+    --duration-slow: 380ms;
 
     --ease-linear: linear;
     --ease-in: cubic-bezier(0.4, 0, 1, 1);

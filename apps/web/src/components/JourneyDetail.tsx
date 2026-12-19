@@ -91,12 +91,15 @@ export function JourneyDetail(props: JourneyDetailProps) {
 
       <section class="section" aria-labelledby="journey-map-heading">
         <div class="container">
-          <span class="eyebrow">{getLocalizedText(props.journey.mapEyebrow, locale())}</span>
-          <h2 id="journey-map-heading" class="section-heading">
-            {getLocalizedText(props.journey.mapHeading, locale())}
-          </h2>
-          <p class="section-lead">{getLocalizedText(props.journey.mapIntro, locale())}</p>
-          <hr class="divider-ornament" aria-hidden="true" />
+          <div class="editorial-section-head">
+            <div>
+              <span class="eyebrow">{getLocalizedText(props.journey.mapEyebrow, locale())}</span>
+              <h2 id="journey-map-heading" class="section-heading">
+                {getLocalizedText(props.journey.mapHeading, locale())}
+              </h2>
+            </div>
+            <p class="section-lead">{getLocalizedText(props.journey.mapIntro, locale())}</p>
+          </div>
           <RouteMap journey={props.journey} />
         </div>
       </section>

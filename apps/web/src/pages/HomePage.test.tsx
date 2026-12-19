@@ -90,7 +90,7 @@ describe("HomePage", () => {
   }>([
     {
       locale: "en",
-      heading: "Journeys shaped by rhythm, atmosphere, and place.",
+      heading: "Golf across Portugal and Spain, planned at a human pace.",
       title: "Private Golf Tours in Portugal & Spain | Albatross Society",
       canonical: "https://albatross-society.com/",
       ogLocale: "en_US",
@@ -101,7 +101,7 @@ describe("HomePage", () => {
     },
     {
       locale: "zh-Hans",
-      heading: "把时间留给球场、风景，和一场不赶路的旅行。",
+      heading: "用真正舒服的节奏，打穿葡萄牙与西班牙。",
       title: "葡萄牙与西班牙私人高尔夫之旅 | Albatross Society",
       canonical: "https://albatross-society.com/zh-hans",
       ogLocale: "zh_CN",
@@ -112,7 +112,7 @@ describe("HomePage", () => {
     },
     {
       locale: "zh-Hant",
-      heading: "把時間留給球場、風景，和一場不趕路的旅行。",
+      heading: "用真正舒服的步調，打穿葡萄牙與西班牙。",
       title: "葡萄牙與西班牙私人高爾夫之旅 | Albatross Society",
       canonical: "https://albatross-society.com/zh-hant",
       ogLocale: "zh_TW",
@@ -232,7 +232,7 @@ describe("InquiryForm", () => {
       </I18nProvider>
     ));
 
-    const submitButton = getByRole("button", { name: "Send Private Inquiry" });
+    const submitButton = getByRole("button", { name: "Send Inquiry" });
     fireEvent.click(submitButton);
     flush();
 
@@ -254,9 +254,7 @@ describe("InquiryForm", () => {
     flush();
 
     await waitFor(() => {
-      expect(
-        getByRole("heading", { level: 3, name: "Thank you—your inquiry has been received." }),
-      ).toBeTruthy();
+      expect(getByRole("heading", { level: 3, name: "Thank you — your note is in." })).toBeTruthy();
     });
 
     const postCall = fetchMock.mock.calls.find(
@@ -272,7 +270,7 @@ describe("InquiryForm", () => {
       locale: "en",
     });
 
-    fireEvent.click(getByRole("button", { name: "Submit Another Inquiry" }));
+    fireEvent.click(getByRole("button", { name: "Send Another Note" }));
     flush();
 
     expect((getByLabelText("Your Name") as HTMLInputElement).value).toBe("");
@@ -323,21 +321,19 @@ describe("InquiryForm", () => {
 
     fireEvent.input(getByLabelText("Your Name"), { target: { value: "Daniel Tan" } });
     fireEvent.input(getByLabelText("Email Address"), { target: { value: "daniel@example.com" } });
-    fireEvent.change(getByLabelText("Journey Emphasis"), {
+    fireEvent.change(getByLabelText("Trip Focus"), {
       target: { value: "parallel-program" },
     });
-    fireEvent.input(getByLabelText("Notes & Aspirations"), {
+    fireEvent.input(getByLabelText("Notes & Courses on Your List"), {
       target: { value: "Traveling with my non-golfing spouse." },
     });
     flush();
 
-    fireEvent.click(getByRole("button", { name: "Send Private Inquiry" }));
+    fireEvent.click(getByRole("button", { name: "Send Inquiry" }));
     flush();
 
     await waitFor(() => {
-      expect(
-        getByRole("heading", { level: 3, name: "Thank you—your inquiry has been received." }),
-      ).toBeTruthy();
+      expect(getByRole("heading", { level: 3, name: "Thank you — your note is in." })).toBeTruthy();
     });
 
     const postCall = fetchMock.mock.calls.find(
@@ -398,7 +394,7 @@ describe("Dedicated subpages and localized re-exports", () => {
     {
       name: "JourneysPage",
       Component: JourneysPage,
-      heading: "Curated Golf Journeys",
+      heading: "Private Golf Journeys",
       title: "Golf Itineraries in Portugal & Spain | Albatross Society",
       canonical: "https://albatross-society.com/journeys",
     },
@@ -412,7 +408,7 @@ describe("Dedicated subpages and localized re-exports", () => {
     {
       name: "AboutPage",
       Component: AboutPage,
-      heading: "About Albatross Society",
+      heading: "Albatross Society",
       title: "Our Golf Travel Consultants | Albatross Society",
       canonical: "https://albatross-society.com/about",
     },
@@ -971,7 +967,7 @@ describe("siteMediaStore and dynamic public media", () => {
         "https://albatross-society.com/images/og/home-v1.jpg",
       );
 
-      const firstPillarImg = homeContainer.querySelector("img.experience-card__image");
+      const firstPillarImg = homeContainer.querySelector("img.folio-item__image");
       expect(firstPillarImg?.getAttribute("src")).toBe("/api/media/custom-pillar-golf.webp");
       expect(firstPillarImg?.getAttribute("srcset")).toContain(
         "/api/media/custom-pillar-golf.webp?w=640 640w",

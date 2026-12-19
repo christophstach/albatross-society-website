@@ -60,22 +60,30 @@ export default function InquirePage() {
 
       <section class="section section--subtle" aria-labelledby="inquire-concierge-heading">
         <div class="container">
-          <span class="eyebrow">{t("concierge.eyebrow")}</span>
-          <h2 id="inquire-concierge-heading" class="section-heading">
-            {t("concierge.heading")}
-          </h2>
-          <p class="section-lead">{t("concierge.lead")}</p>
+          <div class="editorial-section-head">
+            <div>
+              <span class="eyebrow">{t("concierge.eyebrow")}</span>
+              <h2 id="inquire-concierge-heading" class="section-heading">
+                {t("concierge.heading")}
+              </h2>
+            </div>
+            <p class="section-lead">{t("concierge.lead")}</p>
+          </div>
           <ConciergeChannels />
         </div>
       </section>
 
-      <section class="section" aria-labelledby="inquire-faq-heading">
+      <section class="section section--ruled" aria-labelledby="inquire-faq-heading">
         <div class="container">
-          <span class="eyebrow">{t("faq.eyebrow")}</span>
-          <h2 id="inquire-faq-heading" class="section-heading">
-            {t("faq.heading")}
-          </h2>
-          <p class="section-lead">{t("faq.lead")}</p>
+          <div class="editorial-section-head">
+            <div>
+              <span class="eyebrow">{t("faq.eyebrow")}</span>
+              <h2 id="inquire-faq-heading" class="section-heading">
+                {t("faq.heading")}
+              </h2>
+            </div>
+            <p class="section-lead">{t("faq.lead")}</p>
+          </div>
           <FaqAccordion idPrefix="inquire-faq" />
         </div>
       </section>

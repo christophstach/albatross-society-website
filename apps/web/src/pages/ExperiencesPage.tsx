@@ -9,7 +9,7 @@ interface ExperienceFeatureData {
   readonly slot: SiteMediaSlotId;
   readonly reverse: boolean;
   readonly subtle: boolean;
-  readonly numberKey: TranslationKey;
+  readonly portrait: boolean;
   readonly titleKey: TranslationKey;
   readonly descriptionKey: TranslationKey;
   readonly highlightKey: TranslationKey;
@@ -22,7 +22,7 @@ const EXPERIENCE_FEATURES: readonly ExperienceFeatureData[] = [
     slot: "experiences.golf",
     reverse: false,
     subtle: false,
-    numberKey: "experiences.items.golf.number",
+    portrait: false,
     titleKey: "experiences.items.golf.title",
     descriptionKey: "experiences.items.golf.description",
     highlightKey: "experiencesPage.pillarHighlights.golf",
@@ -33,7 +33,7 @@ const EXPERIENCE_FEATURES: readonly ExperienceFeatureData[] = [
     slot: "experiences.culture",
     reverse: true,
     subtle: true,
-    numberKey: "experiences.items.destinations.number",
+    portrait: true,
     titleKey: "experiences.items.destinations.title",
     descriptionKey: "experiences.items.destinations.description",
     highlightKey: "experiencesPage.pillarHighlights.destinations",
@@ -44,7 +44,7 @@ const EXPERIENCE_FEATURES: readonly ExperienceFeatureData[] = [
     slot: "experiences.gastronomy",
     reverse: false,
     subtle: false,
-    numberKey: "experiences.items.gastronomy.number",
+    portrait: true,
     titleKey: "experiences.items.gastronomy.title",
     descriptionKey: "experiences.items.gastronomy.description",
     highlightKey: "experiencesPage.pillarHighlights.gastronomy",
@@ -55,7 +55,7 @@ const EXPERIENCE_FEATURES: readonly ExperienceFeatureData[] = [
     slot: "experiences.hospitality",
     reverse: true,
     subtle: true,
-    numberKey: "experiences.items.stays.number",
+    portrait: false,
     titleKey: "experiences.items.stays.title",
     descriptionKey: "experiences.items.stays.description",
     highlightKey: "experiencesPage.pillarHighlights.stays",
@@ -114,16 +114,24 @@ export default function ExperiencesPage() {
           const image = () => siteMedia()[feature.slot];
           return (
             <section
-              class={feature.subtle ? "section section--subtle" : "section"}
+              class={feature.subtle ? "section section--subtle" : "section section--ruled"}
               aria-labelledby={`experience-${feature.id}-heading`}
             >
               <div class="container">
                 <div
-                  class={feature.reverse ? "split-feature split-feature--reverse" : "split-feature"}
+                  class={[
+                    "split-feature",
+                    feature.reverse && "split-feature--reverse",
+                    feature.portrait && "split-feature--portrait",
+                  ]}
                 >
                   <figure class="split-feature__media">
                     <img
-                      class="split-feature__image"
+                      class={
+                        feature.portrait
+                          ? "split-feature__image split-feature__image--portrait"
+                          : "split-feature__image"
+                      }
                       src={image().url}
                       srcset={resolveMediaSrcSet(image())}
                       sizes={
@@ -138,7 +146,6 @@ export default function ExperiencesPage() {
                   </figure>
 
                   <div class="split-feature__content">
-                    <span class="eyebrow">{t(feature.numberKey)}</span>
                     <h2 id={`experience-${feature.id}-heading`} class="section-heading">
                       {t(feature.titleKey)}
                     </h2>
@@ -154,13 +161,17 @@ export default function ExperiencesPage() {
         }}
       </For>
 
-      <section class="section" aria-labelledby="experiences-timeline-heading">
+      <section class="section section--ruled" aria-labelledby="experiences-timeline-heading">
         <div class="container">
-          <span class="eyebrow">{t("experiencesPage.timeline.eyebrow")}</span>
-          <h2 id="experiences-timeline-heading" class="section-heading">
-            {t("experiencesPage.timeline.heading")}
-          </h2>
-          <p class="section-lead">{t("experiencesPage.timeline.lead")}</p>
+          <div class="editorial-section-head">
+            <div>
+              <span class="eyebrow">{t("experiencesPage.timeline.eyebrow")}</span>
+              <h2 id="experiences-timeline-heading" class="section-heading">
+                {t("experiencesPage.timeline.heading")}
+              </h2>
+            </div>
+            <p class="section-lead">{t("experiencesPage.timeline.lead")}</p>
+          </div>
 
           <div class="parallel-timeline">
             <div class="parallel-timeline__header" aria-hidden="true">
@@ -262,13 +273,17 @@ export default function ExperiencesPage() {
         </div>
       </section>
 
-      <section class="section section--stone" aria-labelledby="experiences-parallel-heading">
+      <section class="section section--subtle" aria-labelledby="experiences-parallel-heading">
         <div class="container">
-          <span class="eyebrow">{t("experiencesPage.parallelEyebrow")}</span>
-          <h2 id="experiences-parallel-heading" class="section-heading">
-            {t("experiencesPage.parallelHeading")}
-          </h2>
-          <p class="section-lead">{t("experiencesPage.parallelBody")}</p>
+          <div class="editorial-section-head">
+            <div>
+              <span class="eyebrow">{t("experiencesPage.parallelEyebrow")}</span>
+              <h2 id="experiences-parallel-heading" class="section-heading">
+                {t("experiencesPage.parallelHeading")}
+              </h2>
+            </div>
+            <p class="section-lead">{t("experiencesPage.parallelBody")}</p>
+          </div>
 
           <div class="values-grid">
             <For each={PARALLEL_POINTS}>

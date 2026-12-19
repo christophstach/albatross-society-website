@@ -1,4 +1,5 @@
 import { For, createMemo } from "solid-js";
+import { IberiaDirectory } from "../components/IberiaDirectory";
 import { ProcessSteps } from "../components/ProcessSteps";
 import { resolveMediaSrcSet } from "../content/media";
 import { useI18n, type TranslationKey } from "../i18n";
@@ -27,6 +28,34 @@ const SOCIETY_VALUES: readonly ValueCardData[] = [
     id: "authentic",
     titleKey: "aboutPage.values.authentic.title",
     bodyKey: "aboutPage.values.authentic.body",
+  },
+];
+
+interface CalendarWindowData {
+  readonly id: string;
+  readonly periodKey: TranslationKey;
+  readonly titleKey: TranslationKey;
+  readonly bodyKey: TranslationKey;
+}
+
+const CALENDAR_WINDOWS: readonly CalendarWindowData[] = [
+  {
+    id: "march",
+    periodKey: "calendar.windows.march.period",
+    titleKey: "calendar.windows.march.title",
+    bodyKey: "calendar.windows.march.body",
+  },
+  {
+    id: "spring",
+    periodKey: "calendar.windows.spring.period",
+    titleKey: "calendar.windows.spring.title",
+    bodyKey: "calendar.windows.spring.body",
+  },
+  {
+    id: "autumn",
+    periodKey: "calendar.windows.autumn.period",
+    titleKey: "calendar.windows.autumn.title",
+    bodyKey: "calendar.windows.autumn.body",
   },
 ];
 
@@ -65,15 +94,15 @@ export default function AboutPage() {
 
       <section class="section" aria-labelledby="about-story-heading">
         <div class="container">
-          <div class="split-feature">
+          <div class="split-feature split-feature--portrait">
             <figure class="split-feature__media">
               <img
-                class="split-feature__image"
+                class="split-feature__image split-feature__image--portrait"
                 src={editorialImage().url}
                 srcset={resolveMediaSrcSet(editorialImage())}
                 sizes={
                   resolveMediaSrcSet(editorialImage())
-                    ? "(max-width: 64rem) 100vw, 50vw"
+                    ? "(max-width: 64rem) 100vw, 45vw"
                     : undefined
                 }
                 width={960}
@@ -120,17 +149,51 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <ProcessSteps headingId="about-process-heading" />
-
-      <section class="section section--stone" aria-label={t("quote.attribution")}>
+      {/* Seasonal Calendar */}
+      <section class="section section--ruled" aria-labelledby="about-calendar-heading">
         <div class="container">
-          <figure class="quote-band">
-            <hr class="divider-ornament" aria-hidden="true" />
-            <blockquote class="quote-band__text">
-              <p>{t("quote.statement")}</p>
-            </blockquote>
-            <figcaption class="quote-band__sub">{t("quote.attribution")}</figcaption>
-          </figure>
+          <div class="editorial-section-head">
+            <div>
+              <span class="eyebrow">{t("calendar.eyebrow")}</span>
+              <h2 id="about-calendar-heading" class="section-heading">
+                {t("calendar.heading")}
+              </h2>
+            </div>
+            <p class="section-lead">{t("calendar.lead")}</p>
+          </div>
+
+          <div class="calendar-grid">
+            <For each={CALENDAR_WINDOWS}>
+              {(windowItem) => (
+                <article class="calendar-window">
+                  <span class="calendar-window__period">{t(windowItem.periodKey)}</span>
+                  <h3 class="calendar-window__title">{t(windowItem.titleKey)}</h3>
+                  <p class="calendar-window__body">{t(windowItem.bodyKey)}</p>
+                </article>
+              )}
+            </For>
+          </div>
+        </div>
+      </section>
+
+      <IberiaDirectory sectionClass="section--subtle" headingId="about-directory-heading" />
+
+      <ProcessSteps sectionClass="section--ruled" headingId="about-process-heading" />
+
+      <section class="section section--dark" aria-labelledby="about-fieldnote-heading">
+        <div class="container">
+          <article class="field-note">
+            <div class="field-note__head">
+              <span class="eyebrow">{t("fieldNote.eyebrow")}</span>
+              <h2 id="about-fieldnote-heading" class="field-note__heading">
+                {t("fieldNote.heading")}
+              </h2>
+            </div>
+            <div class="field-note__body">
+              <p>{t("fieldNote.body")}</p>
+              <p class="field-note__meta">{t("fieldNote.meta")}</p>
+            </div>
+          </article>
         </div>
       </section>
     </>

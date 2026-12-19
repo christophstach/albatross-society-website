@@ -2,28 +2,34 @@ import { BrandMark } from "@albatross/ui";
 import { For, createMemo } from "solid-js";
 import { LOCALE_METADATA, SUPPORTED_LOCALES, stripLocalePrefix, useI18n } from "../i18n";
 import { useOptionalLocation } from "../lib/router-hooks";
+import { useTheme } from "../lib/theme";
 
 export function SiteFooter() {
   const { locale, t, localizePath } = useI18n();
+  const { theme, cycleTheme } = useTheme();
   const location = useOptionalLocation();
 
   const canonicalPath = createMemo(() => stripLocalePrefix(location?.().pathname ?? "/"));
+
+  const themeLabel = createMemo(() => {
+    const current = theme();
+    if (current === "light") {
+      return t("a11y.themeLight");
+    }
+    if (current === "dark") {
+      return t("a11y.themeDark");
+    }
+    return t("a11y.themeSystem");
+  });
+
+  const themeAriaLabel = createMemo(() => `${t("a11y.themeToggle")}: ${themeLabel()}`);
 
   return (
     <footer class="site-footer">
       <div class="container">
         <div class="site-footer__inner">
           <div class="site-footer__brand">
-            <a
-              class="site-footer__link"
-              href={localizePath("/")}
-              style={{
-                display: "inline-flex",
-                "align-items": "center",
-                gap: "var(--space-3)",
-                color: "var(--color-text-on-dark)",
-              }}
-            >
+            <a class="site-footer__brand-link" href={localizePath("/")}>
               <BrandMark />
               <span class="site-header__brand-name">{t("meta.siteName")}</span>
             </a>
@@ -78,21 +84,32 @@ export function SiteFooter() {
         <div class="site-footer__bottom">
           <p class="site-footer__legal">{t("footer.copyright")}</p>
 
-          <nav class="site-footer__locales" aria-label={t("a11y.languageSwitcher")}>
-            <For each={SUPPORTED_LOCALES}>
-              {(targetLocale) => (
-                <a
-                  class="site-footer__link"
-                  href={localizePath(canonicalPath(), targetLocale)}
-                  hreflang={targetLocale}
-                  lang={targetLocale}
-                  aria-current={locale() === targetLocale ? "true" : undefined}
-                >
-                  {LOCALE_METADATA[targetLocale].nativeName}
-                </a>
-              )}
-            </For>
-          </nav>
+          <div class="site-footer__utilities">
+            <nav class="site-footer__locales" aria-label={t("a11y.languageSwitcher")}>
+              <For each={SUPPORTED_LOCALES}>
+                {(targetLocale) => (
+                  <a
+                    class="site-footer__link"
+                    href={localizePath(canonicalPath(), targetLocale)}
+                    hreflang={targetLocale}
+                    lang={targetLocale}
+                    aria-current={locale() === targetLocale ? "true" : undefined}
+                  >
+                    {LOCALE_METADATA[targetLocale].nativeName}
+                  </a>
+                )}
+              </For>
+            </nav>
+
+            <button
+              type="button"
+              class="site-footer__theme-btn"
+              aria-label={themeAriaLabel()}
+              onClick={cycleTheme}
+            >
+              {`${t("a11y.themeToggle")}: ${themeLabel()}`}
+            </button>
+          </div>
         </div>
       </div>
     </footer>

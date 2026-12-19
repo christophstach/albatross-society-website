@@ -18,24 +18,24 @@ export const ACROSS_IBERIA_JOURNEY: Journey = {
     "zh-Hant": "葡萄牙與西班牙",
   },
   duration: {
-    en: "10–14 Days · Tailored Pace",
-    "zh-Hans": "10–14 天 · 自由调整节奏",
-    "zh-Hant": "10–14 天 · 自由調整節奏",
+    en: "10–14 Days · 3–4 Nights per Base",
+    "zh-Hans": "10–14 天 · 每站三至四晚",
+    "zh-Hant": "10–14 天 · 每站三至四晚",
   },
   season: {
-    en: "Spring (incl. Las Fallas) & Autumn",
-    "zh-Hans": "春季（含三月法雅节）与秋季",
-    "zh-Hant": "春季（含三月法雅節）與秋季",
+    en: "March–May (incl. Las Fallas) & Sept–Nov",
+    "zh-Hans": "3–5 月（含法雅节）与 9–11 月",
+    "zh-Hant": "3–5 月（含法雅節）與 9–11 月",
   },
   groupSize: {
-    en: "Couples & Small Groups (2–12)",
-    "zh-Hans": "伴侣、家人与好友小团（2–12 位）",
-    "zh-Hant": "伴侶、家人與好友小團（2–12 位）",
+    en: "2–12 Guests, Private Only",
+    "zh-Hans": "2–12 位，全程独立成行",
+    "zh-Hant": "2–12 位，全程獨立成行",
   },
   eyebrow: {
-    en: "Signature Routes",
-    "zh-Hans": "经典路线",
-    "zh-Hant": "經典路線",
+    en: "Flagship Route",
+    "zh-Hans": "核心路线",
+    "zh-Hant": "核心路線",
   },
   title: {
     en: "Across Iberia",
@@ -43,16 +43,16 @@ export const ACROSS_IBERIA_JOURNEY: Journey = {
     "zh-Hant": "漫遊伊比利",
   },
   subtitle: {
-    en: "Four chapters from the Atlantic to the Mediterranean.",
-    "zh-Hans": "从大西洋到地中海的四段风景。",
-    "zh-Hant": "從大西洋到地中海的四段風景。",
+    en: "Four stops from the Atlantic to the Mediterranean.",
+    "zh-Hans": "从大西洋到地中海的四站路线。",
+    "zh-Hant": "從大西洋到地中海的四站路線。",
   },
   summary: {
-    en: "Every Albatross Society itinerary is privately composed—anchored by our four-chapter passage from Lisbon's Atlantic headlands to Valencia's Mediterranean shore.",
+    en: "A 10-to-14-day private route from Lisbon's Atlantic cliffs through Comporta, the eastern Algarve, and Sotogrande to Valencia on the Mediterranean.",
     "zh-Hans":
-      "每一趟 Albatross Society 行程都为您私人定制——以从里斯本大西洋岸到瓦伦西亚地中海畔的四段路线为灵感，再按您的喜好细细调整。",
+      "一条 10 至 14 天的私人路线，从里斯本大西洋悬崖出发，经孔波尔塔、东阿尔加维与索托格兰德，抵达瓦伦西亚地中海畔。",
     "zh-Hant":
-      "每一趟 Albatross Society 行程都為您私人訂製——以從里斯本大西洋岸到瓦倫西亞地中海畔的四段路線為靈感，再依您的喜好細細調整。",
+      "一條 10 至 14 天的私人路線，從里斯本大西洋懸崖出發，經孔波爾塔、東阿爾加維與索托格蘭德，抵達瓦倫西亞地中海畔。",
   },
   mapEyebrow: {
     en: "Across Iberia",
@@ -60,16 +60,14 @@ export const ACROSS_IBERIA_JOURNEY: Journey = {
     "zh-Hant": "漫遊伊比利",
   },
   mapHeading: {
-    en: "Four chapters from the Atlantic to the Mediterranean.",
-    "zh-Hans": "从大西洋到地中海的四段风景。",
-    "zh-Hant": "從大西洋到地中海的四段風景。",
+    en: "Four stops from the Atlantic to the Mediterranean.",
+    "zh-Hans": "从大西洋到地中海的四站路线。",
+    "zh-Hant": "從大西洋到地中海的四站路線。",
   },
   mapIntro: {
-    en: "Follow a graceful arc across Portugal and southern Spain—linking windswept ocean dunes, sun-drenched southern valleys, and Valencia's timeless Mediterranean spirit.",
-    "zh-Hans":
-      "一路穿过葡萄牙与西班牙南部，从海风吹拂的沙丘球场、阳光灿烂的南方山谷，一直走到热情又松弛的瓦伦西亚海岸。",
-    "zh-Hant":
-      "一路穿過葡萄牙與西班牙南部，從海風吹拂的沙丘球場、陽光充沛的南方山谷，一直走到熱情又自在的瓦倫西亞海岸。",
+    en: "Select a leg on the map to review the courses, dining, and stays along our 10-to-14-day Portugal and Spain route.",
+    "zh-Hans": "点选地图上的任意一站，查看这条 10 至 14 天葡西路线沿途的球场、餐桌与下榻住处。",
+    "zh-Hant": "點選地圖上的任意一站，查看這條 10 至 14 天葡西路線沿途的球場、餐桌與下榻旅宿。",
   },
   metaTitle: {
     en: "Across Iberia",
@@ -77,11 +75,11 @@ export const ACROSS_IBERIA_JOURNEY: Journey = {
     "zh-Hant": "漫遊伊比利",
   },
   metaDescription: {
-    en: "Explore our signature Iberian route from Lisbon and the Algarve to Sotogrande and Valencia, crafted for small circles who value rhythm, atmosphere, and place.",
+    en: "Private 10–14 day golf route from Lisbon and Comporta to Sotogrande and Valencia, pairing Oitavos Dunes, Dunas Comporta, Valderrama, and El Saler.",
     "zh-Hans":
-      "从里斯本与阿尔加维出发，一路走到索托格兰德与瓦伦西亚，为私密小圈子量身打造的伊比利亚高尔夫与人文路线。",
+      "从里斯本与孔波尔塔一路走到索托格兰德与瓦伦西亚的 10–14 天私人高尔夫路线，串起 Oitavos Dunes、Dunas Comporta、Valderrama 与 El Saler。",
     "zh-Hant":
-      "從里斯本與阿爾加維出發，一路走到索托格蘭德與瓦倫西亞，為私密小圈子量身打造的伊比利高爾夫與人文路線。",
+      "從里斯本與孔波爾塔一路走到索托格蘭德與瓦倫西亞的 10–14 天私人高爾夫路線，串聯 Oitavos Dunes、Dunas Comporta、Valderrama 與 El Saler。",
   },
   touristTypes: ["Golfers", "Cultural Travelers", "Luxury Travelers"],
   stops: [
@@ -103,26 +101,26 @@ export const ACROSS_IBERIA_JOURNEY: Journey = {
         "zh-Hant": "里斯本與辛特拉",
       },
       summary: {
-        en: "Begin where Atlantic breezes meet tiled facades and misty palace hills, easing into Iberian time with dramatic coastal links and old-world hospitality.",
+        en: "Start where the Tagus meets the Atlantic. Spend three nights split between coastal links at Cascais and Lisbon's tiled hills, shaking off jet lag without rushing south.",
         "zh-Hans":
-          "从大西洋海风吹拂的彩砖老城与云雾缭绕的辛特拉山丘开始。先打几场视野开阔的海岸球场，感受老派而温暖的待客之道，慢慢切入伊比利亚的节奏。",
+          "从塔霍河注入大西洋的地方出发。在卡斯凯什海滨球场与里斯本彩砖山城之间住上三晚，慢慢倒完时差，不急着南下。",
         "zh-Hant":
-          "從大西洋海風吹拂的彩磚老城與雲霧繚繞的辛特拉山丘開始。先打幾場視野開闊的海岸球場，感受老派而溫暖的歐陸待客之道，慢慢切入伊比利的節奏。",
+          "從塔霍河注入大西洋的地方出發。在卡斯凱什海濱球場與里斯本彩磚山城之間住上三晚，慢慢調完時差，不急著南下。",
       },
       golf: {
-        en: "Clifftop and pine-framed championship courses along the Sintra and Cascais coast.",
-        "zh-Hans": "沿着辛特拉与卡斯凯什海岸延展的悬崖与松林锦标赛球场。",
-        "zh-Hant": "沿著辛特拉與卡斯凱什海岸延展的懸崖與松林錦標賽球場。",
+        en: "Oitavos Dunes along the Atlantic cliffs and Penha Longa in the Sintra foothills.",
+        "zh-Hans": "直面大西洋悬崖的 Oitavos Dunes，以及辛特拉山麓的 Penha Longa。",
+        "zh-Hant": "直面大西洋懸崖的 Oitavos Dunes，以及辛特拉山麓的 Penha Longa。",
       },
       culture: {
-        en: "Private architectural walks through Alfama, Fado evenings, and Michelin-starred Atlantic seafood.",
-        "zh-Hans": "阿尔法玛老城私人建筑漫步、法朵音乐之夜，还有米其林星级大西洋海鲜。",
-        "zh-Hant": "阿爾法瑪老城私人建築漫步、法朵音樂之夜，還有米其林星級大西洋海鮮。",
+        en: "Private architectural walks in Alfama, small Fado rooms, and grilled turbot in Cascais.",
+        "zh-Hans": "阿尔法玛私人建筑步行导览、小体量法朵现场与卡斯凯什炭烤多宝鱼。",
+        "zh-Hant": "阿爾法瑪私人建築步行導覽、小體量法朵現場與卡斯凱什炭烤多寶魚。",
       },
       stay: {
-        en: "Restored historic palaces and serene hillside sanctuaries above the Tagus.",
-        "zh-Hans": "用心修复的历史宫殿酒店，以及俯瞰塔霍河的静谧山居府邸。",
-        "zh-Hant": "用心修復的歷史宮殿旅宿，以及俯瞰塔霍河的靜謐山居宅邸。",
+        en: "Restored Lisbon townhouses and quiet hillside properties in Sintra.",
+        "zh-Hans": "修复考究的里斯本历史宅邸与辛特拉山间小酒店。",
+        "zh-Hant": "修復考究的里斯本歷史宅邸與辛特拉山間小旅宿。",
       },
     },
     {
@@ -134,8 +132,8 @@ export const ACROSS_IBERIA_JOURNEY: Journey = {
       },
       region: {
         en: "Portugal · Comporta & South",
-        "zh-Hans": "葡萄牙 · 孔波尔塔与南部海岸",
-        "zh-Hant": "葡萄牙 · 孔波爾塔與南部海岸",
+        "zh-Hans": "葡萄牙 · 孔波尔塔与南部",
+        "zh-Hant": "葡萄牙 · 孔波爾塔與南部",
       },
       title: {
         en: "Comporta & the Algarve",
@@ -143,26 +141,26 @@ export const ACROSS_IBERIA_JOURNEY: Journey = {
         "zh-Hant": "孔波爾塔與阿爾加維",
       },
       summary: {
-        en: "Drift south through rice paddies, silver-sand dunes, and golden limestone coves where golf feels sculpted directly from wild coastal terrain.",
+        en: "Head south past rice paddies and umbrella pines to Comporta's sandy links, then continue to the eastern Algarve where the coastline turns to limestone coves and barrier islands.",
         "zh-Hans":
-          "一路向南，经过稻田、细软的白沙丘和金色石灰岩海湾。这里的球场仿佛顺着海岸地形自然长出来一样，打起来格外自在。",
+          "一路向南穿过稻田与伞松林，先打孔波尔塔的纯粹沙丘林克斯，再前往东阿尔加维的石灰岩海湾与沙洲泻湖。",
         "zh-Hant":
-          "一路向南，經過稻田、細軟的白沙丘與金色石灰岩海灣。這裡的球場彷彿順著海岸地形自然長出來一樣，打起來格外自在。",
+          "一路向南穿過稻田與傘松林，先打孔波爾塔的純粹沙丘林克斯，再前往東阿爾加維的石灰岩海灣與沙洲瀉湖。",
       },
       golf: {
-        en: "Pure sandy links among Comporta's umbrella pines and acclaimed cliffside tracks in the eastern Algarve.",
-        "zh-Hans": "藏在孔波尔塔伞松林里的纯粹沙丘林克斯，以及东阿尔加维口碑极佳的悬崖球场。",
-        "zh-Hant": "藏在孔波爾塔傘松林裡的純粹沙丘林克斯，以及東阿爾加維口碑極佳的懸崖球場。",
+        en: "Dunas Comporta's natural sand links and Monte Rei in the eastern Algarve hills.",
+        "zh-Hans": "伞松沙丘间的 Dunas Comporta，以及东阿尔加维山谷中的 Monte Rei。",
+        "zh-Hant": "傘松沙丘間的 Dunas Comporta，以及東阿爾加維山谷中的 Monte Rei。",
       },
       culture: {
-        en: "Private boat charters along the Ria Formosa, estate olive oil tastings, and barefoot beach dining.",
-        "zh-Hans": "在里亚福尔莫萨包船出海、去庄园品尝初榨橄榄油，再赤脚吃一顿海滩午餐。",
-        "zh-Hant": "在里亞福爾莫薩包船出海、去莊園品嚐初榨橄欖油，再赤腳吃一頓海灘午餐。",
+        en: "Boat crossings through the Ria Formosa, Alentejo olive mill tastings, and barefoot beach lunches.",
+        "zh-Hans": "乘船游览里亚福尔莫萨泻湖、探访阿连特茹橄榄油磨坊与海滩赤脚午餐。",
+        "zh-Hant": "乘船遊覽里亞福爾莫薩瀉湖、探訪阿連特茹橄欖油磨坊與海灘赤腳午餐。",
       },
       stay: {
-        en: "Design-forward dune retreats and secluded coastal estates framed by pine forests.",
-        "zh-Hans": "设计感十足的沙丘隐世酒店，以及被松林环抱的私密海滨庄园。",
-        "zh-Hant": "設計感十足的沙丘隱世旅宿，以及被松林環抱的私密海濱莊園。",
+        en: "Low-slung pine-forest villas in Comporta and small coastal quintas.",
+        "zh-Hans": "孔波尔塔松林沙丘别墅与东阿尔加维小型庄园。",
+        "zh-Hant": "孔波爾塔松林沙丘別墅與東阿爾加維小型莊園。",
       },
     },
     {
@@ -173,9 +171,9 @@ export const ACROSS_IBERIA_JOURNEY: Journey = {
         "zh-Hant": "03",
       },
       region: {
-        en: "Spain · Southern Heritage",
-        "zh-Hans": "西班牙 · 南方风情",
-        "zh-Hant": "西班牙 · 南方風情",
+        en: "Spain · Andalusia",
+        "zh-Hans": "西班牙 · 安达卢西亚",
+        "zh-Hant": "西班牙 · 安達盧西亞",
       },
       title: {
         en: "Sotogrande & Andalusia",
@@ -183,26 +181,26 @@ export const ACROSS_IBERIA_JOURNEY: Journey = {
         "zh-Hant": "索托格蘭德與安達盧西亞",
       },
       summary: {
-        en: "Cross into southern Spain's grand golf heartland, where cork-oak valleys meet whitewashed mountain towns and centuries of Moorish and sherry-country artistry.",
+        en: "Cross the border into Spain's premier championship golf pocket. Play early under mature cork oaks, then drive inland to whitewashed hill towns and family sherry cellars.",
         "zh-Hans":
-          "来到西班牙南部经典的高尔夫腹地。栓皮栎树林覆盖的山谷旁是洁白的山城，摩尔文化遗迹与雪莉酒乡的百年手艺在这里自然交汇。",
+          "跨过边境进入西班牙大赛底蕴最深厚的高尔夫腹地。清晨在百年栓皮栎树下开球，午后驱车进山，拜访白色山城与家族雪莉酒庄。",
         "zh-Hant":
-          "來到西班牙南部經典的高爾夫腹地。栓皮櫟樹林覆蓋的山谷旁是潔白的山城，摩爾文化遺跡與雪莉酒鄉的百年手藝在這裡自然交會。",
+          "跨過邊境進入西班牙大賽底蘊最深厚的高爾夫腹地。清晨在百年栓皮櫟樹下開球，午後驅車進山，拜訪白色山城與家族雪莉酒莊。",
       },
       golf: {
-        en: "Iconic tournament-pedigree fairways in Sotogrande and Valderrama's storied cork-oak landscape.",
-        "zh-Hans": "索托格兰德与瓦尔德拉马极具大赛底蕴的栓皮栎林经典球道。",
-        "zh-Hant": "索托格蘭德與瓦爾德拉馬極具大賽底蘊的栓皮櫟林經典球道。",
+        en: "Real Club Valderrama, Real Club de Golf Sotogrande, and Finca Cortesin.",
+        "zh-Hans": "Real Club Valderrama、Real Club de Golf Sotogrande 与 Finca Cortesin。",
+        "zh-Hant": "Real Club Valderrama、Real Club de Golf Sotogrande 與 Finca Cortesin。",
       },
       culture: {
-        en: "Private bodega visits in Jerez, equestrian heritage, and intimate Andalusian courtyard dinners.",
-        "zh-Hans": "走进赫雷斯的私人酒庄、欣赏安达卢西亚马术，晚上在静谧的庭院里享用地道私宴。",
-        "zh-Hant": "走進赫雷斯的私人酒莊、欣賞安達盧西亞馬術，晚上在靜謐的庭院裡享用道地私宴。",
+        en: "Private cask tastings in Jerez bodegas, hill-town walks in Casares, and late courtyard dinners.",
+        "zh-Hans": "赫雷斯家族酒窖桶边品鉴、卡萨雷斯白色山城漫步与庭院晚宴。",
+        "zh-Hant": "赫雷斯家族酒窖桶邊品飲、卡薩雷斯白色山城漫步與庭院晚宴。",
       },
       stay: {
-        en: "Hacienda-style hideaways and tranquil fincas tucked into the hills above the Strait of Gibraltar.",
-        "zh-Hans": "藏在直布罗陀海峡上方山丘间的庄园酒店与清幽农庄宅邸。",
-        "zh-Hant": "藏在直布羅陀海峽上方山丘間的莊園旅宿與清幽農莊宅邸。",
+        en: "Andalusian cortijos and small hillside fincas overlooking the Strait of Gibraltar.",
+        "zh-Hans": "俯瞰直布罗陀海峡的安达卢西亚农庄与山间小酒店。",
+        "zh-Hant": "俯瞰直布羅陀海峽的安達盧西亞農莊與山間小旅宿。",
       },
     },
     {
@@ -213,9 +211,9 @@ export const ACROSS_IBERIA_JOURNEY: Journey = {
         "zh-Hant": "04",
       },
       region: {
-        en: "Spain · Mediterranean Finale",
-        "zh-Hans": "西班牙 · 地中海终章",
-        "zh-Hant": "西班牙 · 地中海終章",
+        en: "Spain · Mediterranean Coast",
+        "zh-Hans": "西班牙 · 地中海海岸",
+        "zh-Hant": "西班牙 · 地中海海岸",
       },
       title: {
         en: "Valencia & Las Fallas",
@@ -223,26 +221,26 @@ export const ACROSS_IBERIA_JOURNEY: Journey = {
         "zh-Hant": "瓦倫西亞與法雅節",
       },
       summary: {
-        en: "Conclude on the luminous Mediterranean shore—a city of modernist markets, coastal pine forests, citrus groves, and the extraordinary seasonal spectacle of Las Fallas.",
+        en: "Finish on the Mediterranean coast at El Saler's dune links. Visit in mid-March and your final days coincide with Las Fallas—street sculptures, gunpowder mascletàs, and open workshops.",
         "zh-Hans":
-          "旅程的最后一站落在明媚的地中海边——这里有漂亮的现代主义市集、海岸松林和柑橘果园，如果在三月造访，还能遇上热闹非凡的法雅节。",
+          "在地中海边的 El Saler 沙丘林克斯收尾。若选在三月中旬出发，最后几天正逢瓦伦西亚法雅节——巨型街头雕塑、正午鞭炮庆典与开放的匠人工坊。",
         "zh-Hant":
-          "旅程的最後一站落在明媚的地中海邊——這裡有迷人的現代主義市集、海岸松林與柑橘果園，如果在三月造訪，還能遇上熱鬧非凡的法雅節。",
+          "在地中海邊的 El Saler 沙丘林克斯收尾。若選在三月中旬出發，最後幾天正逢瓦倫西亞法雅節——巨型街頭雕塑、正午鞭炮慶典與開放的匠人工坊。",
       },
       golf: {
-        en: "Classic Mediterranean links tucked between dunes and sea pines along the Albufera coast.",
-        "zh-Hans": "坐落在阿尔布费拉海岸沙丘与海松之间的经典地中海林克斯球场。",
-        "zh-Hant": "坐落在阿爾布費拉海岸沙丘與海松之間的經典地中海林克斯球場。",
+        en: "Parador de El Saler, Javier Arana's classic links between sea pines and the Albufera lagoon.",
+        "zh-Hans": "坐落于海松与阿尔布费拉泻湖沙丘之间的 Parador de El Saler。",
+        "zh-Hant": "坐落於海松與阿爾布費拉瀉湖沙丘之間的 Parador de El Saler。",
       },
       culture: {
-        en: "Private access to Las Fallas artisans and balcony views in March, paired with avant-garde Valencian gastronomy.",
-        "zh-Hans": "三月可安排探访法雅节工坊、在私人阳台观礼，再尝尝瓦伦西亚先锋主厨的创意菜。",
-        "zh-Hant": "三月可安排探訪法雅節工坊、在私人陽台觀禮，再品嚐瓦倫西亞前衛主廚的創意料理。",
+        en: "March Las Fallas artisan studios and private plaza balconies, Central Market visits, and wood-fired paella.",
+        "zh-Hans": "三月探访法雅节雕塑工坊、私人阳台观礼，逛中央市场并品尝柴火瓦伦西亚海鲜饭。",
+        "zh-Hant": "三月探訪法雅節雕塑工坊、私人陽台觀禮，逛中央市場並品嚐柴火瓦倫西亞海鮮飯。",
       },
       stay: {
-        en: "Refined historic townhouses and serene Mediterranean estates steps from the sea.",
-        "zh-Hans": "格调优雅的历史城中宅邸，以及离海边只有几步之遥的地中海静谧庄园。",
-        "zh-Hant": "格調優雅的歷史城中宅邸，以及離海邊只有幾步之遙的地中海靜謐莊園。",
+        en: "Old-quarter townhouses in Valencia or quiet retreats beside the Albufera pines.",
+        "zh-Hans": "瓦伦西亚老城精品宅邸或阿尔布费拉松林畔的静谧住处。",
+        "zh-Hant": "瓦倫西亞老城精品宅邸或阿爾布費拉松林畔的靜謐旅宿。",
       },
     },
   ],
@@ -250,61 +248,55 @@ export const ACROSS_IBERIA_JOURNEY: Journey = {
     {
       id: "access",
       title: {
-        en: "Preferred Golf Access",
-        "zh-Hans": "名门球会优先预订",
-        "zh-Hant": "名門球會優先預訂",
+        en: "Tee Times & Club Logistics",
+        "zh-Hans": "开球时段与球包物流",
+        "zh-Hant": "開球時段與球具物流",
       },
       body: {
-        en: "Guaranteed prime tee times across Iberia's finest links and parkland clubs, coordinated with private transfers and seamless club handling.",
+        en: "Confirmed morning tee times at premier links and parkland clubs, with private transfers, caddie reservations, and club bags handled door to door.",
         "zh-Hans":
-          "为您锁定伊比利亚顶尖海岸林克斯与锦标赛球会的理想开球时间，全程专车接送，球包也由专人打理，省心又顺畅。",
+          "锁定名门林克斯与锦标赛球会的上午开球时间，专车接送、球童预订与球包门到门转运一次安排妥当。",
         "zh-Hant":
-          "為您鎖定伊比利頂尖海岸林克斯與錦標賽球會的理想開球時段，全程專車接送，球具也由專人打理，省心又順暢。",
+          "鎖定名門林克斯與錦標賽球會的上午開球時段，專車接送、桿弟預訂與球具門到門轉運一次安排妥當。",
       },
     },
     {
       id: "parallel",
       title: {
-        en: "Parallel Companion Experiences",
-        "zh-Hans": "不打球伴侣的专属行程",
-        "zh-Hant": "不打球旅伴的專屬行程",
+        en: "Parallel Companion Days",
+        "zh-Hans": "不打球伴侣的平行上午",
+        "zh-Hant": "不打球旅伴的平行上午",
       },
       body: {
-        en: "Dedicated cultural, culinary, and wellness programs crafted with equal care so non-golfing partners enjoy every morning to the fullest.",
-        "zh-Hans":
-          "同样用心安排当地人文、美食与海边疗愈体验，让不打球的伴侣在每个上午都过得一样充实开心。",
-        "zh-Hant":
-          "同樣用心安排在地人文、美食與海邊療癒體驗，讓不打球的旅伴在每個上午都過得一樣充實開心。",
+        en: "Dedicated architectural walks, cellar visits, markets, and coastal time planned for non-golfers so mornings feel just as full.",
+        "zh-Hans": "为不打球的伴侣单独规划建筑步行、酒窖拜访、早市与海岸时光，让每个上午同样充实。",
+        "zh-Hant": "為不打球的旅伴單獨規劃建築步行、酒窖拜訪、早市與海岸時光，讓每個上午同樣充實。",
       },
     },
     {
       id: "stays",
       title: {
-        en: "Handpicked Estates & Tables",
-        "zh-Hans": "精选庄园酒店与好餐厅",
-        "zh-Hant": "精選莊園旅宿與好餐廳",
+        en: "Small Hotels & Dining Tables",
+        "zh-Hans": "小体量酒店与餐厅订座",
+        "zh-Hant": "小體量旅宿與餐廳訂位",
       },
       body: {
-        en: "Boutique palaces, coastal sanctuaries, and confirmed reservations at Michelin-starred dining rooms and private estate cellars.",
-        "zh-Hans":
-          "住进有故事的历史宫殿与海岸隐居酒店，米其林餐厅和私人酒庄的座位也都会提前替您订妥。",
-        "zh-Hant":
-          "住進有故事的歷史宮殿與海岸隱居旅宿，米其林餐廳和私人酒莊的座位也都會提前替您訂妥。",
+        en: "Handpicked townhouses, dune villas, and country fincas, plus confirmed tables at both Michelin rooms and local coastal kitchens.",
+        "zh-Hans": "精选历史宅邸、松林别墅与乡间庄园，并提前订妥米其林餐桌与地道海滨餐厅。",
+        "zh-Hant": "精選歷史宅邸、松林別墅與鄉間莊園，並提前訂妥米其林餐桌與道地海濱餐廳。",
       },
     },
     {
       id: "transfers",
       title: {
-        en: "Effortless Chauffeur & Aviation",
-        "zh-Hans": "专车接送与私人包机",
-        "zh-Hant": "專車接送與私人包機",
+        en: "Private Drivers & Connections",
+        "zh-Hans": "专车司机与城际衔接",
+        "zh-Hant": "專車司機與城際銜接",
       },
       body: {
-        en: "Private chauffeured vehicles, scenic coastal drives, and optional private aviation connections between Portugal and Spain.",
-        "zh-Hans":
-          "全程私享专车与风景优美的海岸路线，如果希望节省路途时间，也可以无缝衔接葡萄牙与西班牙之间的私人包机。",
-        "zh-Hant":
-          "全程私享專車與風景優美的海岸路線，若希望節省路途時間，也能無縫銜接葡萄牙與西班牙之間的私人包機。",
+        en: "Chauffeured Mercedes vans with full golf-bag capacity, scenic coastal routing, and optional private flights between Portugal and Spain.",
+        "zh-Hans": "配足球包空间的奔驰专车与熟悉海岸线的司机，亦可在葡西之间衔接私人包机。",
+        "zh-Hant": "配足球具空間的賓士專車與熟悉海岸線的司機，亦可在葡西之間銜接私人包機。",
       },
     },
   ],

@@ -1,9 +1,9 @@
 import { BrandMark } from "@albatross/ui";
 import { isServer } from "@solidjs/web";
-import { For, Match, Switch, createEffect, createMemo, createSignal } from "solid-js";
+import { For, createEffect, createMemo, createSignal } from "solid-js";
 import { SUPPORTED_LOCALES, stripLocalePrefix, useI18n, type Locale } from "../i18n";
 import { useOptionalLocation } from "../lib/router-hooks";
-import { useTheme, type ThemePreference } from "../lib/theme";
+import { useTheme } from "../lib/theme";
 
 const NAV_ITEMS = [
   { path: "/journeys", labelKey: "nav.journeys" },
@@ -22,68 +22,6 @@ const DRAWER_ID = "mobile-navigation-drawer";
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-function ThemeIcon(props: { readonly theme: ThemePreference }) {
-  return (
-    <Switch>
-      <Match when={props.theme === "light"}>
-        <svg
-          viewBox="0 0 24 24"
-          width="16"
-          height="16"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.75"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <circle cx="12" cy="12" r="4" />
-          <line x1="12" y1="2" x2="12" y2="5" />
-          <line x1="12" y1="19" x2="12" y2="22" />
-          <line x1="4.93" y1="4.93" x2="7.05" y2="7.05" />
-          <line x1="16.95" y1="16.95" x2="19.07" y2="19.07" />
-          <line x1="2" y1="12" x2="5" y2="12" />
-          <line x1="19" y1="12" x2="22" y2="12" />
-          <line x1="4.93" y1="19.07" x2="7.05" y2="16.95" />
-          <line x1="16.95" y1="7.05" x2="19.07" y2="4.93" />
-        </svg>
-      </Match>
-      <Match when={props.theme === "dark"}>
-        <svg
-          viewBox="0 0 24 24"
-          width="16"
-          height="16"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.75"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-        </svg>
-      </Match>
-      <Match when={props.theme === "system"}>
-        <svg
-          viewBox="0 0 24 24"
-          width="16"
-          height="16"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.75"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <rect x="3" y="4" width="18" height="12" rx="2" />
-          <line x1="8" y1="20" x2="16" y2="20" />
-          <line x1="12" y1="16" x2="12" y2="20" />
-        </svg>
-      </Match>
-    </Switch>
-  );
-}
 
 export function SiteHeader() {
   const { locale, t, localizePath } = useI18n();
@@ -261,17 +199,7 @@ export function SiteHeader() {
               </For>
             </nav>
 
-            <button
-              type="button"
-              class="theme-toggle"
-              aria-label={themeAriaLabel()}
-              title={themeLabel()}
-              onClick={cycleTheme}
-            >
-              <ThemeIcon theme={theme()} />
-            </button>
-
-            <a class="btn btn--primary" href={localizePath("/inquire")}>
+            <a class="site-header__cta" href={localizePath("/inquire")}>
               {t("nav.exploreCta")}
             </a>
 
@@ -292,13 +220,12 @@ export function SiteHeader() {
                 height="20"
                 fill="none"
                 stroke="currentColor"
-                stroke-width="1.75"
+                stroke-width="1.5"
                 stroke-linecap="round"
                 aria-hidden="true"
               >
-                <line x1="3" y1="7" x2="21" y2="7" />
-                <line x1="3" y1="12" x2="21" y2="12" />
-                <line x1="3" y1="17" x2="21" y2="17" />
+                <line x1="3" y1="8" x2="21" y2="8" />
+                <line x1="3" y1="16" x2="21" y2="16" />
               </svg>
             </button>
           </div>
@@ -357,7 +284,7 @@ export function SiteHeader() {
                 height="20"
                 fill="none"
                 stroke="currentColor"
-                stroke-width="1.75"
+                stroke-width="1.5"
                 stroke-linecap="round"
                 aria-hidden="true"
               >
@@ -383,7 +310,7 @@ export function SiteHeader() {
           </nav>
 
           <div class="mobile-drawer__footer">
-            <div style={{ display: "flex", "align-items": "center", gap: "var(--space-3)" }}>
+            <div class="mobile-drawer__controls">
               <nav class="locale-switcher" aria-label={t("a11y.languageSwitcher")}>
                 <For each={SUPPORTED_LOCALES}>
                   {(targetLocale) => (
@@ -412,7 +339,6 @@ export function SiteHeader() {
                 title={themeLabel()}
                 onClick={cycleTheme}
               >
-                <ThemeIcon theme={theme()} />
                 <span>{themeLabel()}</span>
               </button>
             </div>
