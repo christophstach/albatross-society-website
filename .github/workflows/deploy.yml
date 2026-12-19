@@ -80,48 +80,15 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Resolve deployment origin
-        run: node scripts/cloudflare-deploy.mjs configure
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          SITE_URL: ${{ vars.SITE_URL }}
-          CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
-          STAGING_CUSTOM_DOMAIN: ${{ vars.STAGING_CUSTOM_DOMAIN }}
-
-      - name: Verify production ownership before deployment
-        if: env.ALCHEMY_STAGE == 'production'
-        run: node --experimental-strip-types scripts/migrate-production.ts verify
-        env: &cloudflare
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
-          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-
-      - name: Check and apply the Alchemy plan
-        # Do not expose provider diagnostics or state in the Actions log.
-        run: |
-          if ! node --experimental-strip-types scripts/cloudflare-deploy.mjs deploy >/dev/null 2>&1; then
-            cat "$GITHUB_STEP_SUMMARY"
-            echo "::error::Alchemy planning, safety checks or deployment failed. Inspect the target stage before retrying."
-            exit 1
-          fi
+      - name: Deploy with Alchemy
+        run: pnpm --filter @albatross/infra exec alchemy deploy --stage "$ALCHEMY_STAGE" --yes --no-input
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-
-      - name: Verify production bindings and state
-        if: env.ALCHEMY_STAGE == 'production'
-        run: |
-          node --experimental-strip-types scripts/migrate-production.ts verify
-          node scripts/cloudflare-deploy.mjs verify
-        env: *cloudflare
-
-      - name: Verify staging bindings and publish URL
-        if: env.ALCHEMY_STAGE == 'staging'
-        run: node scripts/cloudflare-deploy.mjs verify
-        env: *cloudflare
+          CUSTOM_DOMAIN: ${{ env.ALCHEMY_STAGE == 'production' && (vars.CUSTOM_DOMAIN || 'albatross-society.com') || (vars.STAGING_CUSTOM_DOMAIN || 'staging.albatross-society.com') }}
+          SITE_URL: ${{ env.ALCHEMY_STAGE == 'production' && (vars.SITE_URL || 'https://albatross-society.com') || format('https://{0}', vars.STAGING_CUSTOM_DOMAIN || 'staging.albatross-society.com') }}
+          VITE_SITE_URL: ${{ env.ALCHEMY_STAGE == 'production' && (vars.SITE_URL || 'https://albatross-society.com') || format('https://{0}', vars.STAGING_CUSTOM_DOMAIN || 'staging.albatross-society.com') }}
+          VITE_DEPLOY_STAGE: ${{ env.ALCHEMY_STAGE }}

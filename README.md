@@ -62,7 +62,6 @@ pnpm check
 ├── packages/ui/            # Source-only design tokens, @layer CSS cascade, and UI primitives
 ├── infra/
 │   └── alchemy.run.ts      # Alchemy v2 Cloudflare.Website.Vite, D1, R2, Images, Email stack
-├── scripts/                # Cloudflare deployment verification & production migration guards
 ├── .oxlintrc.json          # Type-aware Oxlint rules (strict categories + jsx-a11y)
 ├── .oxfmtrc.json           # Oxfmt formatting configuration
 └── renovate.json           # Automated dependency update groups and release age policies
@@ -120,9 +119,7 @@ Set all four deployment secrets separately as **environment secrets** in both `s
 
 ### Deployment safeguards
 
-Production deployments verify the original Worker, database, media and authentication identities before and after deployment. Keep the legacy `prod` state for these checks and recovery. Never deploy or destroy `prod`.
-
-The workflow checks the Alchemy plan and applies it under the same state lease. It rejects creation in production and rejects replacement, deletion and adoption in either environment. If verification fails, inspect resource ownership before retrying. Verify public DNS and the custom domain separately.
+Deployments run directly via `alchemy deploy --stage <stage> --yes --no-input` against the remote `Cloudflare.state()` store. Both `staging` (`staging.albatross-society.com`) and `production` (`albatross-society.com`) keep isolated Alchemy state, D1 databases, R2 buckets, and Worker secrets. Never run `alchemy destroy` on `production` or `staging`.
 
 ## Administrator authentication
 

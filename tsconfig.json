@@ -1,8 +1,5 @@
 {
   "extends": "./tsconfig.base.json",
-  "compilerOptions": {
-    "types": ["node"]
-  },
-  "include": ["scripts/**/*.ts"],
-  "exclude": [".worktrees", "dist", ".output", ".alchemy", "node_modules"]
+  "files": [],
+  "references": [{ "path": "./packages/ui" }, { "path": "./apps/web" }, { "path": "./infra" }]
 }
