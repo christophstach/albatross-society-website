@@ -146,7 +146,7 @@ For local sign-in, set `ADMIN_EMAILS`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SEC
 
 1. Configure the GitHub secrets and enabled admins. Deploy staging. Migration `0005_google_only_auth.sql` clears all prior users, accounts, sessions, verification records and rate limits in the target database. Journeys, media and inquiries remain intact.
 2. Verify that anonymous visits to `/admin` redirect to sign-in and `/api/auth/me` returns 401. Test sign-in with both approved admins, reload the dashboard, inspect journeys, media and inquiries, then sign out. Verify that the session stops working and an unlisted account cannot register. Check cancellation and retry.
-3. Before the first production migration, record the current Worker version and make a private, recoverable backup of production D1. Confirm the production redirect URI. Select `production` in **Deploy** and check the first migration box only after staging sign-in and the backup succeed.
+3. Before deploying production, confirm the production redirect URI and D1 backup, then select `production` in **Deploy**.
 4. Repeat the checks in production, verify public pages and monitor Worker errors. If rollback is necessary, coordinate recovery of the previous database schema and matching Worker. Reconcile later business data before restoring a backup. Preserve Alchemy state.
 
 ## Inquiry notifications

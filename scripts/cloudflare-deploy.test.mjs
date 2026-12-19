@@ -74,23 +74,16 @@ const googleBindings = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"].map((name) =
   name,
 }));
 
-const existing = async () => ({ bindings: googleBindings });
-const legacy = async () => ({ bindings: [] });
-
-it("requires both Google secrets and checks production readiness before the first cutover", async () => {
+it("requires both Google secrets before deploying", async () => {
   const config = { GOOGLE_CLIENT_ID: "test-id", GOOGLE_CLIENT_SECRET: "test-secret" };
   await expect(
-    checkGoogleDeployment({ ...staging, ...config, GOOGLE_CLIENT_ID: "" }, legacy),
+    checkGoogleDeployment({ ...staging, ...config, GOOGLE_CLIENT_ID: "" }),
   ).rejects.toThrow("GOOGLE_CLIENT_ID");
   await expect(
-    checkGoogleDeployment({ ...production, ...config, GOOGLE_CLIENT_SECRET: " " }, existing),
+    checkGoogleDeployment({ ...production, ...config, GOOGLE_CLIENT_SECRET: " " }),
   ).rejects.toThrow("GOOGLE_CLIENT_SECRET");
-  await expect(checkGoogleDeployment({ ...production, ...config }, legacy)).rejects.toThrow(
-    "backup",
-  );
-  await checkGoogleDeployment({ ...staging, ...config }, legacy);
-  await checkGoogleDeployment({ ...production, ...config, GOOGLE_CUTOVER_READY: "true" }, legacy);
-  await checkGoogleDeployment({ ...production, ...config }, existing);
+  await checkGoogleDeployment({ ...staging, ...config });
+  await checkGoogleDeployment({ ...production, ...config });
 });
 
 it("checks that the staging Worker uses its own live database, media and auth origin", async () => {

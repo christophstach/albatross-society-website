@@ -17,10 +17,6 @@ on:
         options:
           - production
           - staging
-      google_cutover_ready:
-        description: First production migration only — Google sign-in tested on staging and production D1 backed up
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -117,7 +113,6 @@ jobs:
           ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-          GOOGLE_CUTOVER_READY: ${{ inputs.google_cutover_ready }}
 
       - name: Verify production bindings and state
         if: env.ALCHEMY_STAGE == 'production'

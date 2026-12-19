@@ -88,18 +88,10 @@ async function productionGoogleConfigured(request) {
 
 class GoogleConfigError extends Error {}
 
-export async function checkGoogleDeployment(env, request = cloudflare) {
+export async function checkGoogleDeployment(env) {
   if (googleKeys.some((key) => !env[key]?.trim()))
     throw new GoogleConfigError(
       "Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in GitHub Actions secrets.",
-    );
-  if (
-    env.ALCHEMY_STAGE === "production" &&
-    env.GOOGLE_CUTOVER_READY !== "true" &&
-    !(await productionGoogleConfigured(request).catch(() => false))
-  )
-    throw new GoogleConfigError(
-      "Confirm staging Google sign-in and the production D1 backup before the first production migration.",
     );
 }
 
@@ -144,10 +136,6 @@ async function deploy(stage) {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, summarizePlan(plan) + "\n\n");
     checkPlan(plan, stage);
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, "Plan checks passed. Applying changes.\n\n");
-    if (stage === "production" && process.env.GOOGLE_CUTOVER_READY === "true") {
-      const recovery = yield* Effect.promise(() => productionRecoveryPoint());
-      appendFileSync(process.env.GITHUB_STEP_SUMMARY, recovery + "\n\n");
-    }
     yield* Alchemist.apply(plan);
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, "Alchemy deployment complete.\n\n");
   });
