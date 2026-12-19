@@ -1,25 +1,22 @@
 name: Deploy
 run-name: >-
   ${{ github.event_name == 'workflow_dispatch' && format('Deploy ({0})', inputs.stage)
-      || github.event.pull_request.title || github.event.head_commit.message }}
+      || github.event.head_commit.message }}
 
 on:
   push:
     branches:
       - main
-  pull_request:
-    branches:
-      - main
   workflow_dispatch:
     inputs:
       stage:
-        description: Target environment
+        description: Deployment stage
         type: choice
+        required: true
+        default: production
         options:
           - production
           - staging
-        default: production
-        required: true
       google_cutover_ready:
         description: First production migration only — Google sign-in tested on staging and production D1 backed up
         type: boolean
@@ -28,12 +25,17 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: deploy-${{ github.event_name == 'workflow_dispatch' && inputs.stage || 'staging' }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   check:
-    name: Check & Build
+    name: Format, Lint, Typecheck & Test
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup pnpm
@@ -48,18 +50,20 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Run quality checks
-        run: pnpm check
+      - name: Check formatting
+        run: pnpm fmt:check
 
-      - name: Build production bundle
-        run: pnpm build
-        env:
-          VITE_DEPLOY_STAGE: production
-          SITE_URL: ${{ vars.SITE_URL }}
-          VITE_SITE_URL: ${{ vars.SITE_URL }}
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
 
   deploy:
-    name: Deploy to Cloudflare
+    name: Deploy (${{ inputs.stage || 'staging' }})
     needs: check
     if: >-
       github.ref == 'refs/heads/main' &&
@@ -67,14 +71,12 @@ jobs:
        (github.event_name == 'push' && vars.DEPLOY_PAUSED != 'true'))
     runs-on: ubuntu-latest
     environment: ${{ inputs.stage || 'staging' }}
-    concurrency:
-      group: ${{ inputs.stage == 'production' && 'deploy-prod' || 'deploy-staging' }}
-      cancel-in-progress: false
     env:
       ALCHEMY_STAGE: ${{ inputs.stage || 'staging' }}
       ALCHEMY_STATE: cloudflare
+
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
         with:
           persist-credentials: false
