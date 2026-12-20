@@ -50,16 +50,22 @@ export function JourneyDetail(props: JourneyDetailProps) {
     <>
       <section class="page-hero" aria-labelledby="journey-detail-heading">
         <div class="container">
-          <nav class="journey-breadcrumb" aria-label={t("journeysPage.backToJourneys")}>
-            <a class="journey-breadcrumb__link" href={localizePath("/journeys")}>
-              <span aria-hidden="true">←</span>
-              <span>{t("journeysPage.backToJourneys")}</span>
-            </a>
-          </nav>
-
-          <Show when={getLocalizedText(props.journey.eyebrow, locale()).trim()}>
-            {(eyebrow) => <span class="page-hero__eyebrow">{eyebrow()}</span>}
-          </Show>
+          <a class="journey-back-link" href={localizePath("/journeys")}>
+            <svg
+              aria-hidden="true"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M21 12H3m7-7-7 7 7 7" />
+            </svg>
+            <span>{t("journeysPage.backToJourneys")}</span>
+          </a>
           <h1 id="journey-detail-heading" class="page-hero__title">
             {getLocalizedText(props.journey.title, locale())}
           </h1>

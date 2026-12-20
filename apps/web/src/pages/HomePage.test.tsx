@@ -761,7 +761,7 @@ describe("JourneyDetailPage", () => {
       backHref,
       inquireHref,
     }) => {
-      const { getAllByRole, getByRole, container } = render(() => (
+      const { getAllByRole, getByRole } = render(() => (
         <I18nProvider locale={locale}>
           <JourneyDetailPage slug="across-iberia" />
         </I18nProvider>
@@ -769,7 +769,8 @@ describe("JourneyDetailPage", () => {
 
       expect(getAllByRole("heading", { level: 1 })).toHaveLength(1);
       expect(getByRole("heading", { level: 1, name: heading })).toBeTruthy();
-      expect(container.querySelector(`a[href="${backHref}"]`)).toBeTruthy();
+      const backLink = getByRole("link", { name: locale === "en" ? "All Journeys" : "全部旅程" });
+      expect(backLink.getAttribute("href")).toBe(backHref);
       expect(getByRole("heading", { level: 2, name: itineraryHeading })).toBeTruthy();
       expect(getByRole("link", { name: inquiryLabel }).getAttribute("href")).toBe(inquireHref);
 
