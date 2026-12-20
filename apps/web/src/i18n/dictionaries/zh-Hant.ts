@@ -291,7 +291,7 @@ export const zhHant = {
     eyebrow: "路線",
     heading: "私人高爾夫旅程",
     lead: "每趟路線均獨立訂製，從首發伊比利路線啟程，並逐個區域穩步拓展。",
-    itineraryHeading: "四段路線",
+    itineraryHeading: "行程路線",
     inclusionsHeading: "我們為您打理的部分",
     inclusions: {
       access: {

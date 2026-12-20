@@ -291,7 +291,7 @@ export const zhHans = {
     eyebrow: "路线",
     heading: "私人高尔夫旅程",
     lead: "每趟路线均独立定制，从首发伊比利亚路线启程，并逐个区域稳步拓展。",
-    itineraryHeading: "四段路线",
+    itineraryHeading: "行程路线",
     inclusionsHeading: "我们为您打理的部分",
     inclusions: {
       access: {

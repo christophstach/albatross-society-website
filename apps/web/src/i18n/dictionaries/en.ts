@@ -302,7 +302,7 @@ export const en = {
     eyebrow: "Routes",
     heading: "Private Golf Journeys",
     lead: "Every route is private and built to order, starting with our inaugural Iberian arc and expanding region by region.",
-    itineraryHeading: "The 4 Legs",
+    itineraryHeading: "The Route",
     inclusionsHeading: "What We Handle",
     inclusions: {
       access: {

@@ -3,7 +3,6 @@ import { getLocalizedText, type Journey } from "../content/journeys";
 import { resolveMediaSrcSet } from "../content/media";
 import { useI18n } from "../i18n";
 import { resolveMediaAlt, useSiteMedia } from "../lib/siteMediaStore";
-import { RouteMap } from "./RouteMap";
 
 export interface JourneyDetailProps {
   readonly journey: Journey;
@@ -94,21 +93,6 @@ export function JourneyDetail(props: JourneyDetailProps) {
               );
             }}
           </Show>
-        </div>
-      </section>
-
-      <section class="section" aria-labelledby="journey-map-heading">
-        <div class="container">
-          <div class="editorial-section-head">
-            <div>
-              <span class="eyebrow">{getLocalizedText(props.journey.mapEyebrow, locale())}</span>
-              <h2 id="journey-map-heading" class="section-heading">
-                {getLocalizedText(props.journey.mapHeading, locale())}
-              </h2>
-            </div>
-            <p class="section-lead">{getLocalizedText(props.journey.mapIntro, locale())}</p>
-          </div>
-          <RouteMap journey={props.journey} />
         </div>
       </section>
 

@@ -1,6 +1,5 @@
-import { For, Show, createMemo } from "solid-js";
+import { For, createMemo } from "solid-js";
 import { JourneyCard } from "../components/JourneyCard";
-import { RouteMap } from "../components/RouteMap";
 import { ACROSS_IBERIA_JOURNEY, getLocalizedText } from "../content/journeys";
 import { resolveMediaSrcSet } from "../content/media";
 import { useI18n } from "../i18n";
@@ -27,8 +26,6 @@ export default function HomePage() {
     if (published.length > 0) return published;
     return [ACROSS_IBERIA_JOURNEY];
   });
-
-  const singleJourney = createMemo(() => featuredJourneys()[0] ?? ACROSS_IBERIA_JOURNEY);
 
   const heroImage = createMemo(() => siteMedia()["home.hero"]);
   const heroAlt = createMemo(() => resolveMediaAlt(heroImage(), locale(), t("hero.imageAlt")));
@@ -130,39 +127,28 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Section 3: The Iberian Route & Interactive Map */}
+      {/* Section 3: Featured Journey Showcase */}
       <section class="section section--subtle" aria-labelledby="home-route-heading">
         <div class="container">
-          <Show
-            when={featuredJourneys().length === 1}
-            fallback={
-              <>
-                <div class="home-section-head">
-                  <h2 id="home-route-heading" class="section-heading">
-                    {t("journeysPage.collectionHeading")}
-                  </h2>
-                  <a class="text-link" href={localizePath("/journeys")}>
-                    {t("journeysPage.backToJourneys")}
-                  </a>
-                </div>
-                <div class="journey-catalog">
-                  <For each={featuredJourneys()}>
-                    {(journey) => <JourneyCard journey={journey} />}
-                  </For>
-                </div>
-              </>
+          <div class="home-section-head">
+            <h2 id="home-route-heading" class="section-heading">
+              {featuredJourneys().length === 1
+                ? t("acrossIberia.eyebrow")
+                : t("journeysPage.collectionHeading")}
+            </h2>
+            <a class="text-link" href={localizePath("/journeys")}>
+              {t("journeysPage.backToJourneys")}
+            </a>
+          </div>
+          <div
+            class={
+              featuredJourneys().length === 1
+                ? "journey-catalog journey-catalog--single"
+                : "journey-catalog"
             }
           >
-            <div class="home-section-head">
-              <h2 id="home-route-heading" class="section-heading">
-                {getLocalizedText(singleJourney().mapHeading, locale())}
-              </h2>
-              <a class="text-link" href={localizePath(`/journeys/${singleJourney().slug}`)}>
-                {t("journeysPage.viewJourneyCta")}
-              </a>
-            </div>
-            <RouteMap journey={singleJourney()} />
-          </Show>
+            <For each={featuredJourneys()}>{(journey) => <JourneyCard journey={journey} />}</For>
+          </div>
         </div>
       </section>
 
