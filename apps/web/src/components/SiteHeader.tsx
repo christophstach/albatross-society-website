@@ -268,53 +268,36 @@ export function SiteHeader() {
           open={menuOpen()}
           aria-modal="true"
           aria-label={t("a11y.primaryNav")}
-          style={{
-            margin: "0",
-            padding: "0",
-            "inset-inline-start": "0",
-            "max-inline-size": "none",
-            "max-block-size": "none",
-            border: "0",
-          }}
         >
           <div class="mobile-drawer__header">
-            <div class="container site-header__inner">
-              <a class="site-header__brand" href={localizePath("/")} onClick={closeMenu}>
-                <BrandMark />
-                <span class="site-header__brand-name" translate="no">
-                  {t("meta.siteName")}
-                </span>
-              </a>
-
-              <button
-                ref={(el) => {
-                  closeBtnRef = el;
-                }}
-                type="button"
-                class="mobile-drawer__close"
-                aria-label={t("a11y.closeMenu")}
-                onClick={closeMenu}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="20"
-                  height="20"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  stroke-linecap="round"
-                  aria-hidden="true"
-                >
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <div class="container mobile-drawer__body">
             <span class="eyebrow mobile-drawer__eyebrow">{t("hero.eyebrow")}</span>
 
+            <button
+              ref={(el) => {
+                closeBtnRef = el;
+              }}
+              type="button"
+              class="mobile-drawer__close"
+              aria-label={t("a11y.closeMenu")}
+              onClick={closeMenu}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <line x1="6" y1="6" x2="18" y2="18" />
+                <line x1="18" y1="6" x2="6" y2="18" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="mobile-drawer__body">
             <nav class="mobile-drawer__nav" aria-label={t("a11y.primaryNav")}>
               <For each={NAV_ITEMS}>
                 {(item) => (
@@ -345,7 +328,7 @@ export function SiteHeader() {
           </div>
 
           <div class="mobile-drawer__footer">
-            <div class="container mobile-drawer__controls">
+            <div class="mobile-drawer__controls">
               <nav class="locale-switcher" aria-label={t("a11y.languageSwitcher")}>
                 <For each={SUPPORTED_LOCALES}>
                   {(targetLocale) => (
