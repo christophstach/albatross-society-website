@@ -92,8 +92,8 @@ describe("HomePage", () => {
   }>([
     {
       locale: "en",
-      heading: "Private Golf Journeys Across Iberia",
-      title: "Private Golf Tours in Portugal & Spain | Albatross Society",
+      heading: "Private Golf & Cultural Journeys",
+      title: "Private Golf & Cultural Journeys | Albatross Society",
       canonical: "https://albatross-society.com/",
       ogLocale: "en_US",
       ogAlternates: ["zh_CN", "zh_TW"],
@@ -103,8 +103,8 @@ describe("HomePage", () => {
     },
     {
       locale: "zh-Hans",
-      heading: "伊比利亚私人高尔夫之旅。",
-      title: "葡萄牙与西班牙私人高尔夫之旅 | Albatross Society",
+      heading: "私人高尔夫与人文之旅。",
+      title: "私人高尔夫与人文之旅 | Albatross Society",
       canonical: "https://albatross-society.com/zh-hans",
       ogLocale: "zh_CN",
       ogAlternates: ["en_US", "zh_TW"],
@@ -114,8 +114,8 @@ describe("HomePage", () => {
     },
     {
       locale: "zh-Hant",
-      heading: "伊比利私人高爾夫之旅。",
-      title: "葡萄牙與西班牙私人高爾夫之旅 | Albatross Society",
+      heading: "私人高爾夫與人文之旅。",
+      title: "私人高爾夫與人文之旅 | Albatross Society",
       canonical: "https://albatross-society.com/zh-hant",
       ogLocale: "zh_TW",
       ogAlternates: ["en_US", "zh_CN"],
@@ -446,14 +446,14 @@ describe("Dedicated subpages and localized re-exports", () => {
       name: "JourneysPage",
       Component: JourneysPage,
       heading: "Private Golf Journeys",
-      title: "Golf Itineraries in Portugal & Spain | Albatross Society",
+      title: "Private Golf Journeys | Albatross Society",
       canonical: "https://albatross-society.com/journeys",
     },
     {
       name: "ExperiencesPage",
       Component: ExperiencesPage,
       heading: "Experiences",
-      title: "Iberian Golf, Food & Cultural Experiences | Albatross Society",
+      title: "Golf, Dining & Cultural Experiences | Albatross Society",
       canonical: "https://albatross-society.com/experiences",
     },
     {

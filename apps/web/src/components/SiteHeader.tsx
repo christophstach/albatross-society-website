@@ -1,8 +1,12 @@
 import { BrandMark } from "@albatross/ui";
 import { isServer } from "@solidjs/web";
-import { For, Match, Switch, createEffect, createMemo, createSignal } from "solid-js";
+import { For, Match, Show, Switch, createEffect, createMemo, createSignal } from "solid-js";
+import { getLocalizedText } from "../content/journeys";
+import { resolveMediaSrcSet } from "../content/media";
 import { SUPPORTED_LOCALES, stripLocalePrefix, useI18n, type Locale } from "../i18n";
+import { usePublishedJourneys } from "../lib/journeysStore";
 import { useOptionalLocation } from "../lib/router-hooks";
+import { resolveMediaAlt, useSiteMedia } from "../lib/siteMediaStore";
 import { useTheme } from "../lib/theme";
 
 const NAV_ITEMS = [
@@ -26,8 +30,27 @@ export function SiteHeader() {
   const { locale, t, localizePath } = useI18n();
   const { theme, cycleTheme } = useTheme();
   const location = useOptionalLocation();
+  const publishedJourneys = usePublishedJourneys();
+  const siteMedia = useSiteMedia();
   const [menuOpen, setMenuOpen] = createSignal(false);
   const [scrolled, setScrolled] = createSignal(false);
+
+  const featuredJourney = createMemo(() => {
+    const items = publishedJourneys();
+    return items.find((item) => item.featured) ?? items[0];
+  });
+
+  const featuredCover = createMemo(() => {
+    const journey = featuredJourney();
+    if (!journey) return undefined;
+    if (journey.coverImage?.url?.trim()) {
+      return journey.coverImage;
+    }
+    if (journey.slug === "across-iberia") {
+      return siteMedia()["home.featured"];
+    }
+    return undefined;
+  });
 
   let menuBtnRef: HTMLButtonElement | undefined;
   let closeBtnRef: HTMLButtonElement | undefined;
@@ -270,7 +293,12 @@ export function SiteHeader() {
           aria-label={t("a11y.primaryNav")}
         >
           <div class="mobile-drawer__header">
-            <span class="eyebrow mobile-drawer__eyebrow">{t("hero.eyebrow")}</span>
+            <a class="site-header__brand" href={localizePath("/")} onClick={closeMenu}>
+              <BrandMark />
+              <span class="site-header__brand-name" translate="no">
+                {t("meta.siteName")}
+              </span>
+            </a>
 
             <button
               ref={(el) => {
@@ -316,18 +344,60 @@ export function SiteHeader() {
               </For>
             </nav>
 
-            <div class="mobile-drawer__cta">
-              <a
-                class="btn btn--primary mobile-drawer__cta-btn"
-                href={localizePath("/inquire")}
-                onClick={closeMenu}
-              >
-                {t("nav.exploreCta")}
-              </a>
-            </div>
+            <Show when={featuredJourney()}>
+              {(journey) => (
+                <a
+                  class="mobile-drawer__feature"
+                  href={localizePath(`/journeys/${journey().slug}`)}
+                  onClick={closeMenu}
+                >
+                  <span class="mobile-drawer__feature-eyebrow">
+                    {getLocalizedText(journey().eyebrow, locale())}
+                  </span>
+                  <Show when={featuredCover()}>
+                    {(image) => {
+                      const srcSet = () => resolveMediaSrcSet(image());
+                      return (
+                        <div class="mobile-drawer__feature-media">
+                          <img
+                            class="mobile-drawer__feature-image"
+                            src={image().url}
+                            srcset={srcSet()}
+                            sizes={srcSet() ? "320px" : undefined}
+                            width={640}
+                            height={360}
+                            alt={resolveMediaAlt(
+                              image(),
+                              locale(),
+                              getLocalizedText(journey().title, locale()),
+                            )}
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        </div>
+                      );
+                    }}
+                  </Show>
+                  <span class="mobile-drawer__feature-title">
+                    {getLocalizedText(journey().title, locale())}
+                  </span>
+                  <span class="mobile-drawer__feature-meta">
+                    {getLocalizedText(journey().region, locale())}
+                  </span>
+                </a>
+              )}
+            </Show>
           </div>
 
           <div class="mobile-drawer__footer">
+            <a
+              class="btn btn--primary mobile-drawer__cta-btn"
+              href={localizePath("/inquire")}
+              onClick={closeMenu}
+            >
+              {t("nav.exploreCta")}
+            </a>
+
             <div class="mobile-drawer__controls">
               <nav class="locale-switcher" aria-label={t("a11y.languageSwitcher")}>
                 <For each={SUPPORTED_LOCALES}>

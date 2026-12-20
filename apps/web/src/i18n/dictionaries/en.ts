@@ -34,26 +34,26 @@ export const en = {
   meta: {
     siteName: "Albatross Society",
     homeLabel: "Home",
-    homeTitle: "Private Golf Tours in Portugal & Spain",
+    homeTitle: "Private Golf & Cultural Journeys",
     homeDescription:
-      "Private golf itineraries across Portugal and Spain, pairing Oitavos Dunes, Dunas Comporta, Valderrama, and El Saler with small estates, local dining, and parallel days for non-golfers.",
-    homeAlt: "Coastal golf course on the Iberian Peninsula",
-    journeysTitle: "Golf Itineraries in Portugal & Spain",
+      "Private golf and cultural itineraries for 2 to 12 guests, pairing benchmark courses with small hotels, local dining, and dedicated mornings for non-golfing partners.",
+    homeAlt: "Coastal golf course at sunrise",
+    journeysTitle: "Private Golf Journeys",
     journeysDescription:
-      "Private golf routes through Portugal and Spain, from Lisbon and Comporta to Sotogrande and Valencia, tailored for 2 to 12 travelers.",
-    journeysAlt: "Pines above the dunes at Comporta",
-    experiencesTitle: "Iberian Golf, Food & Cultural Experiences",
+      "Curated private golf itineraries and bespoke routes for 2 to 12 travelers, beginning with our inaugural Iberian collection.",
+    journeysAlt: "Pines above coastal dunes at sunrise",
+    experiencesTitle: "Golf, Dining & Cultural Experiences",
     experiencesDescription:
-      "Morning rounds at championship Iberian courses paired with Jerez bodegas, coastal seafood lunches, and boutique estates for golfers and companions.",
+      "Morning rounds at championship courses paired with local kitchens, private cultural introductions, and small hotels for golfers and companions.",
     experiencesAlt: "Dinner overlooking a vineyard at dusk",
     aboutTitle: "Our Golf Travel Consultants",
     aboutDescription:
-      "How Albatross Society plans private golf and cultural travel in Portugal and Spain, our seasonal calendar, and the courses we play.",
+      "How Albatross Society designs private golf and cultural travel worldwide, from course access and small stays to parallel days for non-golfers.",
     aboutAlt: "Pool in the courtyard of a historic estate",
     inquireTitle: "Plan a Private Golf Trip",
     inquireDescription:
-      "Share your dates, group size, and preferred courses to plan a private golf trip across Portugal and Spain.",
-    inquireAlt: "A courtyard table in Sotogrande",
+      "Share your dates, group size, and desired destinations to plan a private golf and cultural journey with Albatross Society.",
+    inquireAlt: "A shaded courtyard table set for lunch",
     privacyTitle: "Privacy & Confidentiality",
     privacyDescription:
       "How Albatross Society handles your contact details, travel preferences, and private inquiries.",
@@ -72,11 +72,11 @@ export const en = {
     exploreCta: "Inquire",
   },
   hero: {
-    eyebrow: "Portugal & Spain",
-    title: "Private Golf Journeys Across Iberia",
+    eyebrow: "Private Golf Travel",
+    title: "Private Golf & Cultural Journeys",
     subtitle:
-      "10 to 14 days from Lisbon to Valencia. Benchmark courses, small estates, and full mornings for non-golfing partners.",
-    primaryCta: "Explore the Route",
+      "Benchmark courses, small hotels, and full mornings for non-golfing partners. Privately arranged for 2 to 12 guests.",
+    primaryCta: "Explore Journeys",
     secondaryCta: "Inquire",
     factCircleLabel: "Party Size",
     factCircleValue: "2–12 Guests · Private Only",
@@ -85,23 +85,23 @@ export const en = {
     factPaceLabel: "Seasons",
     factPaceValue: "March–May & September–November",
     imageAlt:
-      "Morning light across coastal Iberian fairways bordered by umbrella pines and Atlantic cliffs",
+      "Morning light across coastal fairways bordered by umbrella pines and Atlantic cliffs",
   },
   approach: {
     eyebrow: "Our Approach",
     heading: "Fewer Hotels. Better Tee Times. Open Afternoons.",
-    lead: "We build private Portugal and Spain itineraries around 3 to 4 nights per base: morning golf, long coastal lunches, and zero fixed group schedules.",
-    body: "Every trip is privately arranged for 2 to 12 guests directly with club secretaries, small estates, and local hosts.",
+    lead: "We build private golf and cultural itineraries around 3 to 4 nights per base: morning rounds, unhurried lunches, and zero fixed group schedules.",
+    body: "Every trip is privately arranged for 2 to 12 guests directly with club secretaries, small properties, and local hosts.",
   },
   differentWay: {
     eyebrow: "Golf & Companions",
     heading: "Separate Mornings, Shared Tables",
     paragraph1:
-      "While golfers play early rounds at Oitavos Dunes, Dunas Comporta, Valderrama, or El Saler, non-golfing partners spend the morning with local architects, chefs, cellar masters, or out on the coast.",
+      "While golfers play early rounds at benchmark championship courses, non-golfing partners spend the morning with local architects, chefs, cellar masters, or out on the coast.",
     paragraph2:
-      "Everyone meets back at 13:30 for seafood on the terrace or a late evening in town, so no one waits around a clubhouse.",
-    imageAlt: "Sunlit stone courtyard at a small Iberian estate",
-    imageCaption: "Private estate courtyard between the Atlantic coast and Andalusian hills.",
+      "Everyone meets back around 13:30 for lunch on the terrace or an unhurried evening in town, so no one waits around a clubhouse.",
+    imageAlt: "Sunlit stone courtyard at a small historic estate",
+    imageCaption: "Private estate courtyard between morning rounds and late lunches.",
   },
   acrossIberia: {
     eyebrow: "Flagship Route",
@@ -167,29 +167,29 @@ export const en = {
         number: "01",
         title: "Benchmark Courses",
         description:
-          "Morning tee times at Oitavos Dunes, Dunas Comporta, Monte Rei, Valderrama, and El Saler, with bags and caddies handled ahead of arrival.",
-        imageAlt: "Morning light across an Iberian fairway bordered by cork oaks and pines",
+          "Morning tee times at benchmark links and championship clubs, with bags, transfers, and caddies handled ahead of arrival.",
+        imageAlt: "Morning light across a coastal fairway bordered by pines and mature trees",
       },
       destinations: {
         number: "02",
         title: "Parallel Companion Days",
         description:
-          "Private walks with Lisbon architects, Jerez sherry cellars, or Valencia fallero studios, built alongside the golf rather than as an afterthought.",
-        imageAlt: "Historic Iberian square at dusk with limestone facades and iron lamps",
+          "Private walks with local architects, cellar visits, and artisan studios, built alongside the golf rather than as an afterthought.",
+        imageAlt: "Historic town square at dusk with stone facades and iron lamps",
       },
       gastronomy: {
         number: "03",
         title: "Kitchens & Cellars",
         description:
-          "Hard-to-book Michelin rooms balanced with coastal seafood grills in Cascais, beach shacks in Comporta, and family bodegas in Jerez.",
-        imageAlt: "Evening table overlooking terraced Iberian vineyards",
+          "Hard-to-book Michelin rooms balanced with coastal seafood grills, neighborhood markets, and family-run wine cellars.",
+        imageAlt: "Evening table overlooking terraced vineyards at dusk",
       },
       stays: {
         number: "04",
         title: "Small Houses & Estates",
         description:
-          "Restored townhouses, pine-forest villas, and country fincas with 3 to 4 nights per stop so you unpack properly.",
-        imageAlt: "Courtyard pool framed by limestone arches and olive trees",
+          "Restored townhouses, coastal villas, and country estates with 3 to 4 nights per stop so you unpack properly.",
+        imageAlt: "Courtyard pool framed by stone arches and olive trees",
       },
     },
   },
@@ -200,9 +200,9 @@ export const en = {
     meta: "Sotogrande to Jerez · 75 minutes through Los Alcornocales",
   },
   directory: {
-    eyebrow: "Iberia Index",
-    heading: "Courses, Houses & Tables We Return To",
-    lead: "A working shortlist across our 4 Iberian regions. Every route is built around tee times, season, and pace.",
+    eyebrow: "Inaugural Region · Iberia",
+    heading: "Courses, Houses & Tables in Our First Region",
+    lead: "A working shortlist from our inaugural Portugal and Spain collection. Every new region we open is built to the same standard.",
     colRegion: "Region",
     colCourses: "Courses",
     colAwayFromGolf: "Off the Course",
@@ -235,9 +235,9 @@ export const en = {
     },
   },
   calendar: {
-    eyebrow: "Seasonal Calendar",
-    heading: "When Iberia Plays Best",
-    lead: "We focus on spring and autumn: firm turf, 18°C–25°C days, and coastal towns without peak summer crowds.",
+    eyebrow: "Inaugural Calendar · Iberia",
+    heading: "Built Around Prime Playing Windows",
+    lead: "We open each region around firm turf, clear light, and local calendars rather than peak tourist crowds. Below is our inaugural Iberian calendar.",
     windows: {
       march: {
         period: "Mid-March",
@@ -259,11 +259,11 @@ export const en = {
   inquiry: {
     eyebrow: "Private Inquiry",
     heading: "Start Planning Your Trip",
-    lead: "Share rough dates, group size, and courses on your list. A consultant replies personally within 48 hours.",
+    lead: "Share rough dates, group size, and the destinations or courses on your list. A consultant replies personally within 48 hours.",
     detailGroupLabel: "Party Size",
     detailGroupValue: "2 to 12 guests, private only",
-    detailSeasonLabel: "Prime Seasons",
-    detailSeasonValue: "March–May (incl. Las Fallas) & Sept–Nov",
+    detailSeasonLabel: "Seasonality",
+    detailSeasonValue: "Matched to prime playing windows by region",
     detailConciergeLabel: "Response",
     detailConciergeValue: "Direct personal reply within 48 hours",
     nameLabel: "Your Name",
@@ -271,11 +271,11 @@ export const en = {
     emailLabel: "Email Address",
     emailPlaceholder: "claire@example.com…",
     journeyLabel: "Route of Interest",
-    journeyBespokeOption: "Bespoke / Private Itinerary",
+    journeyBespokeOption: "Bespoke / Custom Destination",
     seasonLabel: "Preferred Season",
     seasonSpring: "Spring (Mar–May)",
     seasonAutumn: "Autumn (Sep–Nov)",
-    seasonCustom: "Flexible Dates",
+    seasonCustom: "Summer / Flexible",
     partyLabel: "Group Size",
     partyCouple: "2 Guests",
     partySmallGroup: "4–8 Guests",
@@ -285,7 +285,8 @@ export const en = {
     interestGolfFocus: "Championship Golf Priority",
     interestParallelProgram: "Golf + Dedicated Companion Program",
     messageLabel: "Notes & Courses on Your List",
-    messagePlaceholder: "Preferred courses, handicaps, non-golfing partners, or rough dates…",
+    messagePlaceholder:
+      "Desired regions, courses, handicaps, non-golfing partners, or rough dates…",
     submitCta: "Send Inquiry",
     submittingCta: "Sending…",
     privacyNote: "Your details stay private and are used only to prepare your trip plan.",
@@ -294,13 +295,13 @@ export const en = {
     errorEmailInvalid: "Please enter a valid email address so we can reply.",
     errorSubmitFailed: "We could not send your inquiry right now. Please try again in a moment.",
     successTitle: "Thank You — Your Note Is In",
-    successBody: "Our Iberian travel desk will reply personally within 48 hours to arrange a call.",
+    successBody: "Our travel desk will reply personally within 48 hours to arrange a call.",
     successReset: "Send Another Note",
   },
   journeysPage: {
     eyebrow: "Routes",
-    heading: "Iberian Journeys",
-    lead: "Every route is private and built to order, starting from our 4-stop arc between Lisbon and Valencia.",
+    heading: "Private Golf Journeys",
+    lead: "Every route is private and built to order, starting with our inaugural Iberian arc and expanding region by region.",
     itineraryHeading: "The 4 Legs",
     inclusionsHeading: "What We Handle",
     inclusions: {
@@ -314,23 +315,23 @@ export const en = {
       },
       stays: {
         title: "Small Hotels & Dining",
-        body: "Handpicked townhouses, dune villas, and country fincas plus confirmed Michelin and coastal tables.",
+        body: "Handpicked townhouses, coastal villas, and country estates plus confirmed Michelin and local tables.",
       },
       transfers: {
         title: "Private Drivers & Flights",
-        body: "Chauffeured Mercedes vans with full bag space and optional private flights between Portugal and Spain.",
+        body: "Chauffeured vehicles with full bag space and optional private aviation between regions.",
       },
     },
     ctaHeading: "Have Dates in Mind?",
     ctaBody:
-      "Take the full 12-day Lisbon-to-Valencia arc or a focused 6-night week around Comporta, Valderrama, or Las Fallas.",
+      "Take the full published itinerary, trim it to a focused week, or tell us another destination on your list.",
     ctaButton: "Inquire",
     collectionEyebrow: "Routes",
     collectionHeading: "Private Golf Journeys",
     collectionLead:
-      "We focus exclusively on Portugal and Spain. Explore our flagship 4-stop route below, or request a shorter regional trip.",
+      "Small-group private routes built around championship golf, local kitchens, and small stays. Start with our inaugural Iberian route below, or inquire about custom destinations.",
     emptyState:
-      "No published routes are available right now. Reach out directly to plan a bespoke Portugal and Spain itinerary.",
+      "No published routes are available right now. Reach out directly to plan a bespoke private itinerary.",
     viewJourneyCta: "View Full Route",
     inquireJourneyCta: "Inquire About This Route",
     durationLabel: "Length",
@@ -338,16 +339,16 @@ export const en = {
     groupSizeLabel: "Group Size",
     stopsLabel: "Stops",
     backToJourneys: "All Journeys",
-    bespokeEyebrow: "Custom Routing",
-    bespokeHeading: "Shorter Regional Trips",
+    bespokeEyebrow: "Bespoke & Upcoming",
+    bespokeHeading: "Custom Routes & New Regions",
     bespokeBody:
-      "Prefer 6 nights split between Lisbon and Comporta, or an Andalusia-only week centered on Sotogrande and Jerez? Tell us your dates and we’ll map it from scratch.",
+      "Looking for a shorter regional break, or planning a private trip to another golf region? Tell us where and when you want to play and we will map it from scratch.",
     bespokeCta: "Request a Custom Route",
   },
   experiencesPage: {
     eyebrow: "On & Off the Course",
     heading: "Experiences",
-    lead: "In Portugal and Spain, the hours after the 18th green matter just as much as the round itself.",
+    lead: "Great golf travel is defined as much by the hours after the 18th green as by the round itself.",
     parallelEyebrow: "For Non-Golfing Partners",
     parallelHeading: "Different Mornings, Same Lunch Table",
     parallelBody:
@@ -355,25 +356,25 @@ export const en = {
     parallelPoints: {
       culture: {
         title: "Architecture & Studios",
-        body: "Early Sintra palace access, Lisbon ceramic studios, and Valencia fallero workshops.",
+        body: "Private palace and gallery access, local architectural walks, and working artisan studios.",
       },
       dining: {
-        title: "Markets & Sherry Cellars",
-        body: "Morning markets with local cooks, Jerez solera tastings, and Alentejo olive mills.",
+        title: "Markets & Cellars",
+        body: "Morning markets with local cooks, private cellar tastings, and regional food producers.",
       },
       wellness: {
-        title: "Coast & Water",
-        body: "Ria Formosa boat crossings, Comporta dune walks, and quiet hours by the pool.",
+        title: "Coast & Countryside",
+        body: "Private boat crossings, coastal walks, and quiet hours by the pool or spa.",
       },
     },
     pillarHighlights: {
       golf: "Tee times are matched to wind direction and light, with bags transferred separately on travel days.",
       destinations:
-        "Direct local introductions to an Alfama architect, a Jerez cellar master, or a Valencia sculptor before Las Fallas.",
+        "Direct local introductions arranged through hosts we know personally, from historic quarters to family estates.",
       gastronomy:
-        "Michelin tables booked months ahead alongside barefoot Comporta beach grills and Cascais seafood rooms.",
+        "Michelin tables booked months ahead alongside neighborhood seafood grills and family-run cellars.",
       stays:
-        "Small historic townhouses, pine-forest villas, and family fincas with 3 to 4 nights per base.",
+        "Small historic townhouses, coastal villas, and country estates with 3 to 4 nights per base.",
     },
     timeline: {
       eyebrow: "Sample Day",
@@ -391,24 +392,24 @@ export const en = {
             "Private transfer to the club with bags staged, range warm-up, and 18 holes before afternoon wind builds.",
           companionTitle: "Local Walk or Studio Visit",
           companionBody:
-            "An architectural walk in Lisbon, a private Sintra estate opening, or a market and ceramics morning.",
+            "A private architectural walk, historic estate opening, or morning market and craft visit.",
         },
         midday: {
           time: "13:00 – 15:00",
-          title: "Long Coastal Lunch",
-          body: "Reunite on a seafront terrace for grilled fish, estate olive oil, and chilled Portuguese whites or sherry.",
+          title: "Unhurried Lunch",
+          body: "Reunite on a terrace for fresh local seafood, regional wines, and an unhurried afternoon.",
         },
         afternoon: {
           time: "15:30 – 18:30",
           golferTitle: "Rest, Swim or Short Game",
-          golferBody: "Return to the estate for a swim, massage, or late-afternoon practice.",
+          golferBody: "Return to the hotel for a swim, massage, or late-afternoon practice.",
           companionTitle: "Boat, Cellar or Quiet Hours",
-          companionBody: "A Ria Formosa boat trip, a Jerez tasting, or quiet time in the garden.",
+          companionBody: "A coastal boat crossing, cellar tasting, or quiet time in the gardens.",
         },
         evening: {
-          time: "20:30 onwards",
-          title: "Dinner at Iberian Hours",
-          body: "Seasonal tasting menu, courtyard dinner, or local seafood room, with no early bus the next morning.",
+          time: "20:00 onwards",
+          title: "Long Regional Dinners",
+          body: "Seasonal tasting menu, courtyard dinner, or neighborhood favorite, with no early bus the next morning.",
         },
       },
     },
@@ -416,12 +417,12 @@ export const en = {
   aboutPage: {
     eyebrow: "About",
     heading: "Albatross Society",
-    lead: "Private golf and cultural travel focused exclusively on Portugal and Spain.",
-    storyHeading: "One Peninsula, Known Properly",
+    lead: "Private golf and cultural travel, built one region at a time.",
+    storyHeading: "Built Region by Region, Never From a Brochure",
     storyP1:
-      "Most golf agencies cover 30 countries with the same resort list and 6-rounds-in-6-days pace. We work exclusively across Portugal and Spain, where Europe’s finest links and parkland courses sit minutes from extraordinary kitchens, wine cellars, and small estates.",
+      "Most golf agencies list dozens of countries using the same resort catalog and a six-rounds-in-six-days pace. We work differently: we open each region only once we know its courses, kitchens, and small hotels firsthand.",
     storyP2:
-      "Direct ties with club secretaries, estate owners, drivers, and local hosts across Lisbon, Comporta, Andalusia, and Valencia mean every itinerary is built firsthand with no middlemen and no group buses.",
+      "Direct ties with club secretaries, property owners, drivers, and local hosts mean every itinerary is built from the ground up with no middlemen and no group buses. Our inaugural collection starts in Portugal and Spain, with new regions added as we build the same depth on the ground.",
     valuesHeading: "How We Plan",
     values: {
       unhurried: {
@@ -472,7 +473,7 @@ export const en = {
     items: {
       handicap: {
         q: "What handicap level is required?",
-        a: "Most premier clubs in Portugal and Spain ask for an official handicap certificate, typically up to 28 for men and 36 for women, with Real Club Valderrama and a few championship clubs requiring 24/32.",
+        a: "Most premier private and championship clubs ask for an official handicap certificate, typically up to 28 for men and 36 for women, with select championship venues requiring 24/32.",
       },
       clubs: {
         q: "How are golf clubs, transfers, and caddies handled?",
@@ -484,11 +485,11 @@ export const en = {
       },
       seasons: {
         q: "When is the best time to go?",
-        a: "Spring (March–May, including mid-March Las Fallas in Valencia) and autumn (September–November) bring firm turf, 18°C–25°C days, and harvest/festival calendars.",
+        a: "We match each destination to its prime playing window: spring and autumn for southern and Mediterranean regions, and late spring through early autumn for northern links destinations.",
       },
       booking: {
         q: "How far ahead should we plan?",
-        a: "3 to 6 months ahead is ideal, especially for March Las Fallas weeks, October Sotogrande tee times, and small estates.",
+        a: "3 to 6 months ahead is ideal, especially for championship tee times, peak seasonal windows, and small estates.",
       },
     },
   },
@@ -520,7 +521,7 @@ export const en = {
       },
       use: {
         title: "2. How We Use Your Information",
-        body: "We use your information strictly to answer your inquiry, prepare travel proposals, and confirm bookings with golf clubs, hotels, restaurants, and private transfer partners in Portugal and Spain. We never sell or rent client data.",
+        body: "We use your information strictly to answer your inquiry, prepare travel proposals, and confirm bookings with golf clubs, hotels, restaurants, and private transfer partners. We never sell or rent client data.",
       },
       retention: {
         title: "3. Confidentiality & Retention",
@@ -538,12 +539,11 @@ export const en = {
   },
   notFound: {
     heading: "404",
-    description:
-      "That page is out of bounds. Head back home to explore our Portugal and Spain routes.",
+    description: "That page is out of bounds. Head back home to explore our private golf journeys.",
     backHome: "Return Home",
   },
   footer: {
-    tagline: "Private golf & cultural travel across Portugal and Spain.",
+    tagline: "Private golf & cultural travel for small circles.",
     exploreHeading: "Explore",
     societyHeading: "The Society",
     exploreJourney: "Across Iberia",

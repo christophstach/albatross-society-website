@@ -1,7 +1,7 @@
 {
   "name": "Albatross Society",
   "short_name": "Albatross",
-  "description": "Curated private golf and cultural journeys across Iberia.",
+  "description": "Curated private golf and cultural journeys for small circles.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f9f7f2",
