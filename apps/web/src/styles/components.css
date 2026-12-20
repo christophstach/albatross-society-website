@@ -2004,16 +2004,6 @@
     flex: 1;
   }
 
-  .journey-card__eyebrow {
-    display: inline-block;
-    font-family: var(--font-body);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-    line-height: var(--leading-normal);
-    letter-spacing: var(--tracking-wide);
-    color: var(--color-accent);
-  }
-
   .journey-card__title {
     font-family: var(--font-heading);
     font-size: var(--text-3xl);
@@ -2117,6 +2107,10 @@
       gap: var(--space-12);
     }
 
+    .journey-catalog--single .journey-card__media {
+      aspect-ratio: 4 / 3;
+    }
+
     .journey-catalog--single .journey-card__title {
       font-size: var(--text-heading-2);
     }
@@ -2199,8 +2193,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-6);
-    padding-block-start: var(--space-6);
-    border-block-start: var(--border-width-default) solid var(--color-border-strong);
   }
 
   .journey-bespoke__content {

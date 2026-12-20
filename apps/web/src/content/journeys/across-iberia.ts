@@ -43,16 +43,16 @@ export const ACROSS_IBERIA_JOURNEY: Journey = {
     "zh-Hant": "漫遊伊比利",
   },
   subtitle: {
-    en: "4 stops from the Atlantic to the Mediterranean.",
+    en: "Four stops from the Atlantic to the Mediterranean.",
     "zh-Hans": "从大西洋到地中海的四站路线。",
     "zh-Hant": "從大西洋到地中海的四站路線。",
   },
   summary: {
-    en: "A 10-to-14-day private route from Lisbon’s Atlantic cliffs through Comporta, the eastern Algarve, and Sotogrande to Valencia on the Mediterranean.",
+    en: "Four coastal bases across Portugal and Spain, linking Oitavos Dunes, Dunas Comporta, Valderrama, and El Saler at an unhurried pace of three to four nights per stop.",
     "zh-Hans":
-      "一条 10 至 14 天的私人路线，从里斯本大西洋悬崖出发，经孔波尔塔、东阿尔加维与索托格兰德，抵达瓦伦西亚地中海畔。",
+      "跨越葡萄牙与西班牙的四处海岸驻地，以每站三至四晚的从容节奏，串起 Oitavos Dunes、Dunas Comporta、Valderrama 与 El Saler。",
     "zh-Hant":
-      "一條 10 至 14 天的私人路線，從里斯本大西洋懸崖出發，經孔波爾塔、東阿爾加維與索托格蘭德，抵達瓦倫西亞地中海畔。",
+      "跨越葡萄牙與西班牙的四處海岸駐地，以每站三至四晚的從容節奏，串聯 Oitavos Dunes、Dunas Comporta、Valderrama 與 El Saler。",
   },
   mapEyebrow: {
     en: "Across Iberia",
