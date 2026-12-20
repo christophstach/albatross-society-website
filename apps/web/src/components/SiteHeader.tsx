@@ -1,14 +1,14 @@
 import { BrandMark } from "@albatross/ui";
 import { isServer } from "@solidjs/web";
-import { For, createEffect, createMemo, createSignal } from "solid-js";
+import { For, Match, Switch, createEffect, createMemo, createSignal } from "solid-js";
 import { SUPPORTED_LOCALES, stripLocalePrefix, useI18n, type Locale } from "../i18n";
 import { useOptionalLocation } from "../lib/router-hooks";
 import { useTheme } from "../lib/theme";
 
 const NAV_ITEMS = [
-  { path: "/journeys", labelKey: "nav.journeys" },
-  { path: "/experiences", labelKey: "nav.experiences" },
-  { path: "/about", labelKey: "nav.about" },
+  { number: "01", path: "/journeys", labelKey: "nav.journeys" },
+  { number: "02", path: "/experiences", labelKey: "nav.experiences" },
+  { number: "03", path: "/about", labelKey: "nav.about" },
 ] as const;
 
 const LOCALE_SHORT_LABELS: Record<Locale, string> = {
@@ -271,63 +271,81 @@ export function SiteHeader() {
           style={{
             margin: "0",
             padding: "0",
-            "inset-inline-start": "auto",
+            "inset-inline-start": "0",
             "max-inline-size": "none",
             "max-block-size": "none",
             border: "0",
-            "border-inline-start": "var(--border-width-default) solid var(--color-border)",
           }}
         >
           <div class="mobile-drawer__header">
-            <a class="site-header__brand" href={localizePath("/")} onClick={closeMenu}>
-              <BrandMark />
-              <span class="site-header__brand-name" translate="no">
-                {t("meta.siteName")}
-              </span>
-            </a>
+            <div class="container site-header__inner">
+              <a class="site-header__brand" href={localizePath("/")} onClick={closeMenu}>
+                <BrandMark />
+                <span class="site-header__brand-name" translate="no">
+                  {t("meta.siteName")}
+                </span>
+              </a>
 
-            <button
-              ref={(el) => {
-                closeBtnRef = el;
-              }}
-              type="button"
-              class="mobile-drawer__close"
-              aria-label={t("a11y.closeMenu")}
-              onClick={closeMenu}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="20"
-                height="20"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-                aria-hidden="true"
+              <button
+                ref={(el) => {
+                  closeBtnRef = el;
+                }}
+                type="button"
+                class="mobile-drawer__close"
+                aria-label={t("a11y.closeMenu")}
+                onClick={closeMenu}
               >
-                <line x1="6" y1="6" x2="18" y2="18" />
-                <line x1="18" y1="6" x2="6" y2="18" />
-              </svg>
-            </button>
+                <svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                </svg>
+              </button>
+            </div>
           </div>
 
-          <nav class="mobile-drawer__nav" aria-label={t("a11y.primaryNav")}>
-            <For each={NAV_ITEMS}>
-              {(item) => (
-                <a
-                  class="mobile-drawer__link"
-                  href={localizePath(item.path)}
-                  aria-current={isNavActive(item.path) ? "page" : undefined}
-                  onClick={closeMenu}
-                >
-                  {t(item.labelKey)}
-                </a>
-              )}
-            </For>
-          </nav>
+          <div class="container mobile-drawer__body">
+            <span class="eyebrow mobile-drawer__eyebrow">{t("hero.eyebrow")}</span>
+
+            <nav class="mobile-drawer__nav" aria-label={t("a11y.primaryNav")}>
+              <For each={NAV_ITEMS}>
+                {(item) => (
+                  <a
+                    class="mobile-drawer__link"
+                    href={localizePath(item.path)}
+                    aria-current={isNavActive(item.path) ? "page" : undefined}
+                    onClick={closeMenu}
+                  >
+                    <span class="mobile-drawer__link-number" aria-hidden="true">
+                      {item.number}
+                    </span>
+                    <span class="mobile-drawer__link-label">{t(item.labelKey)}</span>
+                  </a>
+                )}
+              </For>
+            </nav>
+
+            <div class="mobile-drawer__cta">
+              <a
+                class="btn btn--primary mobile-drawer__cta-btn"
+                href={localizePath("/inquire")}
+                onClick={closeMenu}
+              >
+                {t("nav.exploreCta")}
+              </a>
+            </div>
+          </div>
 
           <div class="mobile-drawer__footer">
-            <div class="mobile-drawer__controls">
+            <div class="container mobile-drawer__controls">
               <nav class="locale-switcher" aria-label={t("a11y.languageSwitcher")}>
                 <For each={SUPPORTED_LOCALES}>
                   {(targetLocale) => (
@@ -351,18 +369,70 @@ export function SiteHeader() {
 
               <button
                 type="button"
-                class="theme-toggle"
+                class="theme-toggle theme-toggle--quiet"
                 aria-label={themeAriaLabel()}
-                title={themeLabel()}
+                title={themeAriaLabel()}
                 onClick={cycleTheme}
               >
+                <Switch>
+                  <Match when={theme() === "light"}>
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="15"
+                      height="15"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.6"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="4" />
+                      <line x1="12" y1="2" x2="12" y2="4.5" />
+                      <line x1="12" y1="19.5" x2="12" y2="22" />
+                      <line x1="4.93" y1="4.93" x2="6.7" y2="6.7" />
+                      <line x1="17.3" y1="17.3" x2="19.07" y2="19.07" />
+                      <line x1="2" y1="12" x2="4.5" y2="12" />
+                      <line x1="19.5" y1="12" x2="22" y2="12" />
+                      <line x1="4.93" y1="19.07" x2="6.7" y2="17.3" />
+                      <line x1="17.3" y1="6.7" x2="19.07" y2="4.93" />
+                    </svg>
+                  </Match>
+                  <Match when={theme() === "dark"}>
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="15"
+                      height="15"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.6"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+                    </svg>
+                  </Match>
+                  <Match when={theme() === "system"}>
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="15"
+                      height="15"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.6"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="8.5" />
+                      <path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" stroke="none" />
+                    </svg>
+                  </Match>
+                </Switch>
                 <span>{themeLabel()}</span>
               </button>
             </div>
-
-            <a class="btn btn--primary" href={localizePath("/inquire")} onClick={closeMenu}>
-              {t("nav.exploreCta")}
-            </a>
           </div>
         </dialog>
       </div>
