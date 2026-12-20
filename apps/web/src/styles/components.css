@@ -219,7 +219,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: currentColor;
+    inline-size: var(--space-8);
+    block-size: var(--space-8);
+    color: var(--color-gold);
     flex-shrink: 0;
   }
 

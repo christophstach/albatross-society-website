@@ -6,6 +6,7 @@ import { IberiaRouteMap } from "../components/IberiaRouteMap";
 import { InquiryForm } from "../components/InquiryForm";
 import { JourneyCard } from "../components/JourneyCard";
 import { RouteMap } from "../components/RouteMap";
+import { SiteHeader } from "../components/SiteHeader";
 import { ACROSS_IBERIA_JOURNEY, type Journey } from "../content/journeys";
 import { DEFAULT_SITE_MEDIA } from "../content/media";
 import { I18nProvider, type Locale } from "../i18n";
@@ -380,6 +381,43 @@ describe("FaqAccordion", () => {
 
     expect(triggers[1]?.getAttribute("aria-expanded")).toBe("false");
     expect(document.getElementById(secondPanelId)?.hasAttribute("hidden")).toBe(true);
+  });
+});
+
+describe("SiteHeader", () => {
+  it("opens and closes the mobile drawer via hamburger button, close button, and Escape", () => {
+    const { getByRole, container } = render(() => (
+      <I18nProvider locale="en">
+        <SiteHeader />
+      </I18nProvider>
+    ));
+
+    const menuBtn = getByRole("button", { name: "Open navigation menu" });
+    const drawer = container.querySelector("#mobile-navigation-drawer");
+
+    expect(menuBtn.getAttribute("aria-expanded")).toBe("false");
+    expect(drawer?.classList.contains("mobile-drawer--open")).toBe(false);
+
+    fireEvent.click(menuBtn);
+    flush();
+
+    expect(menuBtn.getAttribute("aria-expanded")).toBe("true");
+    expect(drawer?.classList.contains("mobile-drawer--open")).toBe(true);
+
+    const closeBtn = container.querySelector(".mobile-drawer__close") as HTMLButtonElement;
+    fireEvent.click(closeBtn);
+    flush();
+
+    expect(menuBtn.getAttribute("aria-expanded")).toBe("false");
+    expect(drawer?.classList.contains("mobile-drawer--open")).toBe(false);
+
+    fireEvent.click(menuBtn);
+    flush();
+    expect(drawer?.classList.contains("mobile-drawer--open")).toBe(true);
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    flush();
+    expect(drawer?.classList.contains("mobile-drawer--open")).toBe(false);
   });
 });
 
