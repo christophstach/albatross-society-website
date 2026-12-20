@@ -498,8 +498,10 @@ describe("Dedicated subpages and localized re-exports", () => {
     ));
 
     expect(container.querySelector(".journey-catalog.journey-catalog--single")).toBeTruthy();
+    expect(container.querySelector(".journey-card__kicker")?.textContent).toBe(
+      "Portugal & Spain · 10–14 Days",
+    );
     expect(container.querySelector('a[href="/journeys/across-iberia"]')).toBeTruthy();
-    expect(container.querySelector('a[href="/inquire?journey=across-iberia"]')).toBeTruthy();
     expect(container.querySelector('a[href="/inquire?journey=bespoke"]')).toBeTruthy();
   });
 

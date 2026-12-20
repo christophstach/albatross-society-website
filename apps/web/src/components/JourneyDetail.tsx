@@ -42,6 +42,31 @@ export function JourneyDetail(props: JourneyDetailProps) {
           </h1>
           <p class="page-hero__lead">{getLocalizedText(props.journey.subtitle, locale())}</p>
 
+          <Show when={coverImage()}>
+            {(image) => {
+              const srcSet = () => resolveMediaSrcSet(image());
+              return (
+                <figure class="journey-hero-media">
+                  <img
+                    class="journey-hero-media__image"
+                    src={image().url}
+                    srcset={srcSet()}
+                    sizes={srcSet() ? "(max-width: 64rem) 100vw, 80vw" : undefined}
+                    width={1600}
+                    height={900}
+                    alt={resolveMediaAlt(
+                      image(),
+                      locale(),
+                      getLocalizedText(props.journey.title, locale()),
+                    )}
+                    fetchpriority="high"
+                    decoding="async"
+                  />
+                </figure>
+              );
+            }}
+          </Show>
+
           <dl class="journey-facts">
             <div class="journey-facts__item">
               <dt class="journey-facts__label">{t("hero.factRegionLabel")}</dt>
@@ -68,31 +93,6 @@ export function JourneyDetail(props: JourneyDetailProps) {
               </dd>
             </div>
           </dl>
-
-          <Show when={coverImage()}>
-            {(image) => {
-              const srcSet = () => resolveMediaSrcSet(image());
-              return (
-                <figure class="journey-hero-media">
-                  <img
-                    class="journey-hero-media__image"
-                    src={image().url}
-                    srcset={srcSet()}
-                    sizes={srcSet() ? "(max-width: 64rem) 100vw, 80vw" : undefined}
-                    width={1600}
-                    height={900}
-                    alt={resolveMediaAlt(
-                      image(),
-                      locale(),
-                      getLocalizedText(props.journey.title, locale()),
-                    )}
-                    fetchpriority="high"
-                    decoding="async"
-                  />
-                </figure>
-              );
-            }}
-          </Show>
         </div>
       </section>
 
@@ -106,23 +106,25 @@ export function JourneyDetail(props: JourneyDetailProps) {
             <For each={props.journey.stops}>
               {(stop) => (
                 <article class="itinerary-card">
-                  <div class="itinerary-card__meta">
-                    {`${getLocalizedText(stop.number, locale())} · ${getLocalizedText(stop.region, locale())}`}
+                  <div class="itinerary-card__intro">
+                    <div class="itinerary-card__meta">
+                      {`${getLocalizedText(stop.number, locale())} · ${getLocalizedText(stop.region, locale())}`}
+                    </div>
+                    <h3 class="itinerary-card__title">{getLocalizedText(stop.title, locale())}</h3>
+                    <p class="itinerary-card__desc">{getLocalizedText(stop.summary, locale())}</p>
                   </div>
-                  <h3 class="itinerary-card__title">{getLocalizedText(stop.title, locale())}</h3>
-                  <p class="itinerary-card__desc">{getLocalizedText(stop.summary, locale())}</p>
                   <dl class="itinerary-card__details">
-                    <div>
+                    <div class="itinerary-card__detail-row">
                       <dt class="inquiry-info__label">{t("acrossIberia.golfLabel")}</dt>
                       <dd class="inquiry-info__value">{getLocalizedText(stop.golf, locale())}</dd>
                     </div>
-                    <div>
+                    <div class="itinerary-card__detail-row">
                       <dt class="inquiry-info__label">{t("acrossIberia.cultureLabel")}</dt>
                       <dd class="inquiry-info__value">
                         {getLocalizedText(stop.culture, locale())}
                       </dd>
                     </div>
-                    <div>
+                    <div class="itinerary-card__detail-row">
                       <dt class="inquiry-info__label">{t("acrossIberia.stayLabel")}</dt>
                       <dd class="inquiry-info__value">{getLocalizedText(stop.stay, locale())}</dd>
                     </div>
@@ -153,16 +155,20 @@ export function JourneyDetail(props: JourneyDetailProps) {
         </div>
       </section>
 
-      <section class="section section--dark" aria-labelledby="journey-cta-heading">
-        <div class="container container--narrow">
-          <h2 id="journey-cta-heading" class="section-heading">
-            {t("journeysPage.ctaHeading")}
-          </h2>
-          <p class="section-lead">{t("journeysPage.ctaBody")}</p>
-          <div style={{ "margin-block-start": "var(--space-8)" }}>
-            <a class="btn btn--primary" href={inquireHref()}>
-              {t("journeysPage.inquireJourneyCta")}
-            </a>
+      <section class="section section--subtle" aria-labelledby="journey-cta-heading">
+        <div class="container">
+          <div class="home-closing">
+            <div class="home-closing__copy">
+              <h2 id="journey-cta-heading" class="home-closing__heading">
+                {t("journeysPage.ctaHeading")}
+              </h2>
+              <p class="home-closing__lead">{t("journeysPage.ctaBody")}</p>
+            </div>
+            <div class="home-closing__actions">
+              <a class="btn btn--primary" href={inquireHref()}>
+                {t("journeysPage.inquireJourneyCta")}
+              </a>
+            </div>
           </div>
         </div>
       </section>

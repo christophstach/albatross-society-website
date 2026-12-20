@@ -1,4 +1,4 @@
-import { For, Show } from "solid-js";
+import { Show } from "solid-js";
 import { getLocalizedText, type Journey } from "../content/journeys";
 import { resolveMediaSrcSet } from "../content/media";
 import { useI18n } from "../i18n";
@@ -13,7 +13,6 @@ export function JourneyCard(props: JourneyCardProps) {
   const siteMedia = useSiteMedia();
 
   const detailHref = () => localizePath(`/journeys/${props.journey.slug}`);
-  const inquireHref = () => localizePath(`/inquire?journey=${props.journey.slug}`);
   const coverImage = () => {
     if (props.journey.coverImage?.url?.trim()) {
       return props.journey.coverImage;
@@ -22,6 +21,15 @@ export function JourneyCard(props: JourneyCardProps) {
       return siteMedia()["home.featured"];
     }
     return undefined;
+  };
+
+  const kicker = () => {
+    const currentLocale = locale();
+    const region = getLocalizedText(props.journey.region, currentLocale).trim();
+    const duration = getLocalizedText(props.journey.duration, currentLocale)
+      .split(" · ")[0]
+      ?.trim();
+    return [region, duration].filter(Boolean).join(" · ");
   };
 
   return (
@@ -52,53 +60,17 @@ export function JourneyCard(props: JourneyCardProps) {
       </Show>
 
       <div class="journey-card__body">
+        <Show when={kicker()}>{(meta) => <span class="journey-card__kicker">{meta()}</span>}</Show>
+
         <h2 class="journey-card__title">
           <a href={detailHref()}>{getLocalizedText(props.journey.title, locale())}</a>
         </h2>
 
-        <p class="journey-card__subtitle">{getLocalizedText(props.journey.subtitle, locale())}</p>
-
         <p class="journey-card__summary">{getLocalizedText(props.journey.summary, locale())}</p>
-
-        <ul class="journey-card__stops-preview" aria-label={t("journeysPage.stopsLabel")}>
-          <For each={props.journey.stops}>
-            {(stop) => <li>{getLocalizedText(stop.title, locale())}</li>}
-          </For>
-        </ul>
-
-        <dl class="journey-card__meta">
-          <div class="journey-card__meta-item">
-            <dt class="journey-card__meta-label">{t("hero.factRegionLabel")}</dt>
-            <dd class="journey-card__meta-value">
-              {getLocalizedText(props.journey.region, locale())}
-            </dd>
-          </div>
-          <div class="journey-card__meta-item">
-            <dt class="journey-card__meta-label">{t("journeysPage.durationLabel")}</dt>
-            <dd class="journey-card__meta-value">
-              {getLocalizedText(props.journey.duration, locale())}
-            </dd>
-          </div>
-          <div class="journey-card__meta-item">
-            <dt class="journey-card__meta-label">{t("journeysPage.seasonLabel")}</dt>
-            <dd class="journey-card__meta-value">
-              {getLocalizedText(props.journey.season, locale())}
-            </dd>
-          </div>
-          <div class="journey-card__meta-item">
-            <dt class="journey-card__meta-label">{t("journeysPage.groupSizeLabel")}</dt>
-            <dd class="journey-card__meta-value">
-              {getLocalizedText(props.journey.groupSize, locale())}
-            </dd>
-          </div>
-        </dl>
 
         <div class="journey-card__actions">
           <a class="btn btn--primary" href={detailHref()}>
             {t("journeysPage.viewJourneyCta")}
-          </a>
-          <a class="text-link" href={inquireHref()}>
-            {t("journeysPage.inquireJourneyCta")}
           </a>
         </div>
       </div>
