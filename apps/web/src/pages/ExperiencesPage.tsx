@@ -109,57 +109,128 @@ export default function ExperiencesPage() {
         </div>
       </section>
 
-      <For each={EXPERIENCE_FEATURES}>
-        {(feature) => {
-          const image = () => siteMedia()[feature.slot];
-          return (
-            <section
-              class={feature.subtle ? "section section--subtle" : "section section--ruled"}
-              aria-labelledby={`experience-${feature.id}-heading`}
-            >
-              <div class="container">
-                <div
-                  class={[
-                    "split-feature",
-                    feature.reverse && "split-feature--reverse",
-                    feature.portrait && "split-feature--portrait",
-                  ]}
-                >
-                  <figure class="split-feature__media">
-                    <img
-                      class={
-                        feature.portrait
-                          ? "split-feature__image split-feature__image--portrait"
-                          : "split-feature__image"
-                      }
-                      src={image().url}
-                      srcset={resolveMediaSrcSet(image())}
-                      sizes={
-                        resolveMediaSrcSet(image()) ? "(max-width: 64rem) 100vw, 50vw" : undefined
-                      }
-                      width={960}
-                      height={720}
-                      alt={resolveMediaAlt(image(), locale(), t(feature.imageAltKey))}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  </figure>
+      {/* Feature 1: Lead Editorial Spread */}
+      {(() => {
+        const golf = EXPERIENCE_FEATURES[0]!;
+        const image = () => siteMedia()[golf.slot];
+        return (
+          <section class="section section--ruled" aria-labelledby={`experience-${golf.id}-heading`}>
+            <div class="container">
+              <div class="split-feature">
+                <figure class="split-feature__media">
+                  <img
+                    class="split-feature__image"
+                    src={image().url}
+                    srcset={resolveMediaSrcSet(image())}
+                    sizes={
+                      resolveMediaSrcSet(image()) ? "(max-width: 64rem) 100vw, 55vw" : undefined
+                    }
+                    width={960}
+                    height={640}
+                    alt={resolveMediaAlt(image(), locale(), t(golf.imageAltKey))}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </figure>
 
-                  <div class="split-feature__content">
-                    <h2 id={`experience-${feature.id}-heading`} class="section-heading">
-                      {t(feature.titleKey)}
-                    </h2>
-                    <div class="split-feature__body">
-                      <p>{t(feature.descriptionKey)}</p>
-                      <p>{t(feature.highlightKey)}</p>
-                    </div>
+                <div class="split-feature__content">
+                  <h2 id={`experience-${golf.id}-heading`} class="section-heading">
+                    {t(golf.titleKey)}
+                  </h2>
+                  <div class="split-feature__body">
+                    <p>{t(golf.descriptionKey)}</p>
+                    <p>{t(golf.highlightKey)}</p>
                   </div>
                 </div>
               </div>
-            </section>
-          );
-        }}
-      </For>
+            </div>
+          </section>
+        );
+      })()}
+
+      {/* Features 2 & 3: Paired 2-Up Editorial Plates */}
+      <section class="section section--subtle">
+        <div class="container">
+          <div class="experience-pair">
+            <For each={EXPERIENCE_FEATURES.slice(1, 3)}>
+              {(feature) => {
+                const image = () => siteMedia()[feature.slot];
+                return (
+                  <article
+                    class="experience-plate"
+                    aria-labelledby={`experience-${feature.id}-heading`}
+                  >
+                    <figure class="experience-plate__media">
+                      <img
+                        class="experience-plate__image"
+                        src={image().url}
+                        srcset={resolveMediaSrcSet(image())}
+                        sizes={
+                          resolveMediaSrcSet(image()) ? "(max-width: 48rem) 100vw, 50vw" : undefined
+                        }
+                        width={960}
+                        height={640}
+                        alt={resolveMediaAlt(image(), locale(), t(feature.imageAltKey))}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </figure>
+                    <div class="experience-plate__content">
+                      <h2 id={`experience-${feature.id}-heading`} class="experience-plate__heading">
+                        {t(feature.titleKey)}
+                      </h2>
+                      <p class="experience-plate__body">{t(feature.descriptionKey)}</p>
+                      <p class="experience-plate__body">{t(feature.highlightKey)}</p>
+                    </div>
+                  </article>
+                );
+              }}
+            </For>
+          </div>
+        </div>
+      </section>
+
+      {/* Feature 4: Closing Reverse Spread */}
+      {(() => {
+        const stays = EXPERIENCE_FEATURES[3]!;
+        const image = () => siteMedia()[stays.slot];
+        return (
+          <section
+            class="section section--ruled"
+            aria-labelledby={`experience-${stays.id}-heading`}
+          >
+            <div class="container">
+              <div class="split-feature split-feature--reverse">
+                <figure class="split-feature__media">
+                  <img
+                    class="split-feature__image"
+                    src={image().url}
+                    srcset={resolveMediaSrcSet(image())}
+                    sizes={
+                      resolveMediaSrcSet(image()) ? "(max-width: 64rem) 100vw, 55vw" : undefined
+                    }
+                    width={960}
+                    height={640}
+                    alt={resolveMediaAlt(image(), locale(), t(stays.imageAltKey))}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </figure>
+
+                <div class="split-feature__content">
+                  <h2 id={`experience-${stays.id}-heading`} class="section-heading">
+                    {t(stays.titleKey)}
+                  </h2>
+                  <div class="split-feature__body">
+                    <p>{t(stays.descriptionKey)}</p>
+                    <p>{t(stays.highlightKey)}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+      })()}
 
       <section class="section section--ruled" aria-labelledby="experiences-timeline-heading">
         <div class="container">

@@ -265,13 +265,13 @@ export const zhHant = {
     journeyLabel: "感興趣的路線",
     journeyBespokeOption: "私人訂製 / 全新規劃行程",
     seasonLabel: "偏好季節",
-    seasonSpring: "春季（3–5 月，含法雅節）",
+    seasonSpring: "春季（3–5 月）",
     seasonAutumn: "秋季（9–11 月）",
-    seasonCustom: "時間彈性 / 自訂日期",
+    seasonCustom: "時間彈性",
     partyLabel: "同行人數",
-    partyCouple: "伴侶或雙人同行（2 位）",
-    partySmallGroup: "家人與好友小聚（4–8 位）",
-    partyPrivateClub: "私人球會好友圈（8–12 位）",
+    partyCouple: "2 位同行",
+    partySmallGroup: "4–8 位小聚",
+    partyPrivateClub: "8–12 位私團",
     interestLabel: "行程側重",
     interestGolfAndCulture: "高爾夫、美食與人文均衡搭配",
     interestGolfFocus: "以錦標賽級高爾夫為主",
@@ -478,16 +478,11 @@ export const zhHant = {
   concierge: {
     eyebrow: "直接聯繫",
     heading: "直接聯繫我們的顧問。",
-    lead: "歡迎直接用中文或英文傳訊息。",
-    email: {
-      label: "電子郵件",
-      value: "concierge@albatross-society.com",
-      note: "48 小時內親自回覆",
-    },
+    lead: "歡迎直接用中文或英文聯繫我們的顧問團隊。",
     call: {
       label: "私人通話",
       value: "預約制",
-      note: "電郵約定時段 · 兼顧歐洲與亞洲時區",
+      note: "送出諮詢後約定時段 · 兼顧歐洲與亞洲時區",
     },
     wechat: {
       label: "微信 WeChat",
@@ -504,7 +499,7 @@ export const zhHant = {
     sections: {
       collection: {
         title: "一、我們收集的資料",
-        body: "當您送出諮詢或寄送電子郵件時，我們僅收集您主動提供的資料——姓名、電子郵件、偏好日期、同行人數、感興趣的路線與行程備註。我們不使用第三方廣告追蹤工具。",
+        body: "當您送出諮詢時，我們僅收集您主動提供的資料：姓名、電子郵件、偏好日期、同行人數、感興趣的路線與行程備註。我們不使用第三方廣告追蹤工具。",
       },
       use: {
         title: "二、資料的使用方式",
@@ -520,7 +515,7 @@ export const zhHant = {
       },
       contact: {
         title: "五、聯絡方式",
-        body: "如有任何隱私疑問或資料請求，請直接寄信至 concierge@albatross-society.com。",
+        body: "如有任何隱私疑問或資料請求，請透過本網站的私人諮詢表單聯繫我們的顧問團隊。",
       },
     },
   },

@@ -30,7 +30,6 @@ export default function InquirePage() {
           <div class="inquiry-layout">
             <div class="inquiry-info">
               <div>
-                <span class="eyebrow">{t("inquiry.eyebrow")}</span>
                 <h2 id="inquire-form-heading" class="section-heading">
                   {t("inquiry.heading")}
                 </h2>

@@ -228,7 +228,7 @@ describe("dictionaries, translation, interpolation, and Intl formatters", () => 
         "inquiry.privacyLink",
         "process.steps.consult.title",
         "faq.items.handicap.q",
-        "concierge.email.value",
+        "concierge.wechat.value",
         "experiencesPage.timeline.slots.morning.golferTitle",
         "privacyPage.sections.collection.title",
         "footer.privacy",

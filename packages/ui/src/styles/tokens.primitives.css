@@ -32,16 +32,16 @@
     --primitive-forest-900: #12241d;
     --primitive-forest-950: #0d1612;
 
-    /* Warm Iberian terracotta (WCAG 2.2 AA verified >= 5.2:1 on white & limestone) */
-    --primitive-terracotta-300: #e6a48a;
-    --primitive-terracotta-400: #d9896a;
-    --primitive-terracotta-500: #b55c3c;
-    --primitive-terracotta-600: #994326;
-    --primitive-terracotta-700: #7c341b;
+    /* Burnished antique brass accent (WCAG 2.2 AA verified >= 5.2:1 on white, limestone & stone) */
+    --primitive-brass-300: #dbc89e;
+    --primitive-brass-400: #c9b385;
+    --primitive-brass-500: #9a7c48;
+    --primitive-brass-600: #785c2e;
+    --primitive-brass-700: #5e4722;
 
-    /* Warm brass / sand accent */
-    --primitive-gold-400: #c4ae84;
-    --primitive-gold-600: #857049;
+    /* Warm brass / sand highlight on dark surfaces */
+    --primitive-gold-400: #c9b385;
+    --primitive-gold-600: #785c2e;
 
     /* Brand, accent, focus, and status primitives */
     --primitive-brand-primary-light: var(--primitive-forest-900);
@@ -51,11 +51,11 @@
     --primitive-brand-primary-hover-dark: var(--primitive-neutral-200);
     --primitive-brand-on-primary-dark: var(--primitive-forest-950);
 
-    --primitive-accent-light: var(--primitive-terracotta-600);
-    --primitive-accent-hover-light: var(--primitive-terracotta-700);
+    --primitive-accent-light: var(--primitive-brass-600);
+    --primitive-accent-hover-light: var(--primitive-brass-700);
     --primitive-accent-on-light: var(--primitive-neutral-0);
-    --primitive-accent-dark: var(--primitive-terracotta-400);
-    --primitive-accent-hover-dark: var(--primitive-terracotta-300);
+    --primitive-accent-dark: var(--primitive-brass-400);
+    --primitive-accent-hover-dark: var(--primitive-brass-300);
     --primitive-accent-on-dark: var(--primitive-forest-950);
 
     --primitive-focus-light: var(--primitive-forest-900);
@@ -72,12 +72,12 @@
     --primitive-hero-scrim:
       linear-gradient(
         180deg,
-        rgb(13 22 18 / 0.44) 0%,
-        rgb(13 22 18 / 0.14) 36%,
-        rgb(13 22 18 / 0.42) 66%,
-        rgb(13 22 18 / 0.86) 100%
+        rgb(13 22 18 / 0.66) 0%,
+        rgb(13 22 18 / 0.14) 24%,
+        rgb(13 22 18 / 0.18) 54%,
+        rgb(13 22 18 / 0.84) 100%
       ),
-      radial-gradient(ellipse 75% 70% at 15% 88%, rgb(13 22 18 / 0.62) 0%, rgb(13 22 18 / 0) 70%);
+      radial-gradient(ellipse 75% 70% at 15% 88%, rgb(13 22 18 / 0.58) 0%, rgb(13 22 18 / 0) 70%);
     --primitive-header-bg-light: rgb(247 244 238 / 0.94);
     --primitive-header-bg-dark: rgb(13 22 18 / 0.94);
     --primitive-backdrop: rgb(13 22 18 / 0.6);

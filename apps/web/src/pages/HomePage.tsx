@@ -33,9 +33,9 @@ export default function HomePage() {
   const heroImage = createMemo(() => siteMedia()["home.hero"]);
   const heroAlt = createMemo(() => resolveMediaAlt(heroImage(), locale(), t("hero.imageAlt")));
 
-  const experienceImage = createMemo(() => siteMedia()["home.pillar.golf"]);
+  const experienceImage = createMemo(() => siteMedia()["home.pillar.gastronomy"]);
   const experienceAlt = createMemo(() =>
-    resolveMediaAlt(experienceImage(), locale(), t("experiences.items.golf.imageAlt")),
+    resolveMediaAlt(experienceImage(), locale(), t("experiences.items.gastronomy.imageAlt")),
   );
 
   const jsonLd = createMemo(() => {
@@ -218,13 +218,6 @@ export default function HomePage() {
             <div class="home-closing__actions">
               <a class="btn btn--primary" href={localizePath("/inquire")}>
                 {t("nav.exploreCta")}
-              </a>
-              <a
-                class="text-link home-closing__email"
-                href={`mailto:${t("concierge.email.value")}`}
-                translate="no"
-              >
-                {t("concierge.email.value")}
               </a>
             </div>
           </div>

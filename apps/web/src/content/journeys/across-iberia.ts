@@ -1,10 +1,10 @@
 import type { Journey } from "./types";
 
 const IBERIA_LANDMASS_PATH =
-  "M 102 74 C 110 62 124 56 142 58 L 220 60 C 266 60 318 62 362 74 C 414 88 468 104 518 122 C 514 142 504 162 492 178 C 476 198 460 218 450 242 C 444 256 446 268 456 286 C 464 300 454 316 436 332 C 414 352 388 368 354 376 C 322 384 292 388 260 394 C 242 396 226 394 214 384 C 198 370 184 362 162 364 C 140 366 122 364 106 356 C 102 342 108 326 112 310 C 116 292 104 274 96 256 C 92 246 96 234 100 220 C 106 196 108 168 108 140 C 108 118 98 92 102 74 Z";
+  "M 118 58 L 146 50 L 178 55 L 222 52 L 274 56 L 326 58 L 368 62 L 392 64 L 426 78 L 464 90 L 504 102 L 548 114 L 552 126 L 534 146 L 516 164 L 494 176 L 478 190 L 468 214 L 456 236 L 446 254 L 462 278 L 454 298 L 434 322 L 408 338 L 382 360 L 344 364 L 306 364 L 274 374 L 254 388 L 236 382 L 216 366 L 194 352 L 178 344 L 154 352 L 128 352 L 109 350 L 114 334 L 116 314 L 112 292 L 118 282 L 106 270 L 94 256 L 104 248 L 96 236 L 104 214 L 114 190 L 120 156 L 113 122 L 112 100 L 99 78 Z";
 
 const PORTUGAL_BORDER_PATH =
-  "M 114 124 C 134 128 154 130 170 134 C 178 156 178 182 174 206 C 170 228 162 248 166 268 C 172 288 184 304 182 326 C 180 340 176 352 174 362";
+  "M 113 122 L 144 122 L 164 120 L 202 118 L 200 144 L 184 184 L 176 224 L 180 260 L 170 294 L 178 344";
 
 const ROUTE_CURVE_PATH = "M 104 248 Q 98 304 132 348 Q 192 384 256 380 Q 378 364 446 254";
 
@@ -221,7 +221,7 @@ export const ACROSS_IBERIA_JOURNEY: Journey = {
         "zh-Hant": "瓦倫西亞與法雅節",
       },
       summary: {
-        en: "Finish on the Mediterranean coast at El Saler’s dune links. Visit in mid-March and your final days coincide with Las Fallas—street sculptures, gunpowder mascletàs, and open workshops.",
+        en: "Finish on the Mediterranean coast at El Saler’s dune links. Visit in mid-March and your final days coincide with Las Fallas: street sculptures, gunpowder mascletàs, and open workshops.",
         "zh-Hans":
           "在地中海边的 El Saler 沙丘林克斯收尾。若选在三月中旬出发，最后几天正逢瓦伦西亚法雅节——巨型街头雕塑、正午鞭炮庆典与开放的匠人工坊。",
         "zh-Hant":
@@ -304,8 +304,9 @@ export const ACROSS_IBERIA_JOURNEY: Journey = {
     viewBox: "0 0 600 460",
     landmassPath: IBERIA_LANDMASS_PATH,
     islandPaths: [
-      "M 520 238 C 530 232 542 236 544 246 C 542 254 530 256 520 250 Z",
-      "M 494 270 C 500 266 508 270 506 278 C 502 282 494 278 494 270 Z",
+      "M 516 238 L 534 226 L 548 232 L 542 250 L 522 254 Z",
+      "M 556 220 L 568 218 L 570 227 L 558 228 Z",
+      "M 488 266 L 500 262 L 502 271 L 490 274 Z",
     ],
     borderPaths: [PORTUGAL_BORDER_PATH],
     coordinateLabels: [

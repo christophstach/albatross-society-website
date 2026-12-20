@@ -36,7 +36,7 @@ export const en = {
     homeLabel: "Home",
     homeTitle: "Private Golf Tours in Portugal & Spain",
     homeDescription:
-      "Private golf itineraries across Portugal and Spain—pairing Oitavos Dunes, Dunas Comporta, Valderrama, and El Saler with small estates, local dining, and parallel days for non-golfers.",
+      "Private golf itineraries across Portugal and Spain, pairing Oitavos Dunes, Dunas Comporta, Valderrama, and El Saler with small estates, local dining, and parallel days for non-golfers.",
     homeAlt: "Coastal golf course on the Iberian Peninsula",
     journeysTitle: "Golf Itineraries in Portugal & Spain",
     journeysDescription:
@@ -75,7 +75,7 @@ export const en = {
     eyebrow: "Portugal & Spain",
     title: "Private Golf Journeys Across Iberia",
     subtitle:
-      "10 to 14 days from Lisbon to Valencia—benchmark courses, small estates, and full mornings for non-golfing partners.",
+      "10 to 14 days from Lisbon to Valencia. Benchmark courses, small estates, and full mornings for non-golfing partners.",
     primaryCta: "Explore the Route",
     secondaryCta: "Inquire",
     factCircleLabel: "Party Size",
@@ -90,7 +90,7 @@ export const en = {
   approach: {
     eyebrow: "Our Approach",
     heading: "Fewer Hotels. Better Tee Times. Open Afternoons.",
-    lead: "We build private Portugal and Spain itineraries around 3 to 4 nights per base—morning golf, long coastal lunches, and zero fixed group schedules.",
+    lead: "We build private Portugal and Spain itineraries around 3 to 4 nights per base: morning golf, long coastal lunches, and zero fixed group schedules.",
     body: "Every trip is privately arranged for 2 to 12 guests directly with club secretaries, small estates, and local hosts.",
   },
   differentWay: {
@@ -99,7 +99,7 @@ export const en = {
     paragraph1:
       "While golfers play early rounds at Oitavos Dunes, Dunas Comporta, Valderrama, or El Saler, non-golfing partners spend the morning with local architects, chefs, cellar masters, or out on the coast.",
     paragraph2:
-      "Everyone meets back at 13:30 for seafood on the terrace or a late evening in town—no one waiting around a clubhouse.",
+      "Everyone meets back at 13:30 for seafood on the terrace or a late evening in town, so no one waits around a clubhouse.",
     imageAlt: "Sunlit stone courtyard at a small Iberian estate",
     imageCaption: "Private estate courtyard between the Atlantic coast and Andalusian hills.",
   },
@@ -120,7 +120,7 @@ export const en = {
         region: "Portugal · Atlantic Coast",
         title: "Lisbon & Sintra",
         summary:
-          "3 nights split between Cascais coastal links and Lisbon’s tiled hills—an easy landing before heading south.",
+          "3 nights split between Cascais coastal links and Lisbon’s tiled hills for an easy landing before heading south.",
         golf: "Oitavos Dunes along the Atlantic cliffs and Penha Longa in the Sintra hills.",
         culture: "Alfama architectural walks, small Fado rooms, and grilled turbot in Cascais.",
         stay: "Restored Lisbon townhouses and quiet hillside estates in Sintra.",
@@ -150,7 +150,7 @@ export const en = {
         region: "Spain · Mediterranean Coast",
         title: "Valencia & Las Fallas",
         summary:
-          "Finish on the Mediterranean at El Saler’s dune links—or time mid-March for Valencia’s Las Fallas festival.",
+          "Finish on the Mediterranean at El Saler’s dune links, or time mid-March for Valencia’s Las Fallas festival.",
         golf: "Parador de El Saler between sea pines and the Albufera lagoon.",
         culture: "March Las Fallas artisan studios, Central Market, and wood-fired paella.",
         stay: "Old-quarter townhouses in Valencia or quiet retreats by the Albufera pines.",
@@ -167,14 +167,14 @@ export const en = {
         number: "01",
         title: "Benchmark Courses",
         description:
-          "Morning tee times at Oitavos Dunes, Dunas Comporta, Monte Rei, Valderrama, and El Saler—with bags and caddies handled ahead of arrival.",
+          "Morning tee times at Oitavos Dunes, Dunas Comporta, Monte Rei, Valderrama, and El Saler, with bags and caddies handled ahead of arrival.",
         imageAlt: "Morning light across an Iberian fairway bordered by cork oaks and pines",
       },
       destinations: {
         number: "02",
         title: "Parallel Companion Days",
         description:
-          "Private walks with Lisbon architects, Jerez sherry cellars, or Valencia fallero studios—built alongside the golf, never as an afterthought.",
+          "Private walks with Lisbon architects, Jerez sherry cellars, or Valencia fallero studios, built alongside the golf rather than as an afterthought.",
         imageAlt: "Historic Iberian square at dusk with limestone facades and iron lamps",
       },
       gastronomy: {
@@ -188,7 +188,7 @@ export const en = {
         number: "04",
         title: "Small Houses & Estates",
         description:
-          "Restored townhouses, pine-forest villas, and country fincas—3 to 4 nights per stop so you unpack properly.",
+          "Restored townhouses, pine-forest villas, and country fincas with 3 to 4 nights per stop so you unpack properly.",
         imageAlt: "Courtyard pool framed by limestone arches and olive trees",
       },
     },
@@ -237,7 +237,7 @@ export const en = {
   calendar: {
     eyebrow: "Seasonal Calendar",
     heading: "When Iberia Plays Best",
-    lead: "We focus on spring and autumn—firm turf, 18°C–25°C days, and coastal towns without peak summer crowds.",
+    lead: "We focus on spring and autumn: firm turf, 18°C–25°C days, and coastal towns without peak summer crowds.",
     windows: {
       march: {
         period: "Mid-March",
@@ -273,13 +273,13 @@ export const en = {
     journeyLabel: "Route of Interest",
     journeyBespokeOption: "Bespoke / Private Itinerary",
     seasonLabel: "Preferred Season",
-    seasonSpring: "Spring (March – May, incl. Las Fallas)",
-    seasonAutumn: "Autumn (September – November)",
-    seasonCustom: "Flexible / Custom Dates",
+    seasonSpring: "Spring (Mar–May)",
+    seasonAutumn: "Autumn (Sep–Nov)",
+    seasonCustom: "Flexible Dates",
     partyLabel: "Group Size",
-    partyCouple: "Couple or Pair (2 guests)",
-    partySmallGroup: "Friends & Family (4–8 guests)",
-    partyPrivateClub: "Private Club Group (8–12 guests)",
+    partyCouple: "2 Guests",
+    partySmallGroup: "4–8 Guests",
+    partyPrivateClub: "8–12 Guests",
     interestLabel: "Trip Focus",
     interestGolfAndCulture: "Balanced Golf, Food & Culture",
     interestGolfFocus: "Championship Golf Priority",
@@ -300,7 +300,7 @@ export const en = {
   journeysPage: {
     eyebrow: "Routes",
     heading: "Iberian Journeys",
-    lead: "Every route is private and built to order—starting from our 4-stop arc between Lisbon and Valencia.",
+    lead: "Every route is private and built to order, starting from our 4-stop arc between Lisbon and Valencia.",
     itineraryHeading: "The 4 Legs",
     inclusionsHeading: "What We Handle",
     inclusions: {
@@ -369,11 +369,11 @@ export const en = {
     pillarHighlights: {
       golf: "Tee times are matched to wind direction and light, with bags transferred separately on travel days.",
       destinations:
-        "Direct local introductions—an Alfama architect, a Jerez cellar master, or a Valencia sculptor before Las Fallas.",
+        "Direct local introductions to an Alfama architect, a Jerez cellar master, or a Valencia sculptor before Las Fallas.",
       gastronomy:
         "Michelin tables booked months ahead alongside barefoot Comporta beach grills and Cascais seafood rooms.",
       stays:
-        "Small historic townhouses, pine-forest villas, and family fincas—3 to 4 nights per base.",
+        "Small historic townhouses, pine-forest villas, and family fincas with 3 to 4 nights per base.",
     },
     timeline: {
       eyebrow: "Sample Day",
@@ -408,7 +408,7 @@ export const en = {
         evening: {
           time: "20:30 onwards",
           title: "Dinner at Iberian Hours",
-          body: "Seasonal tasting menu, courtyard dinner, or local seafood room—no early bus the next morning.",
+          body: "Seasonal tasting menu, courtyard dinner, or local seafood room, with no early bus the next morning.",
         },
       },
     },
@@ -421,7 +421,7 @@ export const en = {
     storyP1:
       "Most golf agencies cover 30 countries with the same resort list and 6-rounds-in-6-days pace. We work exclusively across Portugal and Spain, where Europe’s finest links and parkland courses sit minutes from extraordinary kitchens, wine cellars, and small estates.",
     storyP2:
-      "Direct ties with club secretaries, estate owners, drivers, and local hosts across Lisbon, Comporta, Andalusia, and Valencia mean every itinerary is built firsthand—no middlemen, no group buses.",
+      "Direct ties with club secretaries, estate owners, drivers, and local hosts across Lisbon, Comporta, Andalusia, and Valencia mean every itinerary is built firsthand with no middlemen and no group buses.",
     valuesHeading: "How We Plan",
     values: {
       unhurried: {
@@ -472,7 +472,7 @@ export const en = {
     items: {
       handicap: {
         q: "What handicap level is required?",
-        a: "Most premier clubs in Portugal and Spain ask for an official handicap certificate—typically up to 28 for men and 36 for women, with Real Club Valderrama and a few championship clubs requiring 24/32.",
+        a: "Most premier clubs in Portugal and Spain ask for an official handicap certificate, typically up to 28 for men and 36 for women, with Real Club Valderrama and a few championship clubs requiring 24/32.",
       },
       clubs: {
         q: "How are golf clubs, transfers, and caddies handled?",
@@ -480,7 +480,7 @@ export const en = {
       },
       companions: {
         q: "How do parallel days work for non-golfing partners?",
-        a: "Non-golfers get their own private morning plan—local historians, studios, markets, or coastal time—wrapping up around 13:00 so everyone meets for lunch.",
+        a: "Non-golfers get their own private morning plan with local historians, studios, markets, or coastal time, wrapping up around 13:00 so everyone meets for lunch.",
       },
       seasons: {
         q: "When is the best time to go?",
@@ -488,23 +488,18 @@ export const en = {
       },
       booking: {
         q: "How far ahead should we plan?",
-        a: "3 to 6 months ahead is ideal—especially for March Las Fallas weeks, October Sotogrande tee times, and small estates.",
+        a: "3 to 6 months ahead is ideal, especially for March Las Fallas weeks, October Sotogrande tee times, and small estates.",
       },
     },
   },
   concierge: {
     eyebrow: "Direct Desk",
     heading: "Reach Us Directly",
-    lead: "Prefer a quick message before filling out the form? Write to us in English or Chinese.",
-    email: {
-      label: "Email",
-      value: "concierge@albatross-society.com",
-      note: "Personal reply within 48 hours",
-    },
+    lead: "Prefer a quick message before filling out the form? Reach our desk in English or Chinese.",
     call: {
       label: "Private Call",
       value: "By Appointment",
-      note: "Scheduled via email · CET & GMT+8 friendly",
+      note: "Scheduled after your inquiry · CET & GMT+8 friendly",
     },
     wechat: {
       label: "WeChat",
@@ -521,7 +516,7 @@ export const en = {
     sections: {
       collection: {
         title: "1. Information We Collect",
-        body: "When you submit an inquiry or email our desk, we collect only what you choose to share—your name, email address, preferred dates, group size, route interests, and trip notes. We do not run third-party advertising trackers.",
+        body: "When you submit an inquiry to our desk, we collect only what you choose to share: your name, email address, preferred dates, group size, route interests, and trip notes. We do not run third-party advertising trackers.",
       },
       use: {
         title: "2. How We Use Your Information",
@@ -537,7 +532,7 @@ export const en = {
       },
       contact: {
         title: "5. Contact",
-        body: "For any privacy question or data request, write directly to concierge@albatross-society.com.",
+        body: "For any privacy question or data request, reach our travel desk through the Private Inquiry form on this site.",
       },
     },
   },

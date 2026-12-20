@@ -1,11 +1,14 @@
 import { isServer } from "@solidjs/web";
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 import {
+  ACROSS_IBERIA_JOURNEY,
   getLocalizedText,
   type Journey,
   type JourneyMapStop,
   type JourneyStop,
 } from "../content/journeys";
+
+const LEGACY_IBERIA_LANDMASS_PREFIX = "M 102 74 C 110 62 124 56 142 58";
 import { resolveMediaSrcSet } from "../content/media";
 import { useI18n } from "../i18n";
 import { resolveMediaAlt } from "../lib/siteMediaStore";
@@ -125,9 +128,22 @@ export function RouteMap(props: RouteMapProps) {
     return 0;
   });
 
+  const resolvedMap = createMemo(() => {
+    const map = props.journey.map;
+    if (map.landmassPath.trim().startsWith(LEGACY_IBERIA_LANDMASS_PREFIX)) {
+      return {
+        ...map,
+        landmassPath: ACROSS_IBERIA_JOURNEY.map.landmassPath,
+        islandPaths: ACROSS_IBERIA_JOURNEY.map.islandPaths,
+        borderPaths: ACROSS_IBERIA_JOURNEY.map.borderPaths,
+      };
+    }
+    return map;
+  });
+
   const activeEntry = createMemo(() => resolvedStops()[activeIndex()]);
   const activeId = createMemo(() => activeEntry()?.stop.id ?? "");
-  const mapAriaLabel = createMemo(() => getLocalizedText(props.journey.map.ariaLabel, locale()));
+  const mapAriaLabel = createMemo(() => getLocalizedText(resolvedMap().ariaLabel, locale()));
 
   const selectStop = (id: string, focusTab = false) => {
     setSelectedStopId(id);
@@ -280,40 +296,41 @@ export function RouteMap(props: RouteMapProps) {
             {/* Regional landmass */}
             <path
               aria-hidden="true"
-              d={props.journey.map.landmassPath}
+              d={resolvedMap().landmassPath}
               fill="currentColor"
-              fill-opacity="0.045"
+              fill-opacity="0.055"
               stroke="currentColor"
-              stroke-opacity="0.36"
+              stroke-opacity="0.42"
               stroke-width="1.25"
               stroke-linejoin="round"
             />
 
             {/* Optional islands silhouette */}
-            <Show when={(props.journey.map.islandPaths?.length ?? 0) > 0}>
+            <Show when={(resolvedMap().islandPaths?.length ?? 0) > 0}>
               <g
                 aria-hidden="true"
                 fill="currentColor"
-                fill-opacity="0.045"
+                fill-opacity="0.055"
                 stroke="currentColor"
-                stroke-opacity="0.28"
+                stroke-opacity="0.34"
                 stroke-width="1.1"
+                stroke-linejoin="round"
               >
-                <For each={props.journey.map.islandPaths ?? []}>
+                <For each={resolvedMap().islandPaths ?? []}>
                   {(islandPath) => <path d={islandPath} />}
                 </For>
               </g>
             </Show>
 
             {/* Internal borders */}
-            <For each={props.journey.map.borderPaths}>
+            <For each={resolvedMap().borderPaths}>
               {(borderPath) => (
                 <path
                   aria-hidden="true"
                   d={borderPath}
                   fill="none"
                   stroke="currentColor"
-                  stroke-opacity="0.22"
+                  stroke-opacity="0.26"
                   stroke-width="0.9"
                   stroke-dasharray="2.5 3.5"
                 />

@@ -332,7 +332,7 @@ describe("InquiryForm", () => {
     fireEvent.input(getByLabelText("Your Name"), { target: { value: "Daniel Tan" } });
     fireEvent.input(getByLabelText("Email Address"), { target: { value: "daniel@example.com" } });
     fireEvent.click(getByLabelText(/Autumn/i));
-    fireEvent.click(getByLabelText(/Friends & Family/i));
+    fireEvent.click(getByLabelText(/4–8 Guests/i));
     fireEvent.change(getByLabelText("Trip Focus"), {
       target: { value: "parallel-program" },
     });
@@ -981,8 +981,8 @@ describe("siteMediaStore and dynamic public media", () => {
                 url: "/api/media/custom-hero.webp",
                 alt: { en: "Sunset over Iberian links", "zh-Hans": "", "zh-Hant": "" },
               },
-              "home.pillar.golf": {
-                url: "/api/media/custom-pillar-golf.webp",
+              "home.pillar.gastronomy": {
+                url: "/api/media/custom-pillar-gastronomy.webp",
               },
               "experiences.golf": {
                 url: "/api/media/custom-exp-golf.webp",
@@ -1019,9 +1019,9 @@ describe("siteMediaStore and dynamic public media", () => {
       );
 
       const firstPillarImg = homeContainer.querySelector("img.home-experience-image");
-      expect(firstPillarImg?.getAttribute("src")).toBe("/api/media/custom-pillar-golf.webp");
+      expect(firstPillarImg?.getAttribute("src")).toBe("/api/media/custom-pillar-gastronomy.webp");
       expect(firstPillarImg?.getAttribute("srcset")).toContain(
-        "/api/media/custom-pillar-golf.webp?w=640 640w",
+        "/api/media/custom-pillar-gastronomy.webp?w=640 640w",
       );
     });
 
