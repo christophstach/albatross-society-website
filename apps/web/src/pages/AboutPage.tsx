@@ -94,10 +94,10 @@ export default function AboutPage() {
 
       <section class="section" aria-labelledby="about-story-heading">
         <div class="container">
-          <div class="split-feature split-feature--portrait">
+          <div class="split-feature">
             <figure class="split-feature__media">
               <img
-                class="split-feature__image split-feature__image--portrait"
+                class="split-feature__image"
                 src={editorialImage().url}
                 srcset={resolveMediaSrcSet(editorialImage())}
                 sizes={

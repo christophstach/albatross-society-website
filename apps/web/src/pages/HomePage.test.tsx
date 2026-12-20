@@ -91,7 +91,7 @@ describe("HomePage", () => {
   }>([
     {
       locale: "en",
-      heading: "Golf across Portugal and Spain, planned at a human pace.",
+      heading: "Private golf journeys across Iberia.",
       title: "Private Golf Tours in Portugal & Spain | Albatross Society",
       canonical: "https://albatross-society.com/",
       ogLocale: "en_US",
@@ -102,7 +102,7 @@ describe("HomePage", () => {
     },
     {
       locale: "zh-Hans",
-      heading: "用真正舒服的节奏，打穿葡萄牙与西班牙。",
+      heading: "伊比利亚私人高尔夫之旅。",
       title: "葡萄牙与西班牙私人高尔夫之旅 | Albatross Society",
       canonical: "https://albatross-society.com/zh-hans",
       ogLocale: "zh_CN",
@@ -113,7 +113,7 @@ describe("HomePage", () => {
     },
     {
       locale: "zh-Hant",
-      heading: "用真正舒服的步調，打穿葡萄牙與西班牙。",
+      heading: "伊比利私人高爾夫之旅。",
       title: "葡萄牙與西班牙私人高爾夫之旅 | Albatross Society",
       canonical: "https://albatross-society.com/zh-hant",
       ogLocale: "zh_TW",
@@ -285,7 +285,7 @@ describe("InquiryForm", () => {
       </I18nProvider>
     ));
 
-    const journeySelect = getByLabelText("Journey of Interest") as HTMLSelectElement;
+    const journeySelect = getByLabelText("Route of Interest") as HTMLSelectElement;
     expect(journeySelect.value).toBe("bespoke");
     expect(Array.from(journeySelect.options).map((option) => option.value)).toEqual([
       "across-iberia",
@@ -301,7 +301,7 @@ describe("InquiryForm", () => {
       </I18nProvider>
     ));
 
-    const slugSelect = getByLabelTextSlug("Journey of Interest") as HTMLSelectElement;
+    const slugSelect = getByLabelTextSlug("Route of Interest") as HTMLSelectElement;
     expect(slugSelect.value).toBe("across-iberia");
   });
 
@@ -1005,7 +1005,7 @@ describe("siteMediaStore and dynamic public media", () => {
         "https://albatross-society.com/images/og/home-v1.jpg",
       );
 
-      const firstPillarImg = homeContainer.querySelector("img.folio-item__image");
+      const firstPillarImg = homeContainer.querySelector("img.home-experience-image");
       expect(firstPillarImg?.getAttribute("src")).toBe("/api/media/custom-pillar-golf.webp");
       expect(firstPillarImg?.getAttribute("srcset")).toContain(
         "/api/media/custom-pillar-golf.webp?w=640 640w",

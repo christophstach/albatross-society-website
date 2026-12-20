@@ -9,43 +9,43 @@
    */
 
   :root {
-    /* Editorial print paper & ink neutral ramp (warm chalk, newsprint, espresso charcoal) */
+    /* Warm Iberian limestone & deep pine-charcoal ramp */
     --primitive-neutral-0: #ffffff;
-    --primitive-neutral-50: #faf8f4;
-    --primitive-neutral-100: #f2efe8;
-    --primitive-neutral-200: #e5e0d5;
-    --primitive-neutral-300: #ccc5b8;
-    --primitive-neutral-400: #958e82;
-    --primitive-neutral-500: #6b655b;
-    --primitive-neutral-600: #4f4a41;
-    --primitive-neutral-700: #332f29;
-    --primitive-neutral-800: #221f1b;
-    --primitive-neutral-900: #171512;
-    --primitive-neutral-950: #110f0d;
+    --primitive-neutral-50: #f7f4ee;
+    --primitive-neutral-100: #efeae0;
+    --primitive-neutral-200: #e2dcd0;
+    --primitive-neutral-300: #cbc3b4;
+    --primitive-neutral-400: #969084;
+    --primitive-neutral-500: #666c68;
+    --primitive-neutral-600: #48524d;
+    --primitive-neutral-700: #293832;
+    --primitive-neutral-800: #1b2a24;
+    --primitive-neutral-900: #15211c;
+    --primitive-neutral-950: #0d1612;
 
-    /* Deep ink surfaces (aliased to forest-* tokens for backward compatibility across admin & UI) */
+    /* Deep pine surfaces */
     --primitive-forest-100: #f3efe7;
-    --primitive-forest-200: #d4cdc0;
-    --primitive-forest-300: #aba396;
-    --primitive-forest-700: #322e28;
-    --primitive-forest-800: #211e1a;
-    --primitive-forest-900: #171512;
-    --primitive-forest-950: #110f0d;
+    --primitive-forest-200: #d8d2c6;
+    --primitive-forest-300: #b2b9b4;
+    --primitive-forest-700: #263932;
+    --primitive-forest-800: #182922;
+    --primitive-forest-900: #12241d;
+    --primitive-forest-950: #0d1612;
 
-    /* Burnt sienna Iberian clay (WCAG 2.2 AA verified >= 5.5:1 on chalk paper & white) */
+    /* Warm Iberian terracotta (WCAG 2.2 AA verified >= 5.2:1 on white & limestone) */
     --primitive-terracotta-300: #e6a48a;
-    --primitive-terracotta-400: #d98768;
-    --primitive-terracotta-500: #b25838;
-    --primitive-terracotta-600: #944023;
-    --primitive-terracotta-700: #763119;
+    --primitive-terracotta-400: #d9896a;
+    --primitive-terracotta-500: #b55c3c;
+    --primitive-terracotta-600: #994326;
+    --primitive-terracotta-700: #7c341b;
 
-    /* Restrained warm sandstone / dry-brass rule */
-    --primitive-gold-400: #b59e78;
-    --primitive-gold-600: #7c6a4a;
+    /* Warm brass / sand accent */
+    --primitive-gold-400: #c4ae84;
+    --primitive-gold-600: #857049;
 
     /* Brand, accent, focus, and status primitives */
-    --primitive-brand-primary-light: var(--primitive-neutral-900);
-    --primitive-brand-primary-hover-light: var(--primitive-neutral-800);
+    --primitive-brand-primary-light: var(--primitive-forest-900);
+    --primitive-brand-primary-hover-light: var(--primitive-forest-800);
     --primitive-brand-on-primary-light: var(--primitive-neutral-50);
     --primitive-brand-primary-dark: var(--primitive-forest-100);
     --primitive-brand-primary-hover-dark: var(--primitive-neutral-200);
@@ -53,17 +53,17 @@
 
     --primitive-accent-light: var(--primitive-terracotta-600);
     --primitive-accent-hover-light: var(--primitive-terracotta-700);
-    --primitive-accent-on-light: var(--primitive-neutral-50);
+    --primitive-accent-on-light: var(--primitive-neutral-0);
     --primitive-accent-dark: var(--primitive-terracotta-400);
     --primitive-accent-hover-dark: var(--primitive-terracotta-300);
     --primitive-accent-on-dark: var(--primitive-forest-950);
 
-    --primitive-focus-light: var(--primitive-neutral-900);
+    --primitive-focus-light: var(--primitive-forest-900);
     --primitive-focus-dark: var(--primitive-gold-400);
 
     --primitive-status-danger-light: #a23426;
     --primitive-status-danger-dark: #f09086;
-    --primitive-status-success-light: #245c40;
+    --primitive-status-success-light: #1f5f43;
     --primitive-status-success-dark: #7cc9a0;
     --primitive-status-warning-light: #8a5612;
     --primitive-status-warning-dark: #e6b873;
@@ -71,20 +71,17 @@
     /* Translucent overlays and surface tints */
     --primitive-hero-scrim: linear-gradient(
       180deg,
-      rgb(17 15 13 / 0.24) 0%,
-      rgb(17 15 13 / 0.16) 42%,
-      rgb(17 15 13 / 0.84) 100%
+      rgb(13 22 18 / 0.28) 0%,
+      rgb(13 22 18 / 0.36) 46%,
+      rgb(13 22 18 / 0.88) 100%
     );
-    --primitive-header-bg-light: rgb(250 248 244 / 0.94);
-    --primitive-header-bg-dark: rgb(17 15 13 / 0.94);
-    --primitive-backdrop: rgb(17 15 13 / 0.58);
+    --primitive-header-bg-light: rgb(247 244 238 / 0.94);
+    --primitive-header-bg-dark: rgb(13 22 18 / 0.94);
+    --primitive-backdrop: rgb(13 22 18 / 0.6);
     --primitive-border-on-dark: rgb(243 239 231 / 0.16);
     --primitive-border-on-dark-strong: rgb(243 239 231 / 0.42);
-    --primitive-surface-on-dark: rgb(243 239 231 / 0.04);
-    --primitive-surface-on-dark-hover: rgb(243 239 231 / 0.11);
-
-    /* Subtle natural editorial print photo grading */
-    --editorial-photo-filter: saturate(0.84) contrast(1.03) sepia(0.05);
+    --primitive-surface-on-dark: rgb(243 239 231 / 0.05);
+    --primitive-surface-on-dark-hover: rgb(243 239 231 / 0.12);
 
     /* Modular spacing scale */
     --space-0: 0;
@@ -104,18 +101,18 @@
 
     /* Fluid layout gutters, section rhythm, and container max widths */
     --layout-gutter: clamp(1.25rem, 4.5vw, 3rem);
-    --space-section: clamp(4.75rem, 8.5vw, 8.25rem);
-    --space-section-sm: clamp(3rem, 5.5vw, 5.25rem);
+    --space-section: clamp(4.25rem, 7.5vw, 7rem);
+    --space-section-sm: clamp(2.75rem, 5vw, 4.5rem);
     --header-height: 4.5rem;
-    --hero-max-height: 56rem;
+    --hero-max-height: 52rem;
     --card-min-sm: 17rem;
     --card-min-md: 18rem;
     --card-min-lg: 19rem;
     --container-sm: 40rem;
     --container-md: 48rem;
     --container-lg: 64rem;
-    --container-xl: 82rem;
-    --container-prose: 62ch;
+    --container-xl: 78rem;
+    --container-prose: 58ch;
 
     /* Typography families */
     --font-sans:
@@ -145,28 +142,28 @@
     /* Typography scale */
     --text-xs: 0.75rem;
     --text-sm: 0.875rem;
-    --text-base: 0.96875rem;
-    --text-lg: 1.09375rem;
+    --text-base: 1rem;
+    --text-lg: 1.125rem;
     --text-xl: 1.25rem;
     --text-2xl: 1.5625rem;
     --text-3xl: 1.9375rem;
     --text-4xl: 2.375rem;
-    --text-5xl: 3.125rem;
-    --text-display: clamp(2.85rem, 6.2vw, 5.25rem);
-    --text-section: clamp(2.05rem, 3.8vw, 3.25rem);
-    --text-quote: clamp(1.5rem, 2.8vw, 2.25rem);
+    --text-5xl: 3rem;
+    --text-display: clamp(2.5rem, 5vw, 4.25rem);
+    --text-section: clamp(1.95rem, 3.2vw, 2.85rem);
+    --text-quote: clamp(1.45rem, 2.5vw, 2.1rem);
 
     /* Line heights */
     --leading-none: 1;
-    --leading-tight: 1.1;
+    --leading-tight: 1.12;
     --leading-snug: 1.32;
     --leading-normal: 1.6;
-    --leading-relaxed: 1.72;
+    --leading-relaxed: 1.7;
     --leading-cjk: 1.78;
 
     /* Letter spacing */
-    --tracking-tighter: -0.04em;
-    --tracking-tight: -0.02em;
+    --tracking-tighter: -0.035em;
+    --tracking-tight: -0.015em;
     --tracking-normal: 0em;
     --tracking-wide: 0.025em;
     --tracking-wider: 0.07em;
@@ -178,12 +175,12 @@
     --weight-semibold: 600;
     --weight-bold: 700;
 
-    /* Border radii (sharp editorial print edges) */
+    /* Border radii */
     --radius-none: 0;
-    --radius-sm: 0;
-    --radius-md: 0.125rem;
-    --radius-lg: 0.25rem;
-    --radius-xl: 0.375rem;
+    --radius-sm: 0.125rem;
+    --radius-md: 0.25rem;
+    --radius-lg: 0.375rem;
+    --radius-xl: 0.5rem;
     --radius-full: 9999px;
 
     /* Border widths */
@@ -192,11 +189,11 @@
     --border-width-medium: 2px;
     --border-width-thick: 3px;
 
-    /* Elevation / shadow slots (restrained print depth) */
+    /* Elevation / shadow slots */
     --shadow-none: none;
-    --shadow-sm: 0 1px 0 0 rgb(23 21 18 / 0.06);
-    --shadow-md: 0 8px 20px -8px rgb(23 21 18 / 0.1);
-    --shadow-lg: 0 20px 40px -12px rgb(23 21 18 / 0.18);
+    --shadow-sm: 0 1px 2px 0 rgb(13 22 18 / 0.06);
+    --shadow-md: 0 8px 20px -6px rgb(13 22 18 / 0.1);
+    --shadow-lg: 0 20px 40px -12px rgb(13 22 18 / 0.18);
 
     /* Z-index layers */
     --z-base: 0;
@@ -210,7 +207,7 @@
     --duration-instant: 0ms;
     --duration-fast: 140ms;
     --duration-normal: 220ms;
-    --duration-slow: 380ms;
+    --duration-slow: 360ms;
 
     --ease-linear: linear;
     --ease-in: cubic-bezier(0.4, 0, 1, 1);

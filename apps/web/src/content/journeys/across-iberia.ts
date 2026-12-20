@@ -60,14 +60,14 @@ export const ACROSS_IBERIA_JOURNEY: Journey = {
     "zh-Hant": "漫遊伊比利",
   },
   mapHeading: {
-    en: "Four stops from the Atlantic to the Mediterranean.",
-    "zh-Hans": "从大西洋到地中海的四站路线。",
-    "zh-Hant": "從大西洋到地中海的四站路線。",
+    en: "Lisbon to Valencia in four stops.",
+    "zh-Hans": "四站走完里斯本到瓦伦西亚。",
+    "zh-Hant": "四站走完里斯本到瓦倫西亞。",
   },
   mapIntro: {
-    en: "Select a leg on the map to review the courses, dining, and stays along our 10-to-14-day Portugal and Spain route.",
-    "zh-Hans": "点选地图上的任意一站，查看这条 10 至 14 天葡西路线沿途的球场、餐桌与下榻住处。",
-    "zh-Hant": "點選地圖上的任意一站，查看這條 10 至 14 天葡西路線沿途的球場、餐桌與下榻旅宿。",
+    en: "Select a stop to see the courses, stays, and local tables along our 10-to-14-day Iberian route.",
+    "zh-Hans": "点选任意一站，查看这条 10 至 14 天伊比利亚路线沿途的球场、住处与餐桌。",
+    "zh-Hant": "點選任意一站，查看這條 10 至 14 天伊比利路線沿途的球場、旅宿與餐桌。",
   },
   metaTitle: {
     en: "Across Iberia",

@@ -23,7 +23,7 @@
     --tracking-body: var(--tracking-normal);
     --tracking-heading: var(--tracking-tight);
     --weight-body: var(--weight-regular);
-    --weight-heading: var(--weight-regular);
+    --weight-heading: var(--weight-medium);
 
     /* Semantic motion roles */
     --motion-duration-fast: var(--duration-fast);
