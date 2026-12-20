@@ -24,6 +24,7 @@ export const en = {
     closeMenu: "Close navigation menu",
     primaryNav: "Primary navigation",
     footerNav: "Footer navigation",
+    footerLanguageSwitcher: "Footer language selector",
     languageSwitcher: "Language selector",
     routeMapLabel: "Iberian journey route across four regions",
     themeToggle: "Color theme",
@@ -278,7 +279,7 @@ export const en = {
     seasonCustom: "Summer / Flexible",
     partyLabel: "Group Size",
     partyCouple: "2 Guests",
-    partySmallGroup: "4–8 Guests",
+    partySmallGroup: "3–7 Guests",
     partyPrivateClub: "8–12 Guests",
     interestLabel: "Trip Focus",
     interestGolfAndCulture: "Balanced Golf, Food & Culture",
@@ -291,6 +292,7 @@ export const en = {
     submittingCta: "Sending…",
     privacyNote: "Your details stay private and are used only to prepare your trip plan.",
     privacyLink: "Privacy Policy",
+    errorLength: "Use {limit} characters or fewer.",
     errorNameRequired: "Please enter your name so we know how to address you.",
     errorEmailInvalid: "Please enter a valid email address so we can reply.",
     errorSubmitFailed: "We could not send your inquiry right now. Please try again in a moment.",
@@ -329,7 +331,7 @@ export const en = {
     collectionEyebrow: "Routes",
     collectionHeading: "Private Golf Journeys",
     collectionLead:
-      "Small-group private routes built around championship golf, local kitchens, and small stays. Start with our inaugural Iberian route below, or inquire about custom destinations.",
+      "Explore private routes built around championship golf, local kitchens, and small hotels. Choose a journey below or ask us to plan a trip around your group.",
     emptyState:
       "No published routes are available right now. Reach out directly to plan a bespoke private itinerary.",
     viewJourneyCta: "View Full Route",
@@ -382,11 +384,10 @@ export const en = {
       lead: "Separate mornings tailored to each interest, reuniting naturally for lunch.",
       timeLabel: "Time of Day",
       golferLabel: "On the Course",
-      companionLabel: "Companion Morning",
+      companionLabel: "Off the Course",
       sharedLabel: "Together",
       slots: {
         morning: {
-          time: "08:30 – 12:30",
           golferTitle: "Morning Tee Time",
           golferBody:
             "Private transfer to the club with bags staged, range warm-up, and 18 holes before afternoon wind builds.",
@@ -395,19 +396,17 @@ export const en = {
             "A private architectural walk, historic estate opening, or morning market and craft visit.",
         },
         midday: {
-          time: "13:00 – 15:00",
           title: "Unhurried Lunch",
           body: "Reunite on a terrace for fresh local seafood, regional wines, and an unhurried afternoon.",
         },
         afternoon: {
-          time: "15:30 – 18:30",
           golferTitle: "Rest, Swim or Short Game",
           golferBody: "Return to the hotel for a swim, massage, or late-afternoon practice.",
           companionTitle: "Boat, Cellar or Quiet Hours",
           companionBody: "A coastal boat crossing, cellar tasting, or quiet time in the gardens.",
         },
         evening: {
-          time: "20:00 onwards",
+          time: "{time} onwards",
           title: "Long Regional Dinners",
           body: "Seasonal tasting menu, courtyard dinner, or neighborhood favorite, with no early bus the next morning.",
         },

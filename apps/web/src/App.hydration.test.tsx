@@ -1,3 +1,4 @@
+import { stubDialog } from "./dialog-test-utils";
 import { hydrate } from "@solidjs/web";
 import { cleanup, fireEvent, render, waitFor } from "@solidjs/testing-library";
 import { createUniqueId, flush } from "solid-js";
@@ -70,22 +71,24 @@ describe("App SSR/client hydration parity", () => {
     });
 
     const menuBtn = getByRole("button", { name: "Open navigation menu" });
-    const drawer = container.querySelector("#mobile-navigation-drawer");
+    const drawer = container.querySelector<HTMLDialogElement>("#mobile-navigation-drawer")!;
+    stubDialog(drawer);
 
     expect(menuBtn.getAttribute("aria-expanded")).toBe("false");
-    expect(drawer?.classList.contains("mobile-drawer--open")).toBe(false);
+    expect(drawer.open).toBe(false);
 
     fireEvent.click(menuBtn);
     flush();
 
     expect(menuBtn.getAttribute("aria-expanded")).toBe("true");
-    expect(drawer?.classList.contains("mobile-drawer--open")).toBe(true);
+    expect(drawer.open).toBe(true);
 
     const closeBtn = container.querySelector(".mobile-drawer__close") as HTMLButtonElement;
+    expect(document.activeElement).toBe(closeBtn);
     fireEvent.click(closeBtn);
     flush();
 
     expect(menuBtn.getAttribute("aria-expanded")).toBe("false");
-    expect(drawer?.classList.contains("mobile-drawer--open")).toBe(false);
+    expect(drawer.open).toBe(false);
   });
 });

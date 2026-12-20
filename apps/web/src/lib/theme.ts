@@ -62,7 +62,7 @@ function syncThemeColorMeta(preference: ThemePreference): void {
   meta.dataset.themeOverride = "true";
   meta.content = THEME_COLORS[preference];
   if (!existing) {
-    document.head.append(meta);
+    document.head.prepend(meta);
   }
 }
 

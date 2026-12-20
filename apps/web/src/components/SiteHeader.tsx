@@ -23,9 +23,6 @@ const LOCALE_SHORT_LABELS: Record<Locale, string> = {
 
 const DRAWER_ID = "mobile-navigation-drawer";
 
-const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
 export function SiteHeader() {
   const { locale, t, localizePath } = useI18n();
   const { theme, cycleTheme } = useTheme();
@@ -55,10 +52,10 @@ export function SiteHeader() {
   let menuBtnRef: HTMLButtonElement | undefined;
   let closeBtnRef: HTMLButtonElement | undefined;
   let drawerPanelRef: HTMLDialogElement | undefined;
-  let wasMenuOpen = false;
 
   const pathname = createMemo(() => location?.().pathname ?? "/");
   const canonicalPath = createMemo(() => stripLocalePrefix(pathname()));
+  const languagePath = () => location?.().href ?? "/";
   const isHomeRoute = createMemo(() => canonicalPath() === "/");
   const headerClass = createMemo(() => {
     const classes = ["site-header"];
@@ -122,63 +119,21 @@ export function SiteHeader() {
     },
   );
 
-  const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      setMenuOpen(false);
-      return;
-    }
-
-    if (event.key === "Tab" && drawerPanelRef) {
-      const focusable = Array.from(
-        drawerPanelRef.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-      ).filter((el) => el.tabIndex >= 0);
-
-      if (focusable.length === 0) {
-        event.preventDefault();
-        return;
-      }
-
-      const first = focusable[0];
-      const last = focusable.at(-1);
-      const active = document.activeElement;
-
-      if (event.shiftKey) {
-        if (active === first || !drawerPanelRef.contains(active)) {
-          event.preventDefault();
-          last?.focus();
-        }
-      } else if (active === last || !drawerPanelRef.contains(active)) {
-        event.preventDefault();
-        first?.focus();
-      }
-    }
-  };
-
   createEffect(
     () => menuOpen(),
     (isOpen) => {
-      if (isServer || typeof window === "undefined" || typeof document === "undefined") {
-        return;
-      }
+      const dialog = drawerPanelRef;
+      if (!isOpen || !dialog || isServer) return;
 
-      if (!isOpen) {
-        if (wasMenuOpen) {
-          wasMenuOpen = false;
-          menuBtnRef?.focus();
-        }
-        return;
-      }
-
-      wasMenuOpen = true;
+      dialog.showModal();
+      closeBtnRef?.focus();
       const previousOverflow = document.body.style.overflow;
       document.body.style.overflow = "hidden";
-      closeBtnRef?.focus();
-      window.addEventListener("keydown", handleKeyDown);
 
       return () => {
+        dialog.close();
         document.body.style.overflow = previousOverflow;
-        window.removeEventListener("keydown", handleKeyDown);
+        menuBtnRef?.focus();
       };
     },
   );
@@ -206,7 +161,7 @@ export function SiteHeader() {
                           : "site-header__nav-link"
                       }
                       href={localizePath(item.path)}
-                      aria-current={isNavActive(item.path) ? "page" : undefined}
+                      aria-current={canonicalPath() === item.path ? "page" : undefined}
                     >
                       {t(item.labelKey)}
                     </a>
@@ -226,7 +181,7 @@ export function SiteHeader() {
                         ? "locale-switcher__link locale-switcher__link--active"
                         : "locale-switcher__link"
                     }
-                    href={localizePath(canonicalPath(), targetLocale)}
+                    href={localizePath(languagePath(), targetLocale)}
                     hreflang={targetLocale}
                     lang={targetLocale}
                     aria-current={locale() === targetLocale ? "true" : undefined}
@@ -270,28 +225,24 @@ export function SiteHeader() {
         </div>
       </header>
 
-      <div
+      <dialog
+        ref={(el) => {
+          drawerPanelRef = el;
+        }}
         id={DRAWER_ID}
-        class={menuOpen() ? "mobile-drawer mobile-drawer--open" : "mobile-drawer"}
-        aria-hidden={menuOpen() ? undefined : "true"}
+        class="mobile-drawer"
+        aria-label={t("a11y.primaryNav")}
+        onCancel={closeMenu}
       >
         <button
           type="button"
           class="mobile-drawer__backdrop"
           aria-label={t("a11y.closeMenu")}
-          tabindex={menuOpen() ? 0 : -1}
+          tabindex={-1}
           onClick={closeMenu}
         />
 
-        <dialog
-          ref={(el) => {
-            drawerPanelRef = el;
-          }}
-          class="mobile-drawer__panel"
-          open={menuOpen()}
-          aria-modal="true"
-          aria-label={t("a11y.primaryNav")}
-        >
+        <div class="mobile-drawer__panel">
           <div class="mobile-drawer__header">
             <a class="site-header__brand" href={localizePath("/")} onClick={closeMenu}>
               <BrandMark />
@@ -332,7 +283,7 @@ export function SiteHeader() {
                   <a
                     class="mobile-drawer__link"
                     href={localizePath(item.path)}
-                    aria-current={isNavActive(item.path) ? "page" : undefined}
+                    aria-current={canonicalPath() === item.path ? "page" : undefined}
                     onClick={closeMenu}
                   >
                     <span class="mobile-drawer__link-number" aria-hidden="true">
@@ -408,7 +359,7 @@ export function SiteHeader() {
                           ? "locale-switcher__link locale-switcher__link--active"
                           : "locale-switcher__link"
                       }
-                      href={localizePath(canonicalPath(), targetLocale)}
+                      href={localizePath(languagePath(), targetLocale)}
                       hreflang={targetLocale}
                       lang={targetLocale}
                       aria-current={locale() === targetLocale ? "true" : undefined}
@@ -487,8 +438,8 @@ export function SiteHeader() {
               </button>
             </div>
           </div>
-        </dialog>
-      </div>
+        </div>
+      </dialog>
     </>
   );
 }

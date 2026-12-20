@@ -48,6 +48,7 @@
     --color-text-on-dark-muted: var(--primitive-forest-200);
     --color-border: var(--primitive-neutral-200);
     --color-border-strong: var(--primitive-neutral-300);
+    --color-control-border: var(--primitive-neutral-500);
     --color-border-on-dark: var(--primitive-border-on-dark);
     --color-border-on-dark-strong: var(--primitive-border-on-dark-strong);
     --color-surface-on-dark: var(--primitive-surface-on-dark);
@@ -163,6 +164,7 @@
       --color-text-on-dark-muted: GrayText;
       --color-border: CanvasText;
       --color-border-strong: CanvasText;
+      --color-control-border: CanvasText;
       --color-border-on-dark: CanvasText;
       --color-border-on-dark-strong: CanvasText;
       --color-surface-on-dark: Canvas;

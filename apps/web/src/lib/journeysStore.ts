@@ -29,7 +29,7 @@ function ensureJourneysLoaded(): void {
       }
 
       const payload = (await response.json()) as { journeys?: Journey[] };
-      if (Array.isArray(payload.journeys) && payload.journeys.length > 0) {
+      if (Array.isArray(payload.journeys)) {
         setCachedJourneys(payload.journeys);
       }
       hasFetched = true;

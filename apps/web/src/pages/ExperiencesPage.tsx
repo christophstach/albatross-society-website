@@ -59,7 +59,15 @@ const EXPERIENCE_FEATURES: readonly ExperienceFeatureData[] = [
 ];
 
 export default function ExperiencesPage() {
-  const { locale, t, localizePath } = useI18n();
+  const { locale, t, localizePath, formatDate } = useI18n();
+  // These are local wall-clock times in the itinerary, independent of the visitor’s time zone.
+  const time = (hour: number, minute = 0) =>
+    formatDate(Date.UTC(2000, 0, 1, hour, minute), {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZone: "UTC",
+    });
   const siteMedia = useSiteMedia();
 
   return (
@@ -99,7 +107,7 @@ export default function ExperiencesPage() {
                     width={960}
                     height={640}
                     alt={resolveMediaAlt(image(), locale(), t(golf.imageAltKey))}
-                    loading="lazy"
+                    fetchpriority="high"
                     decoding="async"
                   />
                 </figure>
@@ -226,7 +234,7 @@ export default function ExperiencesPage() {
             <tbody class="parallel-timeline__body">
               <tr class="parallel-timeline__row">
                 <th scope="row" class="parallel-timeline__time">
-                  {t("experiencesPage.timeline.slots.morning.time")}
+                  {time(8, 30)} – {time(12, 30)}
                 </th>
                 <td class="parallel-timeline__track">
                   <span class="parallel-timeline__track-label" aria-hidden="true">
@@ -254,7 +262,7 @@ export default function ExperiencesPage() {
 
               <tr class="parallel-timeline__row parallel-timeline__row--shared">
                 <th scope="row" class="parallel-timeline__time">
-                  {t("experiencesPage.timeline.slots.midday.time")}
+                  {time(13)} – {time(15)}
                 </th>
                 <td class="parallel-timeline__track" colspan={2}>
                   <span class="parallel-timeline__track-label">
@@ -271,7 +279,7 @@ export default function ExperiencesPage() {
 
               <tr class="parallel-timeline__row">
                 <th scope="row" class="parallel-timeline__time">
-                  {t("experiencesPage.timeline.slots.afternoon.time")}
+                  {time(15, 30)} – {time(18, 30)}
                 </th>
                 <td class="parallel-timeline__track">
                   <span class="parallel-timeline__track-label" aria-hidden="true">
@@ -299,7 +307,7 @@ export default function ExperiencesPage() {
 
               <tr class="parallel-timeline__row parallel-timeline__row--shared">
                 <th scope="row" class="parallel-timeline__time">
-                  {t("experiencesPage.timeline.slots.evening.time")}
+                  {t("experiencesPage.timeline.slots.evening.time", { time: time(20) })}
                 </th>
                 <td class="parallel-timeline__track" colspan={2}>
                   <span class="parallel-timeline__track-label">

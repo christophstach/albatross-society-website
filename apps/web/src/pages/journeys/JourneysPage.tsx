@@ -75,7 +75,9 @@ export default function JourneysPage() {
                   : "journey-catalog"
               }
             >
-              <For each={publishedJourneys()}>{(journey) => <JourneyCard journey={journey} />}</For>
+              <For each={publishedJourneys()}>
+                {(journey, index) => <JourneyCard journey={journey} priority={index() === 0} />}
+              </For>
             </div>
           </Show>
         </div>

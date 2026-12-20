@@ -1,9 +1,11 @@
+import { stubDialog } from "../dialog-test-utils";
 import { cleanup, fireEvent, render, waitFor } from "@solidjs/testing-library";
 import { flush, type Component } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FaqAccordion } from "../components/FaqAccordion";
 import { IberiaRouteMap } from "../components/IberiaRouteMap";
 import { InquiryForm } from "../components/InquiryForm";
+import { JourneyDetail } from "../components/JourneyDetail";
 import { JourneyCard } from "../components/JourneyCard";
 import { RouteMap } from "../components/RouteMap";
 import { SiteHeader } from "../components/SiteHeader";
@@ -146,6 +148,8 @@ describe("HomePage", () => {
       expect(h1s).toHaveLength(1);
       expect(getByRole("heading", { level: 1, name: heading })).toBeTruthy();
 
+      expect(container.querySelector("h3.journey-card__title")).toBeTruthy();
+      expect(container.querySelector(".journey-card__image")?.getAttribute("loading")).toBe("lazy");
       expect(container.querySelector(`a[href="${journeysHref}"]`)).toBeTruthy();
       expect(container.querySelector(`a[href="${journeysHref}/across-iberia"]`)).toBeTruthy();
       expect(container.querySelector(`a[href="${inquireHref}"]`)).toBeTruthy();
@@ -233,7 +237,7 @@ describe("InquiryForm", () => {
       if (url.includes("/api/inquiries")) {
         return Response.json({ ok: true, id: "inq-test-1" }, { status: 201 });
       }
-      return Response.json({ journeys: [] }, { status: 200 });
+      return Response.json({ journeys: [ACROSS_IBERIA_JOURNEY] }, { status: 200 });
     });
 
     const { getByRole, getByLabelText, getAllByRole, queryAllByRole } = render(() => (
@@ -264,7 +268,9 @@ describe("InquiryForm", () => {
     flush();
 
     await waitFor(() => {
-      expect(getByRole("heading", { level: 3, name: "Thank You — Your Note Is In" })).toBeTruthy();
+      expect(document.activeElement).toBe(
+        getByRole("heading", { level: 3, name: "Thank You — Your Note Is In" }),
+      );
     });
 
     const postCall = fetchMock.mock.calls.find(
@@ -283,8 +289,33 @@ describe("InquiryForm", () => {
     fireEvent.click(getByRole("button", { name: "Send Another Note" }));
     flush();
 
+    expect(document.activeElement).toBe(getByLabelText("Your Name"));
     expect((getByLabelText("Your Name") as HTMLInputElement).value).toBe("");
     expect((getByLabelText("Email Address") as HTMLInputElement).value).toBe("");
+  });
+
+  it("checks server limits before sending, including the trip focus prefix", () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({}));
+    const { getByLabelText, getByRole, getAllByRole } = render(() => <InquiryForm />);
+    const name = getByLabelText("Your Name");
+    const email = getByLabelText("Email Address");
+    const message = getByLabelText("Notes & Courses on Your List");
+    const submit = getByRole("button", { name: "Send Inquiry" });
+    fireEvent.input(name, { target: { value: "A".repeat(121) } });
+    fireEvent.input(email, { target: { value: "a".repeat(195) + "@b.com" } });
+    fireEvent.input(message, { target: { value: "m".repeat(4000) } });
+    flush();
+    fireEvent.click(submit);
+    flush();
+    expect(getAllByRole("alert")).toHaveLength(3);
+    expect(document.activeElement).toBe(name);
+    fireEvent.input(name, { target: { value: "Claire" } });
+    fireEvent.input(email, { target: { value: "claire@example.com" } });
+    flush();
+    fireEvent.click(submit);
+    flush();
+    expect(document.activeElement).toBe(message);
+    expect(fetchMock.mock.calls.some(([url]) => url === "/api/inquiries")).toBe(false);
   });
 
   it("renders published journeys plus bespoke option and honors initialJourney preselection", () => {
@@ -320,7 +351,7 @@ describe("InquiryForm", () => {
       if (url.includes("/api/inquiries")) {
         return Response.json({ ok: true, id: "inq-emphasis-1" }, { status: 201 });
       }
-      return Response.json({ journeys: [] }, { status: 200 });
+      return Response.json({ journeys: [ACROSS_IBERIA_JOURNEY] }, { status: 200 });
     });
 
     const { getByRole, getByLabelText } = render(() => (
@@ -332,7 +363,7 @@ describe("InquiryForm", () => {
     fireEvent.input(getByLabelText("Your Name"), { target: { value: "Daniel Tan" } });
     fireEvent.input(getByLabelText("Email Address"), { target: { value: "daniel@example.com" } });
     fireEvent.click(getByLabelText(/Autumn/i));
-    fireEvent.click(getByLabelText(/4–8 Guests/i));
+    fireEvent.click(getByLabelText(/3–7 Guests/i));
     fireEvent.change(getByLabelText("Trip Focus"), {
       target: { value: "parallel-program" },
     });
@@ -345,7 +376,9 @@ describe("InquiryForm", () => {
     flush();
 
     await waitFor(() => {
-      expect(getByRole("heading", { level: 3, name: "Thank You — Your Note Is In" })).toBeTruthy();
+      expect(document.activeElement).toBe(
+        getByRole("heading", { level: 3, name: "Thank You — Your Note Is In" }),
+      );
     });
 
     const postCall = fetchMock.mock.calls.find(
@@ -398,7 +431,7 @@ describe("FaqAccordion", () => {
 });
 
 describe("SiteHeader", () => {
-  it("opens and closes the mobile drawer via hamburger button, close button, and Escape", () => {
+  it("opens and closes the mobile drawer via hamburger button, close button, and native cancel", () => {
     const { getByRole, container } = render(() => (
       <I18nProvider locale="en">
         <SiteHeader />
@@ -406,31 +439,33 @@ describe("SiteHeader", () => {
     ));
 
     const menuBtn = getByRole("button", { name: "Open navigation menu" });
-    const drawer = container.querySelector("#mobile-navigation-drawer");
+    const drawer = container.querySelector<HTMLDialogElement>("#mobile-navigation-drawer")!;
+    stubDialog(drawer);
 
     expect(menuBtn.getAttribute("aria-expanded")).toBe("false");
-    expect(drawer?.classList.contains("mobile-drawer--open")).toBe(false);
+    expect(drawer.open).toBe(false);
 
     fireEvent.click(menuBtn);
     flush();
 
     expect(menuBtn.getAttribute("aria-expanded")).toBe("true");
-    expect(drawer?.classList.contains("mobile-drawer--open")).toBe(true);
+    expect(drawer.open).toBe(true);
 
     const closeBtn = container.querySelector(".mobile-drawer__close") as HTMLButtonElement;
+    expect(document.activeElement).toBe(closeBtn);
     fireEvent.click(closeBtn);
     flush();
 
     expect(menuBtn.getAttribute("aria-expanded")).toBe("false");
-    expect(drawer?.classList.contains("mobile-drawer--open")).toBe(false);
+    expect(drawer.open).toBe(false);
 
     fireEvent.click(menuBtn);
     flush();
-    expect(drawer?.classList.contains("mobile-drawer--open")).toBe(true);
+    expect(drawer.open).toBe(true);
 
-    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent(drawer, new Event("cancel"));
     flush();
-    expect(drawer?.classList.contains("mobile-drawer--open")).toBe(false);
+    expect(drawer.open).toBe(false);
   });
 });
 
@@ -490,6 +525,30 @@ describe("Dedicated subpages and localized re-exports", () => {
     },
   );
 
+  it("omits empty journey facts, stops and inclusions", () => {
+    const empty = { en: "", "zh-Hans": "", "zh-Hant": "" };
+    const journey = { ...ACROSS_IBERIA_JOURNEY, season: empty, stops: [], inclusions: [] };
+    const { container } = render(() => <JourneyDetail journey={journey} />);
+    expect(container.querySelectorAll(".journey-facts__item")).toHaveLength(3);
+    expect(container.querySelector("#journey-itinerary-heading")).toBeNull();
+    expect(container.querySelector("#journey-inclusions-heading")).toBeNull();
+  });
+
+  it("respects an empty published catalog without advertising a fallback trip", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ journeys: [] }));
+    const { container } = render(() => (
+      <>
+        <HomePage />
+        <JourneysPage />
+      </>
+    ));
+    await waitFor(() => {
+      expect(container.querySelector(".journey-card")).toBeNull();
+      expect(container.querySelector("#home-route-heading")).toBeNull();
+      expect(container.textContent).toContain("No published routes");
+    });
+  });
+
   it("renders JourneysPage catalog with single-tour modifier, card links, and bespoke section", () => {
     const { container } = render(() => (
       <I18nProvider locale="en">
@@ -498,6 +557,10 @@ describe("Dedicated subpages and localized re-exports", () => {
     ));
 
     expect(container.querySelector(".journey-catalog.journey-catalog--single")).toBeTruthy();
+    expect(container.querySelector("h2.journey-card__title")).toBeTruthy();
+    expect(container.querySelector(".journey-card__image")?.getAttribute("fetchpriority")).toBe(
+      "high",
+    );
     expect(container.querySelector(".journey-card__kicker")?.textContent).toBe(
       "Portugal & Spain · 10–14 Days",
     );

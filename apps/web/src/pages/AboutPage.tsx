@@ -56,7 +56,7 @@ export default function AboutPage() {
       <section class="page-hero" aria-labelledby="about-page-heading">
         <div class="container">
           <span class="page-hero__eyebrow">{t("aboutPage.eyebrow")}</span>
-          <h1 id="about-page-heading" class="page-hero__title">
+          <h1 translate="no" id="about-page-heading" class="page-hero__title">
             {t("aboutPage.heading")}
           </h1>
           <p class="page-hero__lead">{t("aboutPage.lead")}</p>
@@ -83,7 +83,7 @@ export default function AboutPage() {
                   locale(),
                   t("experiences.items.stays.imageAlt"),
                 )}
-                loading="lazy"
+                fetchpriority="high"
                 decoding="async"
               />
             </figure>

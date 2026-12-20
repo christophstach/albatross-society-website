@@ -4,6 +4,12 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
+import {
+  EMAIL_PATTERN,
+  MAX_NAME_LENGTH,
+  MAX_EMAIL_LENGTH,
+  MAX_MESSAGE_LENGTH,
+} from "../content/inquiry.ts";
 import type { AppDb } from "../db/client.ts";
 import { inquiries, type InquiryRow, type InquiryStatus } from "../db/schema.ts";
 import { DEFAULT_LOCALE, isLocale, normalizeLocale, type Locale } from "../i18n/config.ts";
@@ -45,15 +51,11 @@ export type ValidationResult<T> =
   | { readonly ok: true; readonly data: T }
   | { readonly ok: false; readonly error: string };
 
-const MAX_NAME_LENGTH = 120;
-const MAX_EMAIL_LENGTH = 200;
 const MAX_SLUG_LENGTH = 80;
 const MAX_GROUP_SIZE_LENGTH = 80;
 const MAX_PREFERRED_SEASON_LENGTH = 120;
-const MAX_MESSAGE_LENGTH = 4000;
 const MAX_ADMIN_NOTES_LENGTH = 4000;
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export const InquiryStatusSchema = Schema.Literals(["new", "contacted", "archived"]);

@@ -1,6 +1,6 @@
-import { isServer } from "@solidjs/web";
-import { For, createEffect, createSignal } from "solid-js";
+import { For, createSignal } from "solid-js";
 import { useI18n } from "../i18n";
+import { useOptionalLocation, useReplaceSearchParam } from "../lib/router-hooks";
 
 const FAQ_ITEMS = [
   {
@@ -36,46 +36,18 @@ export interface FaqAccordionProps {
 
 export function FaqAccordion(props: FaqAccordionProps) {
   const { t } = useI18n();
-  const [openId, setOpenId] = createSignal<string | null>(FAQ_ITEMS[0].id);
-
-  createEffect(
-    () => !isServer,
-    (isClient) => {
-      if (!isClient || typeof window === "undefined") {
-        return;
-      }
-      const paramFaq = new URLSearchParams(window.location.search).get("faq");
-      if (paramFaq && FAQ_ITEMS.some((item) => item.id === paramFaq)) {
-        setOpenId(paramFaq);
-      }
-    },
-  );
-
-  const syncFaqToUrl = (nextId: string | null) => {
-    if (isServer || typeof window === "undefined") {
-      return;
-    }
-    try {
-      const url = new URL(window.location.href);
-      if (nextId && nextId !== FAQ_ITEMS[0].id) {
-        url.searchParams.set("faq", nextId);
-      } else {
-        url.searchParams.delete("faq");
-      }
-      window.history.replaceState(
-        window.history.state,
-        "",
-        `${url.pathname}${url.search}${url.hash}`,
-      );
-    } catch {
-      // Ignore history restrictions in non-standard environments.
-    }
-  };
+  const location = useOptionalLocation();
+  const replaceParam = useReplaceSearchParam();
+  const [openId, setOpenId] = createSignal<string | null>(() => {
+    const id = new URLSearchParams(location?.().searchStr).get("faq");
+    if (id === "none") return null;
+    return FAQ_ITEMS.find((item) => item.id === id)?.id ?? FAQ_ITEMS[0].id;
+  });
 
   const toggleItem = (id: string) => {
     const next = openId() === id ? null : id;
     setOpenId(next);
-    syncFaqToUrl(next);
+    replaceParam("faq", next ?? "none");
   };
 
   const prefix = () => props.idPrefix ?? "faq";
@@ -90,7 +62,7 @@ export function FaqAccordion(props: FaqAccordionProps) {
 
           return (
             <div class="faq-item">
-              <h3 style={{ margin: "0" }}>
+              <h3>
                 <button
                   id={triggerId()}
                   type="button"
@@ -110,8 +82,10 @@ export function FaqAccordion(props: FaqAccordionProps) {
                       stroke-width="1.75"
                       stroke-linecap="round"
                     >
-                      <line x1="12" y1="5" x2="12" y2="19" />
-                      <line x1="5" y1="12" x2="19" y2="12" />
+                      <g>
+                        <line x1="12" y1="5" x2="12" y2="19" />
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                      </g>
                     </svg>
                   </span>
                 </button>

@@ -1,6 +1,7 @@
 import { BrandMark } from "@albatross/ui";
-import { For, createMemo } from "solid-js";
+import { For, Show, createMemo } from "solid-js";
 import { LOCALE_METADATA, SUPPORTED_LOCALES, stripLocalePrefix, useI18n } from "../i18n";
+import { usePublishedJourneys } from "../lib/journeysStore";
 import { useOptionalLocation } from "../lib/router-hooks";
 import { useTheme } from "../lib/theme";
 
@@ -9,7 +10,8 @@ export function SiteFooter() {
   const { theme, cycleTheme } = useTheme();
   const location = useOptionalLocation();
 
-  const canonicalPath = createMemo(() => stripLocalePrefix(location?.().pathname ?? "/"));
+  const publishedJourneys = usePublishedJourneys();
+  const canonicalPath = createMemo(() => stripLocalePrefix(location?.().href ?? "/"));
 
   const themeLabel = createMemo(() => {
     const current = theme();
@@ -52,11 +54,15 @@ export function SiteFooter() {
                     {t("nav.experiences")}
                   </a>
                 </li>
-                <li>
-                  <a class="site-footer__link" href={localizePath("/journeys/across-iberia")}>
-                    {t("footer.exploreJourney")}
-                  </a>
-                </li>
+                <Show
+                  when={publishedJourneys().some((journey) => journey.slug === "across-iberia")}
+                >
+                  <li>
+                    <a class="site-footer__link" href={localizePath("/journeys/across-iberia")}>
+                      {t("footer.exploreJourney")}
+                    </a>
+                  </li>
+                </Show>
               </ul>
             </div>
 
@@ -87,7 +93,7 @@ export function SiteFooter() {
           <p class="site-footer__legal">{t("footer.copyright")}</p>
 
           <div class="site-footer__utilities">
-            <nav class="site-footer__locales" aria-label={t("a11y.languageSwitcher")}>
+            <nav class="site-footer__locales" aria-label={t("a11y.footerLanguageSwitcher")}>
               <For each={SUPPORTED_LOCALES}>
                 {(targetLocale) => (
                   <a

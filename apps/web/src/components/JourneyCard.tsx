@@ -6,6 +6,8 @@ import { resolveMediaAlt, useSiteMedia } from "../lib/siteMediaStore";
 
 export interface JourneyCardProps {
   readonly journey: Journey;
+  readonly priority?: boolean;
+  readonly headingLevel?: 2 | 3;
 }
 
 export function JourneyCard(props: JourneyCardProps) {
@@ -32,6 +34,10 @@ export function JourneyCard(props: JourneyCardProps) {
     return [region, duration].filter(Boolean).join(" · ");
   };
 
+  const titleLink = () => (
+    <a href={detailHref()}>{getLocalizedText(props.journey.title, locale())}</a>
+  );
+
   return (
     <article class="journey-card">
       <Show when={coverImage()}>
@@ -51,7 +57,8 @@ export function JourneyCard(props: JourneyCardProps) {
                   locale(),
                   getLocalizedText(props.journey.title, locale()),
                 )}
-                loading="lazy"
+                loading={props.priority ? "eager" : "lazy"}
+                fetchpriority={props.priority ? "high" : "auto"}
                 decoding="async"
               />
             </div>
@@ -62,11 +69,16 @@ export function JourneyCard(props: JourneyCardProps) {
       <div class="journey-card__body">
         <Show when={kicker()}>{(meta) => <span class="journey-card__kicker">{meta()}</span>}</Show>
 
-        <h2 class="journey-card__title">
-          <a href={detailHref()}>{getLocalizedText(props.journey.title, locale())}</a>
-        </h2>
+        <Show
+          when={props.headingLevel === 3}
+          fallback={<h2 class="journey-card__title">{titleLink()}</h2>}
+        >
+          <h3 class="journey-card__title">{titleLink()}</h3>
+        </Show>
 
-        <p class="journey-card__summary">{getLocalizedText(props.journey.summary, locale())}</p>
+        <Show when={getLocalizedText(props.journey.summary, locale()).trim()}>
+          {(summary) => <p class="journey-card__summary">{summary()}</p>}
+        </Show>
 
         <div class="journey-card__actions">
           <a class="btn btn--primary" href={detailHref()}>

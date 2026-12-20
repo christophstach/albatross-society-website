@@ -1,4 +1,4 @@
-import { For } from "solid-js";
+import { For, Show } from "solid-js";
 import { useI18n, type TranslationKey } from "../i18n";
 import { SeoHead } from "../lib/SeoHead";
 
@@ -40,7 +40,7 @@ const PRIVACY_UPDATED_ISO = "2026-04-01";
 const PRIVACY_UPDATED_DATE = new Date(`${PRIVACY_UPDATED_ISO}T00:00:00Z`);
 
 export default function PrivacyPage() {
-  const { t, formatDate } = useI18n();
+  const { t, formatDate, localizePath } = useI18n();
 
   return (
     <>
@@ -83,6 +83,9 @@ export default function PrivacyPage() {
                 >
                   <h2 id={`privacy-section-${section.id}`}>{t(section.titleKey)}</h2>
                   <p>{t(section.bodyKey)}</p>
+                  <Show when={section.id === "contact"}>
+                    <a href={localizePath("/inquire")}>{t("inquirePage.heading")}</a>
+                  </Show>
                 </article>
               )}
             </For>

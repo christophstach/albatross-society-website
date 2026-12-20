@@ -1,11 +1,16 @@
 import { isServer } from "@solidjs/web";
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
+import {
+  EMAIL_PATTERN,
+  MAX_NAME_LENGTH,
+  MAX_EMAIL_LENGTH,
+  MAX_MESSAGE_LENGTH,
+} from "../content/inquiry";
 import { getLocalizedText } from "../content/journeys";
 import { useI18n } from "../i18n";
 import { usePublishedJourneys } from "../lib/journeysStore";
-import { useOptionalLocation } from "../lib/router-hooks";
+import { useOptionalLocation, useReplaceSearchParam } from "../lib/router-hooks";
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const BESPOKE_JOURNEY_VALUE = "bespoke";
 
 function handleBeforeUnload(event: BeforeUnloadEvent): void {
@@ -49,8 +54,9 @@ function resolveJourneySelection(
 }
 
 export function InquiryForm(props: InquiryFormProps) {
-  const { locale, t, localizePath } = useI18n();
+  const { locale, t, localizePath, formatNumber } = useI18n();
   const location = useOptionalLocation();
+  const replaceParam = useReplaceSearchParam();
 
   const publishedJourneys = usePublishedJourneys();
 
@@ -77,19 +83,52 @@ export function InquiryForm(props: InquiryFormProps) {
   const [interest, setInterest] = createSignal("golf-and-culture");
   const [message, setMessage] = createSignal("");
 
-  const [nameError, setNameError] = createSignal(false);
-  const [emailError, setEmailError] = createSignal(false);
+  const [attempted, setAttempted] = createSignal(false);
+  const emphasisPrefix = createMemo(() => {
+    const key =
+      INTEREST_LABEL_KEYS[interest() as keyof typeof INTEREST_LABEL_KEYS] ??
+      "inquiry.interestGolfAndCulture";
+    return `[Emphasis: ${t(key)}]`;
+  });
+  const lengthError = (value: string, limit: number) =>
+    value.trim().length > limit ? t("inquiry.errorLength", { limit: formatNumber(limit) }) : "";
+  const nameError = () =>
+    lengthError(name(), MAX_NAME_LENGTH) ||
+    (attempted() && !name().trim() ? t("inquiry.errorNameRequired") : "");
+  const emailError = () =>
+    lengthError(email(), MAX_EMAIL_LENGTH) ||
+    (attempted() && !EMAIL_PATTERN.test(email().trim()) ? t("inquiry.errorEmailInvalid") : "");
+  const messageError = () =>
+    lengthError(message(), MAX_MESSAGE_LENGTH - emphasisPrefix().length - 2);
   const [submitting, setSubmitting] = createSignal(false);
   const [submitError, setSubmitError] = createSignal<string | null>(null);
   const [submitted, setSubmitted] = createSignal(false);
 
   let nameInputRef: HTMLInputElement | undefined;
   let emailInputRef: HTMLInputElement | undefined;
+  let messageInputRef: HTMLTextAreaElement | undefined;
+  let successRef: HTMLHeadingElement | undefined;
+  createEffect(
+    () => submitted(),
+    (success, previous) => {
+      if (success) {
+        successRef?.focus();
+        successRef?.scrollIntoView?.({ block: "center" });
+      } else if (previous) {
+        nameInputRef?.focus();
+      }
+    },
+  );
 
   const isDirty = createMemo(
     () =>
       !submitted() &&
-      (name().trim().length > 0 || email().trim().length > 0 || message().trim().length > 0),
+      (name().trim().length > 0 ||
+        email().trim().length > 0 ||
+        message().trim().length > 0 ||
+        season() !== "spring" ||
+        party() !== "couple" ||
+        interest() !== "golf-and-culture"),
   );
 
   createEffect(
@@ -110,22 +149,6 @@ export function InquiryForm(props: InquiryFormProps) {
 
   const fieldId = (field: string) => `${props.idPrefix ?? "inquiry"}-${field}`;
 
-  const handleNameInput = (value: string) => {
-    setName(value);
-    setSubmitError(null);
-    if (nameError() && value.trim().length > 0) {
-      setNameError(false);
-    }
-  };
-
-  const handleEmailInput = (value: string) => {
-    setEmail(value);
-    setSubmitError(null);
-    if (emailError() && EMAIL_PATTERN.test(value.trim())) {
-      setEmailError(false);
-    }
-  };
-
   const handleSubmit = async (event: SubmitEvent) => {
     event.preventDefault();
 
@@ -135,32 +158,27 @@ export function InquiryForm(props: InquiryFormProps) {
 
     const trimmedName = name().trim();
     const trimmedEmail = email().trim();
-    const isNameInvalid = trimmedName.length === 0;
-    const isEmailInvalid = !EMAIL_PATTERN.test(trimmedEmail);
-
-    setNameError(isNameInvalid);
-    setEmailError(isEmailInvalid);
+    setAttempted(true);
     setSubmitError(null);
-
-    if (isNameInvalid || isEmailInvalid) {
-      if (isNameInvalid) {
-        nameInputRef?.focus();
-      } else {
-        emailInputRef?.focus();
-      }
+    const invalidField =
+      !trimmedName || nameError()
+        ? nameInputRef
+        : !EMAIL_PATTERN.test(trimmedEmail) || emailError()
+          ? emailInputRef
+          : messageError()
+            ? messageInputRef
+            : undefined;
+    if (invalidField) {
+      invalidField.focus();
       return;
     }
 
     const activeJourney = journey();
     const journeySlug = activeJourney === BESPOKE_JOURNEY_VALUE ? null : activeJourney;
-    const interestKey =
-      INTEREST_LABEL_KEYS[interest() as keyof typeof INTEREST_LABEL_KEYS] ??
-      "inquiry.interestGolfAndCulture";
-    const emphasisPrefix = `[Emphasis: ${t(interestKey)}]`;
     const trimmedMessage = message().trim();
     const submittedMessage = trimmedMessage
-      ? `${emphasisPrefix}\n\n${trimmedMessage}`
-      : emphasisPrefix;
+      ? `${emphasisPrefix()}\n\n${trimmedMessage}`
+      : emphasisPrefix();
 
     setSubmitting(true);
 
@@ -203,8 +221,7 @@ export function InquiryForm(props: InquiryFormProps) {
     setParty("couple");
     setInterest("golf-and-culture");
     setMessage("");
-    setNameError(false);
-    setEmailError(false);
+    setAttempted(false);
     setSubmitError(null);
     setSubmitted(false);
   };
@@ -213,18 +230,31 @@ export function InquiryForm(props: InquiryFormProps) {
     <Show
       when={!submitted()}
       fallback={
-        <output class="inquiry-success" aria-live="polite">
-          <h3 class="inquiry-success__title">{t("inquiry.successTitle")}</h3>
+        <div class="inquiry-success" aria-live="polite">
+          <h3
+            ref={(el) => {
+              successRef = el;
+            }}
+            tabindex={-1}
+            class="inquiry-success__title"
+          >
+            {t("inquiry.successTitle")}
+          </h3>
           <p class="inquiry-success__body">{t("inquiry.successBody")}</p>
           <div>
             <button type="button" class="btn btn--secondary" onClick={handleReset}>
               {t("inquiry.successReset")}
             </button>
           </div>
-        </output>
+        </div>
       }
     >
-      <form class="inquiry-form" novalidate onSubmit={(event) => void handleSubmit(event)}>
+      <form
+        class="inquiry-form"
+        novalidate
+        onInput={() => setSubmitError(null)}
+        onSubmit={(event) => void handleSubmit(event)}
+      >
         <div class="inquiry-form__grid">
           <div class="form-field">
             <label class="form-label" for={fieldId("name")}>
@@ -242,13 +272,13 @@ export function InquiryForm(props: InquiryFormProps) {
               required
               placeholder={t("inquiry.namePlaceholder")}
               value={name()}
-              onInput={(event) => handleNameInput(event.currentTarget.value)}
+              onInput={(event) => setName(event.currentTarget.value)}
               aria-invalid={nameError() ? "true" : undefined}
               aria-describedby={nameError() ? fieldId("name-error") : undefined}
             />
             <Show when={nameError()}>
-              <p id={fieldId("name-error")} class="form-error" role="alert">
-                {t("inquiry.errorNameRequired")}
+              <p id={fieldId("name-error")} class="form-error" role="alert" aria-live="polite">
+                {nameError()}
               </p>
             </Show>
           </div>
@@ -271,13 +301,13 @@ export function InquiryForm(props: InquiryFormProps) {
               required
               placeholder={t("inquiry.emailPlaceholder")}
               value={email()}
-              onInput={(event) => handleEmailInput(event.currentTarget.value)}
+              onInput={(event) => setEmail(event.currentTarget.value)}
               aria-invalid={emailError() ? "true" : undefined}
               aria-describedby={emailError() ? fieldId("email-error") : undefined}
             />
             <Show when={emailError()}>
-              <p id={fieldId("email-error")} class="form-error" role="alert">
-                {t("inquiry.errorEmailInvalid")}
+              <p id={fieldId("email-error")} class="form-error" role="alert" aria-live="polite">
+                {emailError()}
               </p>
             </Show>
           </div>
@@ -291,7 +321,12 @@ export function InquiryForm(props: InquiryFormProps) {
               name="journey"
               class="form-select"
               value={journey()}
-              onChange={(event) => setSelectedJourney(event.currentTarget.value)}
+              autocomplete="off"
+              onChange={(event) => {
+                const slug = event.currentTarget.value;
+                setSelectedJourney(slug);
+                replaceParam("journey", slug);
+              }}
             >
               <For each={publishedJourneys()}>
                 {(item) => (
@@ -361,6 +396,7 @@ export function InquiryForm(props: InquiryFormProps) {
             <select
               id={fieldId("interest")}
               name="interest"
+              autocomplete="off"
               class="form-select"
               value={interest()}
               onChange={(event) => setInterest(event.currentTarget.value)}
@@ -378,18 +414,29 @@ export function InquiryForm(props: InquiryFormProps) {
             <textarea
               id={fieldId("message")}
               name="message"
+              autocomplete="off"
+              ref={(el) => {
+                messageInputRef = el;
+              }}
+              aria-invalid={messageError() ? "true" : undefined}
+              aria-describedby={messageError() ? fieldId("message-error") : undefined}
               class="form-textarea"
               rows={4}
               placeholder={t("inquiry.messagePlaceholder")}
               value={message()}
               onInput={(event) => setMessage(event.currentTarget.value)}
             />
+            <Show when={messageError()}>
+              <p id={fieldId("message-error")} class="form-error" role="alert" aria-live="polite">
+                {messageError()}
+              </p>
+            </Show>
           </div>
         </div>
 
         <Show when={submitError()}>
           {(errorMessage) => (
-            <p class="form-error" role="alert">
+            <p class="form-error" role="alert" aria-live="polite">
               {errorMessage()}
             </p>
           )}

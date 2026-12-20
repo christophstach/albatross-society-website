@@ -1,6 +1,6 @@
-import { For, createMemo } from "solid-js";
+import { For, Show, createMemo } from "solid-js";
 import { JourneyCard } from "../components/JourneyCard";
-import { ACROSS_IBERIA_JOURNEY, getLocalizedText } from "../content/journeys";
+import { getLocalizedText } from "../content/journeys";
 import { resolveMediaSrcSet } from "../content/media";
 import { useI18n } from "../i18n";
 import { SeoHead } from "../lib/SeoHead";
@@ -23,8 +23,7 @@ export default function HomePage() {
     const published = all.filter((item) => item.status === "published");
     const featured = published.filter((item) => item.featured);
     if (featured.length > 0) return featured;
-    if (published.length > 0) return published;
-    return [ACROSS_IBERIA_JOURNEY];
+    return published;
   });
 
   const heroImage = createMemo(() => siteMedia()["home.hero"]);
@@ -128,29 +127,33 @@ export default function HomePage() {
       </section>
 
       {/* Section 3: Featured Journey Showcase */}
-      <section class="section section--subtle" aria-labelledby="home-route-heading">
-        <div class="container">
-          <div class="home-section-head">
-            <h2 id="home-route-heading" class="section-heading">
-              {featuredJourneys().length === 1
-                ? t("acrossIberia.eyebrow")
-                : t("journeysPage.collectionHeading")}
-            </h2>
-            <a class="text-link" href={localizePath("/journeys")}>
-              {t("journeysPage.backToJourneys")}
-            </a>
+      <Show when={featuredJourneys().length > 0}>
+        <section class="section section--subtle" aria-labelledby="home-route-heading">
+          <div class="container">
+            <div class="home-section-head">
+              <h2 id="home-route-heading" class="section-heading">
+                {featuredJourneys().length === 1
+                  ? t("acrossIberia.eyebrow")
+                  : t("journeysPage.collectionHeading")}
+              </h2>
+              <a class="text-link" href={localizePath("/journeys")}>
+                {t("journeysPage.backToJourneys")}
+              </a>
+            </div>
+            <div
+              class={
+                featuredJourneys().length === 1
+                  ? "journey-catalog journey-catalog--single"
+                  : "journey-catalog"
+              }
+            >
+              <For each={featuredJourneys()}>
+                {(journey) => <JourneyCard journey={journey} headingLevel={3} />}
+              </For>
+            </div>
           </div>
-          <div
-            class={
-              featuredJourneys().length === 1
-                ? "journey-catalog journey-catalog--single"
-                : "journey-catalog"
-            }
-          >
-            <For each={featuredJourneys()}>{(journey) => <JourneyCard journey={journey} />}</For>
-          </div>
-        </div>
-      </section>
+        </section>
+      </Show>
 
       {/* Section 4: Golf & Companions — Clean Two-Column Contrast Band */}
       <section class="section section--dark" aria-labelledby="home-companions-heading">

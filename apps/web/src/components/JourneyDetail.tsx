@@ -1,8 +1,21 @@
-import { For, Show } from "solid-js";
+import { For, Show, createMemo } from "solid-js";
 import { getLocalizedText, type Journey } from "../content/journeys";
 import { resolveMediaSrcSet } from "../content/media";
 import { useI18n } from "../i18n";
 import { resolveMediaAlt, useSiteMedia } from "../lib/siteMediaStore";
+
+const FACTS = [
+  ["region", "hero.factRegionLabel"],
+  ["duration", "journeysPage.durationLabel"],
+  ["season", "journeysPage.seasonLabel"],
+  ["groupSize", "journeysPage.groupSizeLabel"],
+] as const;
+
+const STOP_DETAILS = [
+  ["golf", "acrossIberia.golfLabel"],
+  ["culture", "acrossIberia.cultureLabel"],
+  ["stay", "acrossIberia.stayLabel"],
+] as const;
 
 export interface JourneyDetailProps {
   readonly journey: Journey;
@@ -11,6 +24,16 @@ export interface JourneyDetailProps {
 export function JourneyDetail(props: JourneyDetailProps) {
   const { locale, t, localizePath } = useI18n();
   const siteMedia = useSiteMedia();
+
+  const facts = createMemo(() =>
+    FACTS.filter(([key]) => getLocalizedText(props.journey[key], locale()).trim()),
+  );
+  const stops = createMemo(() =>
+    props.journey.stops.filter((stop) => getLocalizedText(stop.title, locale()).trim()),
+  );
+  const inclusions = createMemo(() =>
+    props.journey.inclusions.filter((item) => getLocalizedText(item.title, locale()).trim()),
+  );
 
   const inquireHref = () => localizePath(`/inquire?journey=${props.journey.slug}`);
   const coverImage = () => {
@@ -34,13 +57,15 @@ export function JourneyDetail(props: JourneyDetailProps) {
             </a>
           </nav>
 
-          <span class="page-hero__eyebrow">
-            {getLocalizedText(props.journey.eyebrow, locale())}
-          </span>
+          <Show when={getLocalizedText(props.journey.eyebrow, locale()).trim()}>
+            {(eyebrow) => <span class="page-hero__eyebrow">{eyebrow()}</span>}
+          </Show>
           <h1 id="journey-detail-heading" class="page-hero__title">
             {getLocalizedText(props.journey.title, locale())}
           </h1>
-          <p class="page-hero__lead">{getLocalizedText(props.journey.subtitle, locale())}</p>
+          <Show when={getLocalizedText(props.journey.subtitle, locale()).trim()}>
+            {(subtitle) => <p class="page-hero__lead">{subtitle()}</p>}
+          </Show>
 
           <Show when={coverImage()}>
             {(image) => {
@@ -67,99 +92,89 @@ export function JourneyDetail(props: JourneyDetailProps) {
             }}
           </Show>
 
-          <dl class="journey-facts">
-            <div class="journey-facts__item">
-              <dt class="journey-facts__label">{t("hero.factRegionLabel")}</dt>
-              <dd class="journey-facts__value">
-                {getLocalizedText(props.journey.region, locale())}
-              </dd>
-            </div>
-            <div class="journey-facts__item">
-              <dt class="journey-facts__label">{t("journeysPage.durationLabel")}</dt>
-              <dd class="journey-facts__value">
-                {getLocalizedText(props.journey.duration, locale())}
-              </dd>
-            </div>
-            <div class="journey-facts__item">
-              <dt class="journey-facts__label">{t("journeysPage.seasonLabel")}</dt>
-              <dd class="journey-facts__value">
-                {getLocalizedText(props.journey.season, locale())}
-              </dd>
-            </div>
-            <div class="journey-facts__item">
-              <dt class="journey-facts__label">{t("journeysPage.groupSizeLabel")}</dt>
-              <dd class="journey-facts__value">
-                {getLocalizedText(props.journey.groupSize, locale())}
-              </dd>
-            </div>
-          </dl>
-        </div>
-      </section>
-
-      <section class="section section--subtle" aria-labelledby="journey-itinerary-heading">
-        <div class="container">
-          <h2 id="journey-itinerary-heading" class="section-heading">
-            {t("journeysPage.itineraryHeading")}
-          </h2>
-
-          <div class="itinerary-list">
-            <For each={props.journey.stops}>
-              {(stop) => (
-                <article class="itinerary-card">
-                  <div class="itinerary-card__intro">
-                    <div class="itinerary-card__meta">
-                      <span class="itinerary-card__number">
-                        {getLocalizedText(stop.number, locale())}
-                      </span>
-                      <span class="itinerary-card__region">
-                        {getLocalizedText(stop.region, locale())}
-                      </span>
-                    </div>
-                    <h3 class="itinerary-card__title">{getLocalizedText(stop.title, locale())}</h3>
-                    <p class="itinerary-card__desc">{getLocalizedText(stop.summary, locale())}</p>
+          <Show when={facts().length > 0}>
+            <dl class="journey-facts">
+              <For each={facts()}>
+                {([key, label]) => (
+                  <div class="journey-facts__item">
+                    <dt class="journey-facts__label">{t(label)}</dt>
+                    <dd class="journey-facts__value">
+                      {getLocalizedText(props.journey[key], locale())}
+                    </dd>
                   </div>
-                  <dl class="itinerary-card__details">
-                    <div class="itinerary-card__detail-row">
-                      <dt class="inquiry-info__label">{t("acrossIberia.golfLabel")}</dt>
-                      <dd class="inquiry-info__value">{getLocalizedText(stop.golf, locale())}</dd>
-                    </div>
-                    <div class="itinerary-card__detail-row">
-                      <dt class="inquiry-info__label">{t("acrossIberia.cultureLabel")}</dt>
-                      <dd class="inquiry-info__value">
-                        {getLocalizedText(stop.culture, locale())}
-                      </dd>
-                    </div>
-                    <div class="itinerary-card__detail-row">
-                      <dt class="inquiry-info__label">{t("acrossIberia.stayLabel")}</dt>
-                      <dd class="inquiry-info__value">{getLocalizedText(stop.stay, locale())}</dd>
-                    </div>
-                  </dl>
-                </article>
-              )}
-            </For>
-          </div>
+                )}
+              </For>
+            </dl>
+          </Show>
         </div>
       </section>
 
-      <section class="section" aria-labelledby="journey-inclusions-heading">
-        <div class="container">
-          <h2 id="journey-inclusions-heading" class="section-heading">
-            {t("journeysPage.inclusionsHeading")}
-          </h2>
+      <Show when={stops().length > 0}>
+        <section class="section section--subtle" aria-labelledby="journey-itinerary-heading">
+          <div class="container">
+            <h2 id="journey-itinerary-heading" class="section-heading">
+              {t("journeysPage.itineraryHeading")}
+            </h2>
 
-          <div class="inclusions-grid">
-            <For each={props.journey.inclusions}>
-              {(item) => (
-                <article class="inclusion-card">
-                  <h3>{getLocalizedText(item.title, locale())}</h3>
-                  <p class="experience-card__desc">{getLocalizedText(item.body, locale())}</p>
-                </article>
-              )}
-            </For>
+            <div class="itinerary-list">
+              <For each={stops()}>
+                {(stop) => (
+                  <article class="itinerary-card">
+                    <div class="itinerary-card__intro">
+                      <div class="itinerary-card__meta">
+                        <span class="itinerary-card__number">
+                          {getLocalizedText(stop.number, locale())}
+                        </span>
+                        <span class="itinerary-card__region">
+                          {getLocalizedText(stop.region, locale())}
+                        </span>
+                      </div>
+                      <h3 class="itinerary-card__title">
+                        {getLocalizedText(stop.title, locale())}
+                      </h3>
+                      <p class="itinerary-card__desc">{getLocalizedText(stop.summary, locale())}</p>
+                    </div>
+                    <dl class="itinerary-card__details">
+                      <For each={STOP_DETAILS}>
+                        {([key, label]) => (
+                          <Show when={getLocalizedText(stop[key], locale()).trim()}>
+                            {(value) => (
+                              <div class="itinerary-card__detail-row">
+                                <dt class="inquiry-info__label">{t(label)}</dt>
+                                <dd class="inquiry-info__value">{value()}</dd>
+                              </div>
+                            )}
+                          </Show>
+                        )}
+                      </For>
+                    </dl>
+                  </article>
+                )}
+              </For>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </Show>
+      <Show when={inclusions().length > 0}>
+        <section class="section" aria-labelledby="journey-inclusions-heading">
+          <div class="container">
+            <h2 id="journey-inclusions-heading" class="section-heading">
+              {t("journeysPage.inclusionsHeading")}
+            </h2>
 
+            <div class="inclusions-grid">
+              <For each={inclusions()}>
+                {(item) => (
+                  <article class="inclusion-card">
+                    <h3>{getLocalizedText(item.title, locale())}</h3>
+                    <p class="experience-card__desc">{getLocalizedText(item.body, locale())}</p>
+                  </article>
+                )}
+              </For>
+            </div>
+          </div>
+        </section>
+      </Show>
       <section class="section section--subtle" aria-labelledby="journey-cta-heading">
         <div class="container">
           <div class="home-closing">

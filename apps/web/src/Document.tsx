@@ -2,6 +2,7 @@ import interLatinWoff2 from "@fontsource-variable/inter/files/inter-latin-wght-n
 import newsreaderLatinWoff2 from "@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2?url";
 import { HydrationScript, getRequestEvent, isServer } from "@solidjs/web";
 import { Show, type ParentProps } from "solid-js";
+import { DEFAULT_SITE_MEDIA } from "./content/media";
 import { LOCALE_METADATA, getLocaleFromPathname } from "./i18n";
 
 const HOME_PATHNAMES = new Set(["/", "/zh-hans", "/zh-hans/", "/zh-hant", "/zh-hant/"]);
@@ -27,7 +28,7 @@ function resolveDocumentPathname(): string {
   return "/";
 }
 
-const THEME_INIT_SCRIPT = `(()=>{try{var t=localStorage.getItem("albatross-theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"][data-theme-override="true"]');if(!m){m=document.createElement("meta");m.name="theme-color";m.dataset.themeOverride="true";document.head.appendChild(m);}m.content=t==="dark"?"#0d1612":"#f7f4ee";}}catch{}})();`;
+const THEME_INIT_SCRIPT = `(()=>{try{var t=localStorage.getItem("albatross-theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"][data-theme-override="true"]');if(!m){m=document.createElement("meta");m.name="theme-color";m.dataset.themeOverride="true";document.head.prepend(m);}m.content=t==="dark"?"#0d1612":"#f7f4ee";}}catch{}})();`;
 
 export default function Document(props: ParentProps) {
   const pathname = resolveDocumentPathname();
@@ -63,15 +64,9 @@ export default function Document(props: ParentProps) {
           <link
             rel="preload"
             as="image"
-            href="/images/hero-iberia-golf-mobile.webp"
-            media="(max-width: 768px)"
-            fetchpriority="high"
-          />
-          <link
-            rel="preload"
-            as="image"
-            href="/images/hero-iberia-golf.webp"
-            media="(min-width: 769px)"
+            href={DEFAULT_SITE_MEDIA["home.hero"].url}
+            imagesrcset={DEFAULT_SITE_MEDIA["home.hero"].srcSet}
+            imagesizes="100vw"
             fetchpriority="high"
           />
         </Show>

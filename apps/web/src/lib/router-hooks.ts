@@ -2,6 +2,7 @@ import { useLocation, useNavigate, useParams, useRouter } from "@tanstack/solid-
 import type { Accessor } from "solid-js";
 
 export interface OptionalLocation {
+  readonly href: string;
   readonly pathname: string;
   readonly searchStr: string;
 }
@@ -13,6 +14,7 @@ export function useOptionalLocation(): Accessor<OptionalLocation> | undefined {
   }
   const location = useLocation();
   return () => ({
+    href: location().href,
     pathname: location().pathname,
     searchStr: location().searchStr,
   });
@@ -37,5 +39,21 @@ export function useOptionalNavigate(): ((to: string) => void) | undefined {
   const navigate = useNavigate();
   return (to: string) => {
     void navigate({ to });
+  };
+}
+
+// Replace only the shareable selection, leaving private form fields out of the URL.
+export function useReplaceSearchParam() {
+  const router = useRouter({ warn: false });
+  return (key: "faq" | "journey", value: string) => {
+    if (!router) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set(key, value);
+    void router.navigate({
+      href: url.pathname + url.search + url.hash,
+      hashScrollIntoView: false,
+      replace: true,
+      resetScroll: false,
+    });
   };
 }
