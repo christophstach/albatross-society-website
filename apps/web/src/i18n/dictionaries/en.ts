@@ -37,11 +37,11 @@ export const en = {
     homeLabel: "Home",
     homeTitle: "Private Golf & Cultural Journeys",
     homeDescription:
-      "Private golf and cultural itineraries for 2 to 12 guests, pairing benchmark courses with small hotels, local dining, and dedicated mornings for non-golfing partners.",
+      "Private golf and cultural journeys for 2 to 12 guests, pairing benchmark courses with small hotels, local dining, and dedicated mornings for non-golfing partners.",
     homeAlt: "Coastal golf course at sunrise",
     journeysTitle: "Private Golf Journeys",
     journeysDescription:
-      "Curated private golf itineraries and bespoke routes for 2 to 12 travelers, beginning with our inaugural Iberian collection.",
+      "Explore private golf journeys for 2 to 12 guests across Portugal and Spain, or plan a bespoke journey to a destination of your choice.",
     journeysAlt: "Pines above coastal dunes at sunrise",
     experiencesTitle: "Golf, Dining & Cultural Experiences",
     experiencesDescription:
@@ -59,9 +59,9 @@ export const en = {
     privacyDescription:
       "How Albatross Society handles your contact details, travel preferences, and private inquiries.",
     privacyAlt: "Albatross Society monogram on deep green",
-    iberiaTitle: "Across Iberia Golf Tour, Lisbon to Valencia",
+    iberiaTitle: "Across Iberia Golf Journey, Lisbon to Valencia",
     iberiaDescription:
-      "Travel from Lisbon through Comporta, the Algarve, and Sotogrande to Valencia on a 10–14 day private golf itinerary for 2–12 guests.",
+      "Travel from Lisbon through Comporta, the Algarve, and Sotogrande to Valencia on a 10–14 day private golf journey for 2–12 guests.",
     iberiaAlt: "Clifftop fairway near Lisbon and Sintra",
     notFoundTitle: "Page Not Found",
   },
@@ -81,7 +81,7 @@ export const en = {
     secondaryCta: "Inquire",
     factCircleLabel: "Party Size",
     factCircleValue: "2–12 Guests · Private Only",
-    factRegionLabel: "Route",
+    factRegionLabel: "Region",
     factRegionValue: "Lisbon · Comporta · Sotogrande · Valencia",
     factPaceLabel: "Seasons",
     factPaceValue: "March–May & September–November",
@@ -271,8 +271,8 @@ export const en = {
     namePlaceholder: "e.g., Claire Lin…",
     emailLabel: "Email Address",
     emailPlaceholder: "claire@example.com…",
-    journeyLabel: "Route of Interest",
-    journeyBespokeOption: "Bespoke / Custom Destination",
+    journeyLabel: "Journey of Interest",
+    journeyBespokeOption: "Bespoke Journey",
     seasonLabel: "Preferred Season",
     seasonSpring: "Spring (Mar–May)",
     seasonAutumn: "Autumn (Sep–Nov)",
@@ -301,10 +301,10 @@ export const en = {
     successReset: "Send Another Note",
   },
   journeysPage: {
-    eyebrow: "Routes",
+    eyebrow: "The Collection",
     heading: "Private Golf Journeys",
-    lead: "Every route is private and built to order, starting with our inaugural Iberian arc and expanding region by region.",
-    itineraryHeading: "The Route",
+    lead: "We plan each journey privately for your group, beginning with our first destinations in Portugal and Spain.",
+    itineraryHeading: "The Itinerary",
     inclusionsHeading: "What We Handle",
     inclusions: {
       access: {
@@ -328,24 +328,24 @@ export const en = {
     ctaBody:
       "Take the full published itinerary, trim it to a focused week, or tell us another destination on your list.",
     ctaButton: "Inquire",
-    collectionEyebrow: "Routes",
+    collectionEyebrow: "The Collection",
     collectionHeading: "Private Golf Journeys",
     collectionLead:
-      "Explore private routes built around championship golf, local kitchens, and small hotels. Choose a journey below or ask us to plan a trip around your group.",
+      "Explore private journeys built around championship golf, local kitchens, and small hotels. Choose a destination or tell us where you’d like to play.",
     emptyState:
-      "No published routes are available right now. Reach out directly to plan a bespoke private itinerary.",
-    viewJourneyCta: "View Full Route",
-    inquireJourneyCta: "Inquire About This Route",
+      "No journeys are available to browse right now. Contact us to plan a bespoke journey.",
+    viewJourneyCta: "Explore Journey",
+    inquireJourneyCta: "Inquire About This Journey",
     durationLabel: "Length",
     seasonLabel: "Season",
     groupSizeLabel: "Group Size",
     stopsLabel: "Stops",
     backToJourneys: "All Journeys",
-    bespokeEyebrow: "Bespoke & Upcoming",
-    bespokeHeading: "Custom Routes & New Regions",
+    bespokeEyebrow: "Tailored to You",
+    bespokeHeading: "Bespoke Journeys & New Destinations",
     bespokeBody:
-      "Looking for a shorter regional break, or planning a private trip to another golf region? Tell us where and when you want to play and we will map it from scratch.",
-    bespokeCta: "Request a Custom Route",
+      "Prefer a shorter stay or a different destination? Tell us where and when you’d like to play, and we’ll build an itinerary around your group.",
+    bespokeCta: "Plan a Bespoke Journey",
   },
   experiencesPage: {
     eyebrow: "On & Off the Course",
@@ -456,7 +456,7 @@ export const en = {
       compose: {
         number: "02",
         title: "Tailored Proposal",
-        body: "Receive a clear day-by-day route with courses, small stays, companion mornings, and indicative pricing.",
+        body: "Receive a clear day-by-day itinerary with courses, small stays, companion mornings, and indicative pricing.",
       },
       depart: {
         number: "03",
@@ -516,7 +516,7 @@ export const en = {
     sections: {
       collection: {
         title: "1. Information We Collect",
-        body: "When you submit an inquiry to our desk, we collect only what you choose to share: your name, email address, preferred dates, group size, route interests, and trip notes. We do not run third-party advertising trackers.",
+        body: "When you submit an inquiry to our desk, we collect only what you choose to share: your name, email address, preferred dates, group size, journeys of interest, and trip notes. We do not run third-party advertising trackers.",
       },
       use: {
         title: "2. How We Use Your Information",

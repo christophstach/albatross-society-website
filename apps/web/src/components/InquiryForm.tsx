@@ -328,9 +328,9 @@ export function InquiryForm(props: InquiryFormProps) {
                 replaceParam("journey", slug);
               }}
             >
-              <For each={publishedJourneys()}>
+              <For each={publishedJourneys()} keyed={(item) => item.slug}>
                 {(item) => (
-                  <option value={item.slug}>{getLocalizedText(item.title, locale())}</option>
+                  <option value={item().slug}>{getLocalizedText(item().title, locale())}</option>
                 )}
               </For>
               <option value={BESPOKE_JOURNEY_VALUE}>{t("inquiry.journeyBespokeOption")}</option>

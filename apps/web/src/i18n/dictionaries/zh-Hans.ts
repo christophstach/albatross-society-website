@@ -39,11 +39,10 @@ export const zhHans = {
     homeLabel: "首页",
     homeTitle: "私人高尔夫与人文之旅",
     homeDescription:
-      "为 2 至 12 位旅者定制私人高尔夫与人文行程，串起标杆球场、小体量酒店、本地餐桌与不打球伴侣的专属上午日程。",
+      "为 2 至 12 位旅者定制私人高尔夫与人文旅程，串起标杆球场、小体量酒店、本地餐桌与不打球伴侣的专属上午日程。",
     homeAlt: "晨光中的海滨高尔夫球场",
-    journeysTitle: "私人高尔夫旅行路线",
-    journeysDescription:
-      "探索专为 2 至 12 位旅者独立成行打造的私人高尔夫路线与定制目的地，从首发伊比利亚路线启程。",
+    journeysTitle: "私人高尔夫旅程",
+    journeysDescription: "从伊比利亚出发，探索专为 2 至 12 位旅者定制的私人高尔夫旅程。",
     journeysAlt: "晨光中海岸沙丘上的松林",
     experiencesTitle: "高尔夫、美食与文化体验",
     experiencesDescription:
@@ -55,23 +54,23 @@ export const zhHans = {
     aboutAlt: "历史庄园庭院中的泳池",
     inquireTitle: "预约私人高尔夫旅行咨询",
     inquireDescription:
-      "告诉我们大致日期、同行人数与心仪目的地，一起规划您的私人高尔夫与人文行程。",
+      "告诉我们大致日期、同行人数与心仪目的地，一起规划您的私人高尔夫与人文旅程。",
     inquireAlt: "绿荫庭院中的午餐餐桌",
     privacyTitle: "隐私与保密承诺",
     privacyDescription: "了解 Albatross Society 如何妥善处理您的联系方式、旅行偏好与私人咨询记录。",
     privacyAlt: "深绿色背景上的 Albatross Society 徽标",
     iberiaTitle: "漫游伊比利亚高尔夫之旅：从里斯本到瓦伦西亚",
     iberiaDescription:
-      "从里斯本经孔波尔塔、阿尔加维与索托格兰德抵达瓦伦西亚，为 2 至 12 位旅者私人定制的 10–14 天伊比利亚高尔夫路线。",
+      "从里斯本经孔波尔塔、阿尔加维与索托格兰德抵达瓦伦西亚，为 2 至 12 位旅者私人定制的 10–14 天伊比利亚高尔夫旅程。",
     iberiaAlt: "里斯本与辛特拉附近的海崖球道",
     notFoundTitle: "页面未找到",
   },
   nav: {
-    journeys: "旅程路线",
+    journeys: "旅程",
     experiences: "旅行体验",
     about: "关于我们",
-    inquire: "咨询行程",
-    exploreCta: "咨询行程",
+    inquire: "咨询旅程",
+    exploreCta: "咨询旅程",
   },
   hero: {
     eyebrow: "私人高尔夫旅行",
@@ -82,7 +81,7 @@ export const zhHans = {
     secondaryCta: "预约咨询",
     factCircleLabel: "同行规模",
     factCircleValue: "2–12 位 · 独立成行",
-    factRegionLabel: "路线",
+    factRegionLabel: "地区",
     factRegionValue: "里斯本 · 孔波尔塔 · 索托格兰德 · 瓦伦西亚",
     factPaceLabel: "推荐季节",
     factPaceValue: "3–5 月与 9–11 月",
@@ -92,7 +91,7 @@ export const zhHans = {
     eyebrow: "我们的做法",
     heading: "少换酒店，早些开球，午后留白。",
     lead: "每站住足三到四晚：上午清风挥杆，中午从容午餐，没有固定团期，也不赶大巴。",
-    body: "每趟行程仅为 2 至 12 位亲友独立定制，直接对接球会秘书处、小体量酒店与本地向导。",
+    body: "每趟旅程仅为 2 至 12 位亲友独立定制，直接对接球会秘书处、小体量酒店与本地向导。",
   },
   differentWay: {
     eyebrow: "球友与伴侣",
@@ -249,7 +248,7 @@ export const zhHans = {
   },
   inquiry: {
     eyebrow: "私人咨询",
-    heading: "开始规划您的行程。",
+    heading: "开始规划您的旅程。",
     lead: "留下大致日期、人数与心仪目的地或球场，顾问将在 48 小时内亲自回复。",
     detailGroupLabel: "同行规模",
     detailGroupValue: "2 至 12 位，全程私人独立成行",
@@ -261,8 +260,8 @@ export const zhHans = {
     namePlaceholder: "例如：林女士 / 林先生…",
     emailLabel: "电子邮箱",
     emailPlaceholder: "claire@example.com…",
-    journeyLabel: "感兴趣的路线",
-    journeyBespokeOption: "私人定制 / 其他目的地",
+    journeyLabel: "感兴趣的旅程",
+    journeyBespokeOption: "私人定制旅程",
     seasonLabel: "偏好季节",
     seasonSpring: "春季（3–5 月）",
     seasonAutumn: "秋季（9–11 月）",
@@ -290,10 +289,10 @@ export const zhHans = {
     successReset: "再发一条留言",
   },
   journeysPage: {
-    eyebrow: "路线",
+    eyebrow: "旅程系列",
     heading: "私人高尔夫旅程",
-    lead: "每趟路线均独立定制，从首发伊比利亚路线启程，并逐个区域稳步拓展。",
-    itineraryHeading: "行程路线",
+    lead: "每趟旅程都为您和同行亲友单独定制，首批目的地包括葡萄牙和西班牙。",
+    itineraryHeading: "行程安排",
     inclusionsHeading: "我们为您打理的部分",
     inclusions: {
       access: {
@@ -314,25 +313,25 @@ export const zhHans = {
       },
     },
     ctaHeading: "心里已有大致日期？",
-    ctaBody: "既可完整走完既有路线、浓缩为一周短途，也可以告诉我们您心仪的其他高尔夫目的地。",
+    ctaBody: "您可以保留完整行程，也可以缩短为一周，或告诉我们您心仪的其他高尔夫目的地。",
     ctaButton: "预约咨询",
-    collectionEyebrow: "路线",
+    collectionEyebrow: "旅程系列",
     collectionHeading: "私人高尔夫旅程",
     collectionLead:
-      "在锦标赛球场挥杆，品尝当地美食，入住小型精品酒店。您可以选择现有路线，也可以告诉我们您的旅行设想。",
-    emptyState: "目前暂无已发布的公开路线，欢迎直接联系我们定制私人行程。",
-    viewJourneyCta: "查看完整路线",
-    inquireJourneyCta: "咨询这条路线",
+      "在锦标赛球场挥杆，品尝当地美食，入住小型精品酒店。您可以选择现有旅程，也可以告诉我们您的旅行设想。",
+    emptyState: "目前暂无可浏览的旅程，欢迎联系我们定制专属旅程。",
+    viewJourneyCta: "探索旅程",
+    inquireJourneyCta: "咨询这趟旅程",
     durationLabel: "天数",
     seasonLabel: "季节",
     groupSizeLabel: "人数",
     stopsLabel: "站点",
     backToJourneys: "全部旅程",
-    bespokeEyebrow: "定制与新区域",
-    bespokeHeading: "定制路线与新目的地",
+    bespokeEyebrow: "为您量身定制",
+    bespokeHeading: "定制旅程与新目的地",
     bespokeBody:
       "想安排更短的区域行程，或计划前往其他高尔夫胜地？告诉我们想去的地方和大致日期，从零为您规划。",
-    bespokeCta: "定制专属路线",
+    bespokeCta: "规划定制旅程",
   },
   experiencesPage: {
     eyebrow: "球场内外",
@@ -422,7 +421,7 @@ export const zhHans = {
   inquirePage: {
     eyebrow: "联系我们",
     heading: "私人咨询",
-    lead: "每一趟行程都从一封简短的留言或通话开始。",
+    lead: "每一趟旅程都从一封简短的留言或通话开始。",
   },
   process: {
     eyebrow: "合作流程",
@@ -437,7 +436,7 @@ export const zhHans = {
       compose: {
         number: "02",
         title: "定制方案",
-        body: "发出清晰的逐日路线，含球场、住处、伴侣日程与参考预算。",
+        body: "您将收到逐日行程安排，涵盖球场、住宿、伴侣活动与参考预算。",
       },
       depart: {
         number: "03",
@@ -497,7 +496,7 @@ export const zhHans = {
     sections: {
       collection: {
         title: "一、我们收集的信息",
-        body: "当您提交咨询时，我们仅收集您主动提供的信息：姓名、电子邮箱、偏好日期、同行人数、感兴趣的路线与行程备注。我们不使用第三方广告追踪工具。",
+        body: "当您提交咨询时，我们仅收集您主动提供的信息：姓名、电子邮箱、偏好日期、同行人数、感兴趣的旅程与行程备注。我们不使用第三方广告追踪工具。",
       },
       use: {
         title: "二、信息的使用方式",
@@ -519,7 +518,7 @@ export const zhHans = {
   },
   notFound: {
     heading: "404",
-    description: "这个页面已经出界了。先回首页看看我们的私人高尔夫路线吧。",
+    description: "这个页面已经出界了。先回首页看看我们的私人高尔夫旅程吧。",
     backHome: "返回首页",
   },
   footer: {

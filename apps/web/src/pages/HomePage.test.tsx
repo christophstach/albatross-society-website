@@ -318,6 +318,24 @@ describe("InquiryForm", () => {
     expect(fetchMock.mock.calls.some(([url]) => url === "/api/inquiries")).toBe(false);
   });
 
+  it("keeps the selected journey when the catalog refreshes after page load", async () => {
+    const refreshed = {
+      ...ACROSS_IBERIA_JOURNEY,
+      title: { ...ACROSS_IBERIA_JOURNEY.title, en: "Updated Iberia" },
+    };
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      Response.json({ journeys: [refreshed] }),
+    );
+    const { getByLabelText, getByRole } = render(() => (
+      <InquiryForm initialJourney="across-iberia" />
+    ));
+    const select = getByLabelText("Journey of Interest") as HTMLSelectElement;
+    await waitFor(() => {
+      expect(getByRole("option", { name: "Updated Iberia" })).toBeTruthy();
+    });
+    expect(select.value).toBe("across-iberia");
+  });
+
   it("renders published journeys plus bespoke option and honors initialJourney preselection", () => {
     const { getByLabelText } = render(() => (
       <I18nProvider locale="en">
@@ -325,7 +343,7 @@ describe("InquiryForm", () => {
       </I18nProvider>
     ));
 
-    const journeySelect = getByLabelText("Route of Interest") as HTMLSelectElement;
+    const journeySelect = getByLabelText("Journey of Interest") as HTMLSelectElement;
     expect(journeySelect.value).toBe("bespoke");
     expect(Array.from(journeySelect.options).map((option) => option.value)).toEqual([
       "across-iberia",
@@ -341,7 +359,7 @@ describe("InquiryForm", () => {
       </I18nProvider>
     ));
 
-    const slugSelect = getByLabelTextSlug("Route of Interest") as HTMLSelectElement;
+    const slugSelect = getByLabelTextSlug("Journey of Interest") as HTMLSelectElement;
     expect(slugSelect.value).toBe("across-iberia");
   });
 
@@ -545,12 +563,12 @@ describe("Dedicated subpages and localized re-exports", () => {
     await waitFor(() => {
       expect(container.querySelector(".journey-card")).toBeNull();
       expect(container.querySelector("#home-route-heading")).toBeNull();
-      expect(container.textContent).toContain("No published routes");
+      expect(container.textContent).toContain("No journeys are available");
     });
   });
 
   it("renders JourneysPage catalog with single-tour modifier, card links, and bespoke section", () => {
-    const { container } = render(() => (
+    const { container, getByRole } = render(() => (
       <I18nProvider locale="en">
         <JourneysPage />
       </I18nProvider>
@@ -564,8 +582,12 @@ describe("Dedicated subpages and localized re-exports", () => {
     expect(container.querySelector(".journey-card__kicker")?.textContent).toBe(
       "Portugal & Spain · 10–14 Days",
     );
-    expect(container.querySelector('a[href="/journeys/across-iberia"]')).toBeTruthy();
-    expect(container.querySelector('a[href="/inquire?journey=bespoke"]')).toBeTruthy();
+    expect(getByRole("link", { name: "Explore Journey" }).getAttribute("href")).toBe(
+      "/journeys/across-iberia",
+    );
+    expect(getByRole("link", { name: "Plan a Bespoke Journey" }).getAttribute("href")).toBe(
+      "/inquire?journey=bespoke",
+    );
   });
 
   it("registers all localized routes in the generated TanStack route tree", () => {
@@ -690,6 +712,8 @@ describe("JourneyDetailPage", () => {
   it.each<{
     locale: Locale;
     heading: string;
+    itineraryHeading: string;
+    inquiryLabel: string;
     title: string;
     canonical: string;
     backHref: string;
@@ -698,7 +722,9 @@ describe("JourneyDetailPage", () => {
     {
       locale: "en",
       heading: "Across Iberia",
-      title: "Across Iberia Golf Tour, Lisbon to Valencia | Albatross Society",
+      itineraryHeading: "The Itinerary",
+      inquiryLabel: "Inquire About This Journey",
+      title: "Across Iberia Golf Journey, Lisbon to Valencia | Albatross Society",
       canonical: "https://albatross-society.com/journeys/across-iberia",
       backHref: "/journeys",
       inquireHref: "/inquire?journey=across-iberia",
@@ -706,6 +732,8 @@ describe("JourneyDetailPage", () => {
     {
       locale: "zh-Hans",
       heading: "漫游伊比利亚",
+      itineraryHeading: "行程安排",
+      inquiryLabel: "咨询这趟旅程",
       title: "漫游伊比利亚高尔夫之旅：从里斯本到瓦伦西亚 | Albatross Society",
       canonical: "https://albatross-society.com/zh-hans/journeys/across-iberia",
       backHref: "/zh-hans/journeys",
@@ -714,6 +742,8 @@ describe("JourneyDetailPage", () => {
     {
       locale: "zh-Hant",
       heading: "漫遊伊比利",
+      itineraryHeading: "行程安排",
+      inquiryLabel: "諮詢這趟旅程",
       title: "漫遊伊比利高爾夫之旅：從里斯本到瓦倫西亞 | Albatross Society",
       canonical: "https://albatross-society.com/zh-hant/journeys/across-iberia",
       backHref: "/zh-hant/journeys",
@@ -721,7 +751,16 @@ describe("JourneyDetailPage", () => {
     },
   ])(
     "renders localized journey detail, SEO metadata, and TouristTrip JSON-LD for $locale",
-    async ({ locale, heading, title, canonical, backHref, inquireHref }) => {
+    async ({
+      locale,
+      heading,
+      itineraryHeading,
+      inquiryLabel,
+      title,
+      canonical,
+      backHref,
+      inquireHref,
+    }) => {
       const { getAllByRole, getByRole, container } = render(() => (
         <I18nProvider locale={locale}>
           <JourneyDetailPage slug="across-iberia" />
@@ -731,7 +770,8 @@ describe("JourneyDetailPage", () => {
       expect(getAllByRole("heading", { level: 1 })).toHaveLength(1);
       expect(getByRole("heading", { level: 1, name: heading })).toBeTruthy();
       expect(container.querySelector(`a[href="${backHref}"]`)).toBeTruthy();
-      expect(container.querySelector(`a[href="${inquireHref}"]`)).toBeTruthy();
+      expect(getByRole("heading", { level: 2, name: itineraryHeading })).toBeTruthy();
+      expect(getByRole("link", { name: inquiryLabel }).getAttribute("href")).toBe(inquireHref);
 
       await waitFor(() => {
         expect(document.title).toBe(title);

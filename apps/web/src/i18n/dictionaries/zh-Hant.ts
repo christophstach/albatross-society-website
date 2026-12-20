@@ -39,11 +39,10 @@ export const zhHant = {
     homeLabel: "首頁",
     homeTitle: "私人高爾夫與人文之旅",
     homeDescription:
-      "為 2 至 12 位旅人規劃私人高爾夫與人文行程，串聯標竿球場、小體量旅宿、在地餐桌與不打球旅伴的專屬上午日程。",
+      "為 2 至 12 位旅人規劃私人高爾夫與人文旅程，串聯標竿球場、小體量旅宿、在地餐桌與不打球旅伴的專屬上午日程。",
     homeAlt: "晨光中的濱海高爾夫球場",
-    journeysTitle: "私人高爾夫旅遊路線",
-    journeysDescription:
-      "探索專為 2 至 12 位旅人獨立成行打造的私人高爾夫路線與訂製目的地，從首發伊比利路線啟程。",
+    journeysTitle: "私人高爾夫旅程",
+    journeysDescription: "從伊比利出發，探索專為 2 至 12 位旅人訂製的私人高爾夫旅程。",
     journeysAlt: "晨光中海岸沙丘上的松林",
     experiencesTitle: "高爾夫、美食與文化體驗",
     experiencesDescription:
@@ -55,23 +54,23 @@ export const zhHant = {
     aboutAlt: "歷史莊園庭院中的泳池",
     inquireTitle: "預約私人高爾夫旅遊諮詢",
     inquireDescription:
-      "告訴我們大致日期、同行人數與心儀目的地，一起規劃您的私人高爾夫與人文行程。",
+      "告訴我們大致日期、同行人數與心儀目的地，一起規劃您的私人高爾夫與人文旅程。",
     inquireAlt: "綠蔭庭院中的午餐餐桌",
     privacyTitle: "隱私與保密承諾",
     privacyDescription: "了解 Albatross Society 如何妥善處理您的聯絡資料、旅遊偏好與私人諮詢紀錄。",
     privacyAlt: "深綠色背景上的 Albatross Society 徽標",
     iberiaTitle: "漫遊伊比利高爾夫之旅：從里斯本到瓦倫西亞",
     iberiaDescription:
-      "從里斯本經孔波爾塔、阿爾加維與索托格蘭德抵達瓦倫西亞，為 2 至 12 位旅人私人規劃的 10–14 天伊比利高爾夫路線。",
+      "從里斯本經孔波爾塔、阿爾加維與索托格蘭德抵達瓦倫西亞，為 2 至 12 位旅人私人規劃的 10–14 天伊比利高爾夫旅程。",
     iberiaAlt: "里斯本與辛特拉附近的海崖球道",
     notFoundTitle: "找不到頁面",
   },
   nav: {
-    journeys: "旅程路線",
+    journeys: "旅程",
     experiences: "旅行體驗",
     about: "關於我們",
-    inquire: "諮詢行程",
-    exploreCta: "諮詢行程",
+    inquire: "諮詢旅程",
+    exploreCta: "諮詢旅程",
   },
   hero: {
     eyebrow: "私人高爾夫旅行",
@@ -82,7 +81,7 @@ export const zhHant = {
     secondaryCta: "預約諮詢",
     factCircleLabel: "同行規模",
     factCircleValue: "2–12 位 · 獨立成行",
-    factRegionLabel: "路線",
+    factRegionLabel: "地區",
     factRegionValue: "里斯本 · 孔波爾塔 · 索托格蘭德 · 瓦倫西亞",
     factPaceLabel: "推薦季節",
     factPaceValue: "3–5 月與 9–11 月",
@@ -92,7 +91,7 @@ export const zhHant = {
     eyebrow: "我們的做法",
     heading: "少換飯店，早些開球，午後留白。",
     lead: "每站住滿三到四晚：上午清風揮桿，中午從容午餐，沒有固定團期，也不趕巴士。",
-    body: "每趟行程僅為 2 至 12 位親友獨立規劃，直接對接球會秘書處、小體量旅宿與在地嚮導。",
+    body: "每趟旅程僅為 2 至 12 位親友獨立規劃，直接對接球會秘書處、小體量旅宿與在地嚮導。",
   },
   differentWay: {
     eyebrow: "球友與旅伴",
@@ -249,7 +248,7 @@ export const zhHant = {
   },
   inquiry: {
     eyebrow: "私人諮詢",
-    heading: "開始規劃您的行程。",
+    heading: "開始規劃您的旅程。",
     lead: "留下大致日期、人數與心儀目的地或球場，顧問將在 48 小時內親自回覆。",
     detailGroupLabel: "同行規模",
     detailGroupValue: "2 至 12 位，全程私人獨立成行",
@@ -261,8 +260,8 @@ export const zhHant = {
     namePlaceholder: "例如：林小姐 / 林先生…",
     emailLabel: "電子郵件",
     emailPlaceholder: "claire@example.com…",
-    journeyLabel: "感興趣的路線",
-    journeyBespokeOption: "私人訂製 / 其他目的地",
+    journeyLabel: "感興趣的旅程",
+    journeyBespokeOption: "私人訂製旅程",
     seasonLabel: "偏好季節",
     seasonSpring: "春季（3–5 月）",
     seasonAutumn: "秋季（9–11 月）",
@@ -290,10 +289,10 @@ export const zhHant = {
     successReset: "再送出一則留言",
   },
   journeysPage: {
-    eyebrow: "路線",
+    eyebrow: "旅程系列",
     heading: "私人高爾夫旅程",
-    lead: "每趟路線均獨立訂製，從首發伊比利路線啟程，並逐個區域穩步拓展。",
-    itineraryHeading: "行程路線",
+    lead: "每趟旅程都為您和同行親友單獨訂製，首批目的地包括葡萄牙和西班牙。",
+    itineraryHeading: "行程安排",
     inclusionsHeading: "我們為您打理的部分",
     inclusions: {
       access: {
@@ -314,25 +313,25 @@ export const zhHant = {
       },
     },
     ctaHeading: "心裡已有大致日期？",
-    ctaBody: "既可完整走完既有路線、濃縮為一週小旅行，也可以告訴我們您心儀的其他高爾夫目的地。",
+    ctaBody: "您可以保留完整行程，也可以縮短為一週，或告訴我們您心儀的其他高爾夫目的地。",
     ctaButton: "預約諮詢",
-    collectionEyebrow: "路線",
+    collectionEyebrow: "旅程系列",
     collectionHeading: "私人高爾夫旅程",
     collectionLead:
-      "在錦標賽球場揮桿，品嚐在地美食，入住小型精品旅宿。您可以選擇現有路線，也可以告訴我們您的旅行構想。",
-    emptyState: "目前暫無已發布的公開路線，歡迎直接聯繫我們訂製私人行程。",
-    viewJourneyCta: "查看完整路線",
-    inquireJourneyCta: "諮詢這條路線",
+      "在錦標賽球場揮桿，品嚐在地美食，入住小型精品旅宿。您可以選擇現有旅程，也可以告訴我們您的旅行構想。",
+    emptyState: "目前暫無可瀏覽的旅程，歡迎聯繫我們訂製專屬旅程。",
+    viewJourneyCta: "探索旅程",
+    inquireJourneyCta: "諮詢這趟旅程",
     durationLabel: "天數",
     seasonLabel: "季節",
     groupSizeLabel: "人數",
     stopsLabel: "站點",
     backToJourneys: "全部旅程",
-    bespokeEyebrow: "訂製與新區域",
-    bespokeHeading: "訂製路線與新目的地",
+    bespokeEyebrow: "為您量身訂製",
+    bespokeHeading: "訂製旅程與新目的地",
     bespokeBody:
       "想安排更短的區域行程，或計畫前往其他高爾夫勝地？告訴我們想去的地方和大致日期，從零為您規劃。",
-    bespokeCta: "訂製專屬路線",
+    bespokeCta: "規劃訂製旅程",
   },
   experiencesPage: {
     eyebrow: "球場內外",
@@ -422,7 +421,7 @@ export const zhHant = {
   inquirePage: {
     eyebrow: "聯絡我們",
     heading: "私人諮詢",
-    lead: "每一趟行程都從一封簡短的留言或通話開始。",
+    lead: "每一趟旅程都從一封簡短的留言或通話開始。",
   },
   process: {
     eyebrow: "合作流程",
@@ -437,7 +436,7 @@ export const zhHant = {
       compose: {
         number: "02",
         title: "訂製方案",
-        body: "發出清晰的逐日路線，含球場、旅宿、旅伴日程與參考預算。",
+        body: "您將收到逐日行程安排，涵蓋球場、旅宿、旅伴活動與參考預算。",
       },
       depart: {
         number: "03",
@@ -497,7 +496,7 @@ export const zhHant = {
     sections: {
       collection: {
         title: "一、我們收集的資料",
-        body: "當您送出諮詢時，我們僅收集您主動提供的資料：姓名、電子郵件、偏好日期、同行人數、感興趣的路線與行程備註。我們不使用第三方廣告追蹤工具。",
+        body: "當您送出諮詢時，我們僅收集您主動提供的資料：姓名、電子郵件、偏好日期、同行人數、感興趣的旅程與行程備註。我們不使用第三方廣告追蹤工具。",
       },
       use: {
         title: "二、資料的使用方式",
@@ -519,7 +518,7 @@ export const zhHant = {
   },
   notFound: {
     heading: "404",
-    description: "這個頁面已經出界了。先回首頁看看我們的私人高爾夫路線吧。",
+    description: "這個頁面已經出界了。先回首頁看看我們的私人高爾夫旅程吧。",
     backHome: "返回首頁",
   },
   footer: {
