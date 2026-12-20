@@ -1824,8 +1824,8 @@
      ========================================================================== */
 
   .page-hero {
-    padding-block-start: var(--space-16);
-    padding-block-end: var(--space-12);
+    padding-block-start: clamp(2.5rem, 5vw, 4rem);
+    padding-block-end: clamp(2rem, 4.5vw, 3rem);
     background-color: var(--color-bg);
     border-block-end: var(--border-width-default) solid var(--color-border);
   }
@@ -1955,7 +1955,6 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--card-min-lg)), 1fr));
     gap: var(--space-12);
-    margin-block-start: var(--space-6);
   }
 
   .journey-catalog--single {
@@ -1969,6 +1968,16 @@
     padding-block: var(--space-8);
     border-block-start: var(--border-width-default) solid var(--color-border-strong);
     border-block-end: var(--border-width-default) solid var(--color-border);
+  }
+
+  .journey-card:first-child {
+    border-block-start: 0;
+    padding-block-start: 0;
+  }
+
+  .journey-catalog--single .journey-card {
+    border-block: 0;
+    padding-block: 0;
   }
 
   .journey-card__media {
@@ -1991,7 +2000,7 @@
   .journey-card__body {
     display: flex;
     flex-direction: column;
-    gap: var(--space-5);
+    gap: var(--space-4);
     flex: 1;
   }
 
@@ -2061,7 +2070,7 @@
 
   .journey-card__meta {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(var(--space-32), 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-5);
     padding-block-start: var(--space-5);
     border-block-start: var(--border-width-default) solid var(--color-border);

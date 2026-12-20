@@ -2,7 +2,7 @@ import { For, Show } from "solid-js";
 import { getLocalizedText, type Journey } from "../content/journeys";
 import { resolveMediaSrcSet } from "../content/media";
 import { useI18n } from "../i18n";
-import { resolveMediaAlt } from "../lib/siteMediaStore";
+import { resolveMediaAlt, useSiteMedia } from "../lib/siteMediaStore";
 import { RouteMap } from "./RouteMap";
 
 export interface JourneyDetailProps {
@@ -11,10 +11,18 @@ export interface JourneyDetailProps {
 
 export function JourneyDetail(props: JourneyDetailProps) {
   const { locale, t, localizePath } = useI18n();
+  const siteMedia = useSiteMedia();
 
   const inquireHref = () => localizePath(`/inquire?journey=${props.journey.slug}`);
-  const coverImage = () =>
-    props.journey.coverImage?.url?.trim() ? props.journey.coverImage : undefined;
+  const coverImage = () => {
+    if (props.journey.coverImage?.url?.trim()) {
+      return props.journey.coverImage;
+    }
+    if (props.journey.slug === "across-iberia") {
+      return siteMedia()["home.featured"];
+    }
+    return undefined;
+  };
 
   return (
     <>

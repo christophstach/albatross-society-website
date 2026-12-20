@@ -1098,12 +1098,28 @@ describe("siteMediaStore and dynamic public media", () => {
   });
 
   it("renders JourneyCard and JourneyDetailPage coverImage cleanly with responsive srcset and falls back when unset", async () => {
+    const customNoCoverJourney: Journey = {
+      ...ACROSS_IBERIA_JOURNEY,
+      slug: "custom-route",
+    };
     const { container: noCoverContainer } = render(() => (
+      <I18nProvider locale="en">
+        <JourneyCard journey={customNoCoverJourney} />
+      </I18nProvider>
+    ));
+    expect(noCoverContainer.querySelector(".journey-card__media")).toBeNull();
+
+    cleanup();
+    flush();
+
+    const { container: flagshipFallbackContainer } = render(() => (
       <I18nProvider locale="en">
         <JourneyCard journey={ACROSS_IBERIA_JOURNEY} />
       </I18nProvider>
     ));
-    expect(noCoverContainer.querySelector(".journey-card__media")).toBeNull();
+    expect(
+      flagshipFallbackContainer.querySelector("img.journey-card__image")?.getAttribute("src"),
+    ).toBe(DEFAULT_SITE_MEDIA["home.featured"].url);
 
     cleanup();
     flush();

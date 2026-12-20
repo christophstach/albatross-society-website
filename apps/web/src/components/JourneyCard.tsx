@@ -2,7 +2,7 @@ import { For, Show } from "solid-js";
 import { getLocalizedText, type Journey } from "../content/journeys";
 import { resolveMediaSrcSet } from "../content/media";
 import { useI18n } from "../i18n";
-import { resolveMediaAlt } from "../lib/siteMediaStore";
+import { resolveMediaAlt, useSiteMedia } from "../lib/siteMediaStore";
 
 export interface JourneyCardProps {
   readonly journey: Journey;
@@ -10,11 +10,19 @@ export interface JourneyCardProps {
 
 export function JourneyCard(props: JourneyCardProps) {
   const { locale, t, localizePath } = useI18n();
+  const siteMedia = useSiteMedia();
 
   const detailHref = () => localizePath(`/journeys/${props.journey.slug}`);
   const inquireHref = () => localizePath(`/inquire?journey=${props.journey.slug}`);
-  const coverImage = () =>
-    props.journey.coverImage?.url?.trim() ? props.journey.coverImage : undefined;
+  const coverImage = () => {
+    if (props.journey.coverImage?.url?.trim()) {
+      return props.journey.coverImage;
+    }
+    if (props.journey.slug === "across-iberia") {
+      return siteMedia()["home.featured"];
+    }
+    return undefined;
+  };
 
   return (
     <article class="journey-card">
@@ -44,10 +52,6 @@ export function JourneyCard(props: JourneyCardProps) {
       </Show>
 
       <div class="journey-card__body">
-        <span class="journey-card__eyebrow">
-          {getLocalizedText(props.journey.eyebrow, locale())}
-        </span>
-
         <h2 class="journey-card__title">
           <a href={detailHref()}>{getLocalizedText(props.journey.title, locale())}</a>
         </h2>

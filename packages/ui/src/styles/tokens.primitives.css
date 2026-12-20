@@ -104,8 +104,8 @@
 
     /* Fluid layout gutters, section rhythm, and container max widths */
     --layout-gutter: clamp(1.25rem, 5vw, 3.5rem);
-    --space-section: clamp(4.5rem, 8.5vw, 7.5rem);
-    --space-section-sm: clamp(3rem, 5.5vw, 4.75rem);
+    --space-section: clamp(3rem, 7vw, 7rem);
+    --space-section-sm: clamp(2.5rem, 5vw, 4.5rem);
     --header-height: 4.5rem;
     --hero-max-height: 50rem;
     --card-min-sm: 17rem;
