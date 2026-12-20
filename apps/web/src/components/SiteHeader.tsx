@@ -36,6 +36,20 @@ export function SiteHeader() {
 
   const pathname = createMemo(() => location?.().pathname ?? "/");
   const canonicalPath = createMemo(() => stripLocalePrefix(pathname()));
+  const isHomeRoute = createMemo(() => canonicalPath() === "/");
+  const headerClass = createMemo(() => {
+    const classes = ["site-header"];
+    if (isHomeRoute()) {
+      classes.push("site-header--home");
+      if (!scrolled()) {
+        classes.push("site-header--overlay");
+      }
+    }
+    if (scrolled()) {
+      classes.push("site-header--scrolled");
+    }
+    return classes.join(" ");
+  });
 
   const themeLabel = createMemo(() => {
     const current = theme();
@@ -148,7 +162,7 @@ export function SiteHeader() {
 
   return (
     <>
-      <header class={scrolled() ? "site-header site-header--scrolled" : "site-header"}>
+      <header class={headerClass()}>
         <div class="container site-header__inner">
           <a class="site-header__brand" href={localizePath("/")}>
             <BrandMark />

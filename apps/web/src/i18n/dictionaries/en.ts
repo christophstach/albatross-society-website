@@ -112,6 +112,8 @@ export const en = {
     cultureLabel: "Table & Culture",
     stayLabel: "Stay",
     inquireChapter: "Ask About This Leg",
+    prevStop: "Previous stop",
+    nextStop: "Next stop",
     stops: {
       lisbon: {
         number: "01",

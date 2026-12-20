@@ -12,6 +12,18 @@ function handleBeforeUnload(event: BeforeUnloadEvent): void {
   event.preventDefault();
 }
 
+const SEASON_OPTIONS = [
+  { value: "spring", labelKey: "inquiry.seasonSpring" },
+  { value: "autumn", labelKey: "inquiry.seasonAutumn" },
+  { value: "custom", labelKey: "inquiry.seasonCustom" },
+] as const;
+
+const PARTY_OPTIONS = [
+  { value: "couple", labelKey: "inquiry.partyCouple" },
+  { value: "small-group", labelKey: "inquiry.partySmallGroup" },
+  { value: "private-club", labelKey: "inquiry.partyPrivateClub" },
+] as const;
+
 const INTEREST_LABEL_KEYS = {
   "golf-and-culture": "inquiry.interestGolfAndCulture",
   "golf-focus": "inquiry.interestGolfFocus",
@@ -290,39 +302,57 @@ export function InquiryForm(props: InquiryFormProps) {
             </select>
           </div>
 
-          <div class="form-field">
-            <label class="form-label" for={fieldId("season")}>
-              {t("inquiry.seasonLabel")}
-            </label>
-            <select
-              id={fieldId("season")}
-              name="season"
-              class="form-select"
-              value={season()}
-              onChange={(event) => setSeason(event.currentTarget.value)}
-            >
-              <option value="spring">{t("inquiry.seasonSpring")}</option>
-              <option value="autumn">{t("inquiry.seasonAutumn")}</option>
-              <option value="custom">{t("inquiry.seasonCustom")}</option>
-            </select>
-          </div>
+          <fieldset class="form-field form-field--full form-radio-fieldset">
+            <legend class="form-label">{t("inquiry.seasonLabel")}</legend>
+            <div class="form-radio-group">
+              <For each={SEASON_OPTIONS}>
+                {(option) => (
+                  <label
+                    class={
+                      season() === option.value
+                        ? "form-radio-option form-radio-option--checked"
+                        : "form-radio-option"
+                    }
+                  >
+                    <input
+                      type="radio"
+                      name="season"
+                      value={option.value}
+                      checked={season() === option.value}
+                      onChange={() => setSeason(option.value)}
+                    />
+                    <span>{t(option.labelKey)}</span>
+                  </label>
+                )}
+              </For>
+            </div>
+          </fieldset>
 
-          <div class="form-field">
-            <label class="form-label" for={fieldId("party")}>
-              {t("inquiry.partyLabel")}
-            </label>
-            <select
-              id={fieldId("party")}
-              name="party"
-              class="form-select"
-              value={party()}
-              onChange={(event) => setParty(event.currentTarget.value)}
-            >
-              <option value="couple">{t("inquiry.partyCouple")}</option>
-              <option value="small-group">{t("inquiry.partySmallGroup")}</option>
-              <option value="private-club">{t("inquiry.partyPrivateClub")}</option>
-            </select>
-          </div>
+          <fieldset class="form-field form-field--full form-radio-fieldset">
+            <legend class="form-label">{t("inquiry.partyLabel")}</legend>
+            <div class="form-radio-group">
+              <For each={PARTY_OPTIONS}>
+                {(option) => (
+                  <label
+                    class={
+                      party() === option.value
+                        ? "form-radio-option form-radio-option--checked"
+                        : "form-radio-option"
+                    }
+                  >
+                    <input
+                      type="radio"
+                      name="party"
+                      value={option.value}
+                      checked={party() === option.value}
+                      onChange={() => setParty(option.value)}
+                    />
+                    <span>{t(option.labelKey)}</span>
+                  </label>
+                )}
+              </For>
+            </div>
+          </fieldset>
 
           <div class="form-field form-field--full">
             <label class="form-label" for={fieldId("interest")}>

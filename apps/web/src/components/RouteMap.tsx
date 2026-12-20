@@ -137,6 +137,18 @@ export function RouteMap(props: RouteMapProps) {
     }
   };
 
+  const stepStop = (delta: -1 | 1) => {
+    const stops = resolvedStops();
+    if (stops.length === 0) {
+      return;
+    }
+    const nextIndex = (activeIndex() + delta + stops.length) % stops.length;
+    const target = stops[nextIndex];
+    if (target) {
+      selectStop(target.stop.id);
+    }
+  };
+
   const handleTabKeyDown = (index: number, event: KeyboardEvent) => {
     const stops = resolvedStops();
     if (stops.length === 0) {
@@ -414,6 +426,32 @@ export function RouteMap(props: RouteMapProps) {
               }}
             </For>
           </svg>
+
+          <Show when={resolvedStops().length > 1}>
+            <div class="route-explorer__map-footer">
+              <span class="route-explorer__step-counter" aria-live="polite">
+                {`${String(activeIndex() + 1).padStart(2, "0")} / ${String(resolvedStops().length).padStart(2, "0")}`}
+              </span>
+              <div class="route-explorer__step-controls">
+                <button
+                  type="button"
+                  class="route-explorer__step-btn"
+                  aria-label={t("acrossIberia.prevStop")}
+                  onClick={() => stepStop(-1)}
+                >
+                  <span aria-hidden="true">←</span>
+                </button>
+                <button
+                  type="button"
+                  class="route-explorer__step-btn"
+                  aria-label={t("acrossIberia.nextStop")}
+                  onClick={() => stepStop(1)}
+                >
+                  <span aria-hidden="true">→</span>
+                </button>
+              </div>
+            </div>
+          </Show>
         </div>
 
         <div class="route-explorer__chapters">

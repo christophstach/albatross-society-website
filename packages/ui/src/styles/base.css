@@ -58,6 +58,7 @@
   h6 {
     font-family: var(--font-heading);
     font-weight: var(--weight-heading);
+    font-optical-sizing: auto;
     line-height: var(--leading-heading);
     letter-spacing: var(--tracking-heading);
     color: var(--color-text);

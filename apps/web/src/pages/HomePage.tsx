@@ -115,21 +115,24 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Section 2: Single Calm Statement */}
+      {/* Section 2: Asymmetric Editorial Statement */}
       <section class="section" aria-labelledby="home-approach-heading">
         <div class="container">
-          <div class="home-statement" data-reveal="">
-            <h2 id="home-approach-heading" class="home-statement__heading">
+          <div class="approach">
+            <h2 id="home-approach-heading" class="section-heading">
               {t("approach.heading")}
             </h2>
-            <p class="home-statement__body">{t("approach.lead")}</p>
+            <div class="approach__body">
+              <p class="approach__lead">{t("approach.lead")}</p>
+              <p>{t("approach.body")}</p>
+            </div>
           </div>
         </div>
       </section>
 
       {/* Section 3: The Iberian Route & Interactive Map */}
       <section class="section section--subtle" aria-labelledby="home-route-heading">
-        <div class="container" data-reveal="">
+        <div class="container">
           <Show
             when={featuredJourneys().length === 1}
             fallback={
@@ -166,7 +169,7 @@ export default function HomePage() {
       {/* Section 4: Golf & Companions — Clean Two-Column Contrast Band */}
       <section class="section section--dark" aria-labelledby="home-companions-heading">
         <div class="container">
-          <div class="split-feature" data-reveal="">
+          <div class="split-feature">
             <figure class="split-feature__media">
               <img
                 class="split-feature__image home-experience-image"
@@ -202,17 +205,28 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Section 5: Calm Closing Invitation (Full Inquiry Form Lives on /inquire) */}
+      {/* Section 5: Asymmetric Closing Invitation (Full Inquiry Form Lives on /inquire) */}
       <section class="section" aria-labelledby="home-inquiry-heading">
         <div class="container">
-          <div class="home-closing" data-reveal="">
-            <h2 id="home-inquiry-heading" class="home-closing__heading">
-              {t("inquiry.heading")}
-            </h2>
-            <p class="home-closing__lead">{t("inquiry.lead")}</p>
-            <a class="btn btn--primary" href={localizePath("/inquire")}>
-              {t("nav.exploreCta")}
-            </a>
+          <div class="home-closing">
+            <div class="home-closing__copy">
+              <h2 id="home-inquiry-heading" class="home-closing__heading">
+                {t("inquiry.heading")}
+              </h2>
+              <p class="home-closing__lead">{t("inquiry.lead")}</p>
+            </div>
+            <div class="home-closing__actions">
+              <a class="btn btn--primary" href={localizePath("/inquire")}>
+                {t("nav.exploreCta")}
+              </a>
+              <a
+                class="text-link home-closing__email"
+                href={`mailto:${t("concierge.email.value")}`}
+                translate="no"
+              >
+                {t("concierge.email.value")}
+              </a>
+            </div>
           </div>
         </div>
       </section>

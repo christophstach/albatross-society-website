@@ -110,6 +110,8 @@ export const zhHant = {
     cultureLabel: "餐桌與人文",
     stayLabel: "旅宿",
     inquireChapter: "諮詢這一段",
+    prevStop: "上一站",
+    nextStop: "下一站",
     stops: {
       lisbon: {
         number: "01",

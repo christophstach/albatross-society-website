@@ -215,6 +215,14 @@ describe("IberiaRouteMap", () => {
     flush();
     expect(algarveTab.getAttribute("aria-selected")).toBe("true");
     expect(getByRole("tabpanel").textContent).toContain("Comporta & the Algarve");
+
+    fireEvent.click(getByRole("button", { name: "Next stop" }));
+    flush();
+    expect(getByRole("tabpanel").textContent).toContain("Sotogrande & Andalusia");
+
+    fireEvent.click(getByRole("button", { name: "Previous stop" }));
+    flush();
+    expect(algarveTab.getAttribute("aria-selected")).toBe("true");
   });
 });
 
@@ -323,6 +331,8 @@ describe("InquiryForm", () => {
 
     fireEvent.input(getByLabelText("Your Name"), { target: { value: "Daniel Tan" } });
     fireEvent.input(getByLabelText("Email Address"), { target: { value: "daniel@example.com" } });
+    fireEvent.click(getByLabelText(/Autumn/i));
+    fireEvent.click(getByLabelText(/Friends & Family/i));
     fireEvent.change(getByLabelText("Trip Focus"), {
       target: { value: "parallel-program" },
     });
@@ -345,6 +355,8 @@ describe("InquiryForm", () => {
     expect(JSON.parse(String(postCall?.[1]?.body))).toMatchObject({
       name: "Daniel Tan",
       email: "daniel@example.com",
+      preferredSeason: "autumn",
+      groupSize: "small-group",
       message:
         "[Emphasis: Golf + Dedicated Companion Program]\n\nTraveling with my non-golfing spouse.",
     });

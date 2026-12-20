@@ -69,12 +69,15 @@
     --primitive-status-warning-dark: #e6b873;
 
     /* Translucent overlays and surface tints */
-    --primitive-hero-scrim: linear-gradient(
-      180deg,
-      rgb(13 22 18 / 0.28) 0%,
-      rgb(13 22 18 / 0.36) 46%,
-      rgb(13 22 18 / 0.88) 100%
-    );
+    --primitive-hero-scrim:
+      linear-gradient(
+        180deg,
+        rgb(13 22 18 / 0.44) 0%,
+        rgb(13 22 18 / 0.14) 36%,
+        rgb(13 22 18 / 0.42) 66%,
+        rgb(13 22 18 / 0.86) 100%
+      ),
+      radial-gradient(ellipse 75% 70% at 15% 88%, rgb(13 22 18 / 0.62) 0%, rgb(13 22 18 / 0) 70%);
     --primitive-header-bg-light: rgb(247 244 238 / 0.94);
     --primitive-header-bg-dark: rgb(13 22 18 / 0.94);
     --primitive-backdrop: rgb(13 22 18 / 0.6);
@@ -139,9 +142,9 @@
       monospace;
 
     /* Typography scale (calibrated for Newsreader + Inter) */
-    --text-xs: 0.75rem;
+    --text-xs: 0.78125rem;
     --text-sm: 0.875rem;
-    --text-base: 0.96875rem;
+    --text-base: 1rem;
     --text-lg: 1.0625rem;
     --text-xl: 1.2rem;
     --text-2xl: 1.45rem;

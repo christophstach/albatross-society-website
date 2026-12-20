@@ -110,6 +110,8 @@ export const zhHans = {
     cultureLabel: "餐桌与人文",
     stayLabel: "下榻",
     inquireChapter: "咨询这一段",
+    prevStop: "上一站",
+    nextStop: "下一站",
     stops: {
       lisbon: {
         number: "01",
