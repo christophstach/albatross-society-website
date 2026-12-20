@@ -18,6 +18,7 @@ export default defineConfig({
       start: {
         middleware: "./src/middleware.ts",
         serverRenderSetup: "./src/server-render-setup.tsx",
+        clientSetup: "./src/client-setup.ts",
       },
       ssr: true,
       extensions: [".jsx", ".tsx"],

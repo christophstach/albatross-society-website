@@ -5,7 +5,7 @@ import "./styles/index.css";
 
 let browserRouter: AppRouter | undefined;
 
-function getBrowserRouter(): AppRouter {
+export function getBrowserRouter(): AppRouter {
   // Create the client router outside Solid's active hydration owner so its
   // internal reactive primitives do not shift hydration keys relative to SSR
   // (where `serverRenderSetup` creates the router before `renderToStream`).
