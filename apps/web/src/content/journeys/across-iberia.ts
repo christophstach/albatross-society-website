@@ -33,9 +33,9 @@ export const ACROSS_IBERIA_JOURNEY: Journey = {
     "zh-Hant": "2–12 位，全程獨立成行",
   },
   eyebrow: {
-    en: "Flagship Route",
-    "zh-Hans": "核心路线",
-    "zh-Hant": "核心路線",
+    en: "Featured Journey",
+    "zh-Hans": "精选旅程",
+    "zh-Hant": "精選旅程",
   },
   title: {
     en: "Across Iberia",

@@ -1,5 +1,4 @@
 import { For, createMemo } from "solid-js";
-import { IberiaDirectory } from "../components/IberiaDirectory";
 import { ProcessSteps } from "../components/ProcessSteps";
 import { resolveMediaSrcSet } from "../content/media";
 import { useI18n, type TranslationKey } from "../i18n";
@@ -31,36 +30,8 @@ const SOCIETY_VALUES: readonly ValueCardData[] = [
   },
 ];
 
-interface CalendarWindowData {
-  readonly id: string;
-  readonly periodKey: TranslationKey;
-  readonly titleKey: TranslationKey;
-  readonly bodyKey: TranslationKey;
-}
-
-const CALENDAR_WINDOWS: readonly CalendarWindowData[] = [
-  {
-    id: "march",
-    periodKey: "calendar.windows.march.period",
-    titleKey: "calendar.windows.march.title",
-    bodyKey: "calendar.windows.march.body",
-  },
-  {
-    id: "spring",
-    periodKey: "calendar.windows.spring.period",
-    titleKey: "calendar.windows.spring.title",
-    bodyKey: "calendar.windows.spring.body",
-  },
-  {
-    id: "autumn",
-    periodKey: "calendar.windows.autumn.period",
-    titleKey: "calendar.windows.autumn.title",
-    bodyKey: "calendar.windows.autumn.body",
-  },
-];
-
 export default function AboutPage() {
-  const { locale, t } = useI18n();
+  const { locale, t, localizePath } = useI18n();
   const siteMedia = useSiteMedia();
   const editorialImage = createMemo(() => siteMedia()["about.editorial"]);
 
@@ -149,51 +120,23 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Seasonal Calendar */}
-      <section class="section section--ruled" aria-labelledby="about-calendar-heading">
-        <div class="container">
-          <div class="editorial-section-head">
-            <div>
-              <span class="eyebrow">{t("calendar.eyebrow")}</span>
-              <h2 id="about-calendar-heading" class="section-heading">
-                {t("calendar.heading")}
-              </h2>
-            </div>
-            <p class="section-lead">{t("calendar.lead")}</p>
-          </div>
-
-          <div class="calendar-grid">
-            <For each={CALENDAR_WINDOWS}>
-              {(windowItem) => (
-                <article class="calendar-window">
-                  <span class="calendar-window__period">{t(windowItem.periodKey)}</span>
-                  <h3 class="calendar-window__title">{t(windowItem.titleKey)}</h3>
-                  <p class="calendar-window__body">{t(windowItem.bodyKey)}</p>
-                </article>
-              )}
-            </For>
-          </div>
-        </div>
-      </section>
-
-      <IberiaDirectory sectionClass="section--subtle" headingId="about-directory-heading" />
-
       <ProcessSteps sectionClass="section--ruled" headingId="about-process-heading" />
 
-      <section class="section section--dark" aria-labelledby="about-fieldnote-heading">
+      <section class="section section--subtle" aria-labelledby="about-closing-heading">
         <div class="container">
-          <article class="field-note">
-            <div class="field-note__head">
-              <span class="eyebrow">{t("fieldNote.eyebrow")}</span>
-              <h2 id="about-fieldnote-heading" class="field-note__heading">
-                {t("fieldNote.heading")}
+          <div class="home-closing">
+            <div class="home-closing__copy">
+              <h2 id="about-closing-heading" class="home-closing__heading">
+                {t("inquiry.heading")}
               </h2>
+              <p class="home-closing__lead">{t("inquiry.lead")}</p>
             </div>
-            <div class="field-note__body">
-              <p>{t("fieldNote.body")}</p>
-              <p class="field-note__meta">{t("fieldNote.meta")}</p>
+            <div class="home-closing__actions">
+              <a class="btn btn--primary" href={localizePath("/inquire")}>
+                {t("nav.exploreCta")}
+              </a>
             </div>
-          </article>
+          </div>
         </div>
       </section>
     </>

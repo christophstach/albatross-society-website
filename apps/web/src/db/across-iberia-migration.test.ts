@@ -114,3 +114,35 @@ describe("0006_refresh_across_iberia_copy migration", () => {
     }
   });
 });
+
+describe("0007_rename_featured_journey_eyebrow migration", () => {
+  it("renames the Flagship Route eyebrow to Featured Journey", () => {
+    const db = setupDbBeforeUpgrade();
+    try {
+      db.exec(migration(upgrade));
+      db.prepare(
+        `INSERT INTO journeys (
+          id, slug, status, featured, sort_order,
+          region, duration, season, group_size, eyebrow, title, subtitle, summary,
+          map_eyebrow, map_heading, map_intro, meta_title, meta_description,
+          tourist_types, stops, inclusions, map, cover_image, created_at, updated_at
+        ) VALUES (
+          'across-iberia', 'across-iberia', 'published', 1, 0,
+          '{}', '{}', '{}', '{}', '{"en":"Flagship Route","zh-Hans":"核心路线","zh-Hant":"核心路線"}', '{}', '{}', '{}',
+          '{}', '{}', '{}', '{}', '{}',
+          '[]', '[]', '[]', '{}', NULL, 1700000000000, 1700000000000
+        )`,
+      ).run();
+
+      db.exec(migration("0007_rename_featured_journey_eyebrow.sql"));
+
+      const row = db
+        .prepare("SELECT eyebrow FROM journeys WHERE slug = 'across-iberia'")
+        .get() as Record<string, unknown>;
+
+      expect(JSON.parse(String(row.eyebrow))).toEqual(ACROSS_IBERIA_JOURNEY.eyebrow);
+    } finally {
+      db.close();
+    }
+  });
+});

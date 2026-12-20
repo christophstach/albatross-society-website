@@ -103,7 +103,7 @@ export const zhHant = {
     imageCaption: "清晨揮桿與悠長午餐之間的靜謐庭院。",
   },
   acrossIberia: {
-    eyebrow: "核心路線",
+    eyebrow: "精選旅程",
     heading: "四站走完里斯本到瓦倫西亞。",
     intro: "點選任意一站，查看這條 10 至 14 天伊比利路線沿途的球場、旅宿與餐桌。",
     golfLabel: "球場",

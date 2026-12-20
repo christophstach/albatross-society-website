@@ -12,7 +12,6 @@ interface ExperienceFeatureData {
   readonly portrait: boolean;
   readonly titleKey: TranslationKey;
   readonly descriptionKey: TranslationKey;
-  readonly highlightKey: TranslationKey;
   readonly imageAltKey: TranslationKey;
 }
 
@@ -25,7 +24,6 @@ const EXPERIENCE_FEATURES: readonly ExperienceFeatureData[] = [
     portrait: false,
     titleKey: "experiences.items.golf.title",
     descriptionKey: "experiences.items.golf.description",
-    highlightKey: "experiencesPage.pillarHighlights.golf",
     imageAltKey: "experiences.items.golf.imageAlt",
   },
   {
@@ -36,7 +34,6 @@ const EXPERIENCE_FEATURES: readonly ExperienceFeatureData[] = [
     portrait: false,
     titleKey: "experiences.items.destinations.title",
     descriptionKey: "experiences.items.destinations.description",
-    highlightKey: "experiencesPage.pillarHighlights.destinations",
     imageAltKey: "experiences.items.destinations.imageAlt",
   },
   {
@@ -47,7 +44,6 @@ const EXPERIENCE_FEATURES: readonly ExperienceFeatureData[] = [
     portrait: false,
     titleKey: "experiences.items.gastronomy.title",
     descriptionKey: "experiences.items.gastronomy.description",
-    highlightKey: "experiencesPage.pillarHighlights.gastronomy",
     imageAltKey: "experiences.items.gastronomy.imageAlt",
   },
   {
@@ -58,32 +54,7 @@ const EXPERIENCE_FEATURES: readonly ExperienceFeatureData[] = [
     portrait: false,
     titleKey: "experiences.items.stays.title",
     descriptionKey: "experiences.items.stays.description",
-    highlightKey: "experiencesPage.pillarHighlights.stays",
     imageAltKey: "experiences.items.stays.imageAlt",
-  },
-];
-
-interface ParallelPointData {
-  readonly id: string;
-  readonly titleKey: TranslationKey;
-  readonly bodyKey: TranslationKey;
-}
-
-const PARALLEL_POINTS: readonly ParallelPointData[] = [
-  {
-    id: "culture",
-    titleKey: "experiencesPage.parallelPoints.culture.title",
-    bodyKey: "experiencesPage.parallelPoints.culture.body",
-  },
-  {
-    id: "dining",
-    titleKey: "experiencesPage.parallelPoints.dining.title",
-    bodyKey: "experiencesPage.parallelPoints.dining.body",
-  },
-  {
-    id: "wellness",
-    titleKey: "experiencesPage.parallelPoints.wellness.title",
-    bodyKey: "experiencesPage.parallelPoints.wellness.body",
   },
 ];
 
@@ -139,7 +110,6 @@ export default function ExperiencesPage() {
                   </h2>
                   <div class="split-feature__body">
                     <p>{t(golf.descriptionKey)}</p>
-                    <p>{t(golf.highlightKey)}</p>
                   </div>
                 </div>
               </div>
@@ -180,7 +150,6 @@ export default function ExperiencesPage() {
                         {t(feature.titleKey)}
                       </h2>
                       <p class="experience-plate__body">{t(feature.descriptionKey)}</p>
-                      <p class="experience-plate__body">{t(feature.highlightKey)}</p>
                     </div>
                   </article>
                 );
@@ -223,7 +192,6 @@ export default function ExperiencesPage() {
                   </h2>
                   <div class="split-feature__body">
                     <p>{t(stays.descriptionKey)}</p>
-                    <p>{t(stays.highlightKey)}</p>
                   </div>
                 </div>
               </div>
@@ -350,33 +318,20 @@ export default function ExperiencesPage() {
         </div>
       </section>
 
-      <section class="section section--subtle" aria-labelledby="experiences-parallel-heading">
+      <section class="section section--subtle" aria-labelledby="experiences-closing-heading">
         <div class="container">
-          <div class="editorial-section-head">
-            <div>
-              <span class="eyebrow">{t("experiencesPage.parallelEyebrow")}</span>
-              <h2 id="experiences-parallel-heading" class="section-heading">
-                {t("experiencesPage.parallelHeading")}
+          <div class="home-closing">
+            <div class="home-closing__copy">
+              <h2 id="experiences-closing-heading" class="home-closing__heading">
+                {t("inquiry.heading")}
               </h2>
+              <p class="home-closing__lead">{t("inquiry.lead")}</p>
             </div>
-            <p class="section-lead">{t("experiencesPage.parallelBody")}</p>
-          </div>
-
-          <div class="values-grid">
-            <For each={PARALLEL_POINTS}>
-              {(point) => (
-                <article class="value-card">
-                  <h3>{t(point.titleKey)}</h3>
-                  <p class="experience-card__desc">{t(point.bodyKey)}</p>
-                </article>
-              )}
-            </For>
-          </div>
-
-          <div style={{ "margin-block-start": "var(--space-10)" }}>
-            <a class="btn btn--primary" href={localizePath("/inquire")}>
-              {t("journeysPage.ctaButton")}
-            </a>
+            <div class="home-closing__actions">
+              <a class="btn btn--primary" href={localizePath("/inquire")}>
+                {t("nav.exploreCta")}
+              </a>
+            </div>
           </div>
         </div>
       </section>

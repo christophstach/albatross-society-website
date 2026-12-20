@@ -104,7 +104,7 @@ export const en = {
     imageCaption: "Private estate courtyard between morning rounds and late lunches.",
   },
   acrossIberia: {
-    eyebrow: "Flagship Route",
+    eyebrow: "Featured Journey",
     heading: "Lisbon to Valencia in 4 Stops",
     intro:
       "Select a stop to see the courses, stays, and local tables along our 10-to-14-day Iberian route.",
