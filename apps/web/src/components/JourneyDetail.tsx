@@ -108,7 +108,12 @@ export function JourneyDetail(props: JourneyDetailProps) {
                 <article class="itinerary-card">
                   <div class="itinerary-card__intro">
                     <div class="itinerary-card__meta">
-                      {`${getLocalizedText(stop.number, locale())} · ${getLocalizedText(stop.region, locale())}`}
+                      <span class="itinerary-card__number">
+                        {getLocalizedText(stop.number, locale())}
+                      </span>
+                      <span class="itinerary-card__region">
+                        {getLocalizedText(stop.region, locale())}
+                      </span>
                     </div>
                     <h3 class="itinerary-card__title">{getLocalizedText(stop.title, locale())}</h3>
                     <p class="itinerary-card__desc">{getLocalizedText(stop.summary, locale())}</p>
