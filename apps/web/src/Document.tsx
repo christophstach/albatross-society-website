@@ -1,5 +1,5 @@
-import cormorantLatinWoff2 from "@fontsource-variable/cormorant-garamond/files/cormorant-garamond-latin-wght-normal.woff2?url";
-import jakartaLatinWoff2 from "@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2?url";
+import interLatinWoff2 from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import newsreaderLatinWoff2 from "@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2?url";
 import { HydrationScript, getRequestEvent, isServer } from "@solidjs/web";
 import { Show, type ParentProps } from "solid-js";
 import { LOCALE_METADATA, getLocaleFromPathname } from "./i18n";
@@ -50,8 +50,14 @@ export default function Document(props: ParentProps) {
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
-        <link rel="preload" as="font" type="font/woff2" href={jakartaLatinWoff2} crossorigin="" />
-        <link rel="preload" as="font" type="font/woff2" href={cormorantLatinWoff2} crossorigin="" />
+        <link rel="preload" as="font" type="font/woff2" href={interLatinWoff2} crossorigin="" />
+        <link
+          rel="preload"
+          as="font"
+          type="font/woff2"
+          href={newsreaderLatinWoff2}
+          crossorigin=""
+        />
         <script nonce={cspNonce}>{THEME_INIT_SCRIPT}</script>
         <Show when={isHomeRoute}>
           <link

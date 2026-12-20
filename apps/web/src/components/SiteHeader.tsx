@@ -9,7 +9,6 @@ const NAV_ITEMS = [
   { path: "/journeys", labelKey: "nav.journeys" },
   { path: "/experiences", labelKey: "nav.experiences" },
   { path: "/about", labelKey: "nav.about" },
-  { path: "/inquire", labelKey: "nav.inquire" },
 ] as const;
 
 const LOCALE_SHORT_LABELS: Record<Locale, string> = {

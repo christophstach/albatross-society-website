@@ -100,74 +100,73 @@
     --space-32: 8rem;
 
     /* Fluid layout gutters, section rhythm, and container max widths */
-    --layout-gutter: clamp(1.25rem, 4.5vw, 3rem);
-    --space-section: clamp(4.25rem, 7.5vw, 7rem);
-    --space-section-sm: clamp(2.75rem, 5vw, 4.5rem);
+    --layout-gutter: clamp(1.25rem, 5vw, 3.5rem);
+    --space-section: clamp(4.5rem, 8.5vw, 7.5rem);
+    --space-section-sm: clamp(3rem, 5.5vw, 4.75rem);
     --header-height: 4.5rem;
-    --hero-max-height: 52rem;
+    --hero-max-height: 50rem;
     --card-min-sm: 17rem;
     --card-min-md: 18rem;
     --card-min-lg: 19rem;
     --container-sm: 40rem;
-    --container-md: 48rem;
-    --container-lg: 64rem;
-    --container-xl: 78rem;
-    --container-prose: 58ch;
+    --container-md: 46rem;
+    --container-lg: 62rem;
+    --container-xl: 74rem;
+    --container-prose: 54ch;
 
     /* Typography families */
     --font-sans:
-      "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI",
-      Roboto, Helvetica, Arial, sans-serif;
+      "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial,
+      sans-serif;
     --font-sans-zh-hans:
-      "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI",
-      Roboto, Helvetica, Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
-      "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
+      "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial,
+      "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+      "Source Han Sans SC", sans-serif;
     --font-sans-zh-hant:
-      "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI",
-      Roboto, Helvetica, Arial, "PingFang TC", "Hiragino Sans CNS", "Microsoft JhengHei",
-      "Noto Sans CJK TC", "Source Han Sans TC", sans-serif;
+      "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial,
+      "PingFang TC", "Hiragino Sans CNS", "Microsoft JhengHei", "Noto Sans CJK TC",
+      "Source Han Sans TC", sans-serif;
     --font-serif:
-      "Cormorant Garamond Variable", "Cormorant Garamond", Georgia, Cambria, "Times New Roman",
-      Times, serif;
+      "Newsreader Variable", "Newsreader", Georgia, Cambria, "Times New Roman", Times, serif;
     --font-serif-zh-hans:
-      "Cormorant Garamond Variable", "Cormorant Garamond", Georgia, Cambria, "Times New Roman",
-      Times, "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", serif;
+      "Newsreader Variable", "Newsreader", Georgia, Cambria, "Times New Roman", Times, "Songti SC",
+      "Noto Serif CJK SC", "Source Han Serif SC", serif;
     --font-serif-zh-hant:
-      "Cormorant Garamond Variable", "Cormorant Garamond", Georgia, Cambria, "Times New Roman",
-      Times, "Songti TC", "Noto Serif CJK TC", "Source Han Serif TC", serif;
+      "Newsreader Variable", "Newsreader", Georgia, Cambria, "Times New Roman", Times, "Songti TC",
+      "Noto Serif CJK TC", "Source Han Serif TC", serif;
     --font-mono:
       ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
       monospace;
 
-    /* Typography scale */
+    /* Typography scale (calibrated for Newsreader + Inter) */
     --text-xs: 0.75rem;
     --text-sm: 0.875rem;
-    --text-base: 1rem;
-    --text-lg: 1.125rem;
-    --text-xl: 1.25rem;
-    --text-2xl: 1.5625rem;
-    --text-3xl: 1.9375rem;
-    --text-4xl: 2.375rem;
-    --text-5xl: 3rem;
-    --text-display: clamp(2.5rem, 5vw, 4.25rem);
-    --text-section: clamp(1.95rem, 3.2vw, 2.85rem);
-    --text-quote: clamp(1.45rem, 2.5vw, 2.1rem);
+    --text-base: 0.96875rem;
+    --text-lg: 1.0625rem;
+    --text-xl: 1.2rem;
+    --text-2xl: 1.45rem;
+    --text-3xl: 1.8rem;
+    --text-4xl: 2.2rem;
+    --text-5xl: 2.75rem;
+    --text-display: clamp(2.25rem, 4.4vw, 3.65rem);
+    --text-section: clamp(1.75rem, 2.8vw, 2.5rem);
+    --text-quote: clamp(1.35rem, 2.2vw, 1.85rem);
 
     /* Line heights */
-    --leading-none: 1;
-    --leading-tight: 1.12;
-    --leading-snug: 1.32;
-    --leading-normal: 1.6;
-    --leading-relaxed: 1.7;
+    --leading-none: 1.05;
+    --leading-tight: 1.16;
+    --leading-snug: 1.36;
+    --leading-normal: 1.62;
+    --leading-relaxed: 1.72;
     --leading-cjk: 1.78;
 
     /* Letter spacing */
-    --tracking-tighter: -0.035em;
-    --tracking-tight: -0.015em;
+    --tracking-tighter: -0.03em;
+    --tracking-tight: -0.02em;
     --tracking-normal: 0em;
-    --tracking-wide: 0.025em;
-    --tracking-wider: 0.07em;
-    --tracking-eyebrow: 0.12em;
+    --tracking-wide: 0.015em;
+    --tracking-wider: 0.06em;
+    --tracking-eyebrow: 0.1em;
 
     /* Font weights */
     --weight-regular: 400;

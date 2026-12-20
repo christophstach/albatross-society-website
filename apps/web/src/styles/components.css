@@ -725,7 +725,7 @@
 
   .hero {
     position: relative;
-    min-block-size: min(82svh, var(--hero-max-height));
+    min-block-size: min(78svh, var(--hero-max-height));
     display: flex;
     align-items: flex-end;
     overflow: hidden;
@@ -755,27 +755,16 @@
   .hero__content {
     position: relative;
     z-index: calc(var(--z-base) + 1);
-    padding-block-start: var(--space-20);
-    padding-block-end: var(--space-10);
+    padding-block-start: var(--space-24);
+    padding-block-end: clamp(3rem, 6vw, 4.75rem);
     inline-size: 100%;
-  }
-
-  .hero__eyebrow {
-    display: inline-block;
-    font-family: var(--font-body);
-    font-size: var(--text-xs);
-    font-weight: var(--weight-semibold);
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
-    color: var(--color-gold);
-    margin-block-end: var(--space-3);
   }
 
   .hero__title {
     font-family: var(--font-heading);
     font-size: var(--text-display);
-    font-weight: var(--weight-medium);
-    line-height: 1.06;
+    font-weight: var(--weight-regular);
+    line-height: 1.1;
     letter-spacing: var(--tracking-tight);
     color: var(--color-text-on-dark);
     max-inline-size: 16ch;
@@ -786,7 +775,7 @@
     font-size: var(--text-lg);
     line-height: var(--leading-relaxed);
     color: var(--color-text-on-dark-muted);
-    max-inline-size: 52ch;
+    max-inline-size: 48ch;
     margin-block-end: var(--space-8);
   }
 
@@ -795,7 +784,73 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-4);
-    margin-block-end: var(--space-12);
+  }
+
+  /* ==========================================================================
+     Calm Homepage Sections (Statement, Section Head, Closing CTA)
+     ========================================================================== */
+
+  .home-statement {
+    max-inline-size: 42rem;
+    margin-inline: auto;
+    text-align: center;
+    padding-block: var(--space-4);
+  }
+
+  .home-statement__heading {
+    font-family: var(--font-heading);
+    font-size: var(--text-section);
+    font-weight: var(--weight-regular);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-text);
+    margin-block-end: var(--space-5);
+  }
+
+  .home-statement__body {
+    font-size: var(--text-lg);
+    line-height: var(--leading-relaxed);
+    color: var(--color-text-muted);
+    margin-inline: auto;
+  }
+
+  .home-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-block-end: var(--space-8);
+  }
+
+  .home-section-head .section-heading {
+    margin-block-end: var(--space-0);
+  }
+
+  .home-closing {
+    max-inline-size: 36rem;
+    margin-inline: auto;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-5);
+    padding-block: var(--space-4);
+  }
+
+  .home-closing__heading {
+    font-family: var(--font-heading);
+    font-size: var(--text-section);
+    font-weight: var(--weight-regular);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-text);
+  }
+
+  .home-closing__lead {
+    font-size: var(--text-base);
+    line-height: var(--leading-relaxed);
+    color: var(--color-text-muted);
   }
 
   .hero__facts {
@@ -995,11 +1050,11 @@
     display: inline-flex;
     align-items: baseline;
     gap: var(--space-2);
-    padding-block: var(--space-1);
+    padding-block: var(--space-2);
     padding-inline: var(--space-0);
-    font-family: var(--font-heading);
-    font-size: var(--text-xl);
-    font-weight: var(--weight-regular);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
     background-color: transparent;
     color: var(--color-text-muted);
     border: var(--border-width-none);

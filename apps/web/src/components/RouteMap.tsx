@@ -98,7 +98,6 @@ export function RouteMap(props: RouteMapProps) {
   const activeEntry = createMemo(() => resolvedStops()[activeIndex()]);
   const activeId = createMemo(() => activeEntry()?.stop.id ?? "");
   const mapAriaLabel = createMemo(() => getLocalizedText(props.journey.map.ariaLabel, locale()));
-  const totalStopsFormatted = createMemo(() => String(resolvedStops().length).padStart(2, "0"));
 
   const selectStop = (id: string, focusTab = false) => {
     setSelectedStopId(id);
@@ -159,9 +158,6 @@ export function RouteMap(props: RouteMapProps) {
                 onClick={() => selectStop(entry.stop.id)}
                 onKeyDown={(event) => handleTabKeyDown(index(), event)}
               >
-                <span class="route-explorer__tab-num">
-                  {getLocalizedText(entry.stop.number, locale())}
-                </span>
                 <span>{getLocalizedText(entry.stop.title, locale())}</span>
               </button>
             );
@@ -378,17 +374,6 @@ export function RouteMap(props: RouteMapProps) {
               }}
             </For>
           </svg>
-
-          <div class="route-explorer__map-footer">
-            <span class="route-explorer__step-counter" aria-live="polite">
-              {(() => {
-                const entry = activeEntry();
-                return entry
-                  ? `${getLocalizedText(entry.stop.number, locale())} / ${totalStopsFormatted()} · ${getLocalizedText(entry.stop.region, locale())}`
-                  : "";
-              })()}
-            </span>
-          </div>
         </div>
 
         <div class="route-explorer__chapters">
@@ -428,12 +413,6 @@ export function RouteMap(props: RouteMapProps) {
                           />
                         </div>
 
-                        <div class="route-explorer__chapter-meta">
-                          <span class="route-explorer__chapter-num">
-                            {getLocalizedText(current.stop.number, locale())}
-                          </span>
-                          <span class="route-explorer__chapter-region">{stopRegion()}</span>
-                        </div>
                         <h3 class="route-explorer__chapter-title">{stopTitle()}</h3>
                         <p class="route-explorer__chapter-desc">
                           {getLocalizedText(current.stop.summary, locale())}
