@@ -173,103 +173,109 @@ export default function ExperiencesPage() {
             <p class="section-lead">{t("experiencesPage.timeline.lead")}</p>
           </div>
 
-          <div class="parallel-timeline">
-            <div class="parallel-timeline__header" aria-hidden="true">
-              <span />
-              <span>{t("experiencesPage.timeline.golferLabel")}</span>
-              <span>{t("experiencesPage.timeline.companionLabel")}</span>
-            </div>
+          <table class="parallel-timeline">
+            <thead class="parallel-timeline__header">
+              <tr>
+                <th scope="col">
+                  <span class="sr-only">{t("experiencesPage.timeline.timeLabel")}</span>
+                </th>
+                <th scope="col">{t("experiencesPage.timeline.golferLabel")}</th>
+                <th scope="col">{t("experiencesPage.timeline.companionLabel")}</th>
+              </tr>
+            </thead>
 
-            <div class="parallel-timeline__row">
-              <span class="parallel-timeline__time">
-                {t("experiencesPage.timeline.slots.morning.time")}
-              </span>
-              <div class="parallel-timeline__track">
-                <span class="parallel-timeline__track-label">
-                  {t("experiencesPage.timeline.golferLabel")}
-                </span>
-                <h3 class="parallel-timeline__title">
-                  {t("experiencesPage.timeline.slots.morning.golferTitle")}
-                </h3>
-                <p class="parallel-timeline__body">
-                  {t("experiencesPage.timeline.slots.morning.golferBody")}
-                </p>
-              </div>
-              <div class="parallel-timeline__track">
-                <span class="parallel-timeline__track-label">
-                  {t("experiencesPage.timeline.companionLabel")}
-                </span>
-                <h3 class="parallel-timeline__title">
-                  {t("experiencesPage.timeline.slots.morning.companionTitle")}
-                </h3>
-                <p class="parallel-timeline__body">
-                  {t("experiencesPage.timeline.slots.morning.companionBody")}
-                </p>
-              </div>
-            </div>
+            <tbody class="parallel-timeline__body">
+              <tr class="parallel-timeline__row">
+                <th scope="row" class="parallel-timeline__time">
+                  {t("experiencesPage.timeline.slots.morning.time")}
+                </th>
+                <td class="parallel-timeline__track">
+                  <span class="parallel-timeline__track-label" aria-hidden="true">
+                    {t("experiencesPage.timeline.golferLabel")}
+                  </span>
+                  <h3 class="parallel-timeline__title">
+                    {t("experiencesPage.timeline.slots.morning.golferTitle")}
+                  </h3>
+                  <p class="parallel-timeline__body-copy">
+                    {t("experiencesPage.timeline.slots.morning.golferBody")}
+                  </p>
+                </td>
+                <td class="parallel-timeline__track">
+                  <span class="parallel-timeline__track-label" aria-hidden="true">
+                    {t("experiencesPage.timeline.companionLabel")}
+                  </span>
+                  <h3 class="parallel-timeline__title">
+                    {t("experiencesPage.timeline.slots.morning.companionTitle")}
+                  </h3>
+                  <p class="parallel-timeline__body-copy">
+                    {t("experiencesPage.timeline.slots.morning.companionBody")}
+                  </p>
+                </td>
+              </tr>
 
-            <div class="parallel-timeline__row parallel-timeline__row--shared">
-              <span class="parallel-timeline__time">
-                {t("experiencesPage.timeline.slots.midday.time")}
-              </span>
-              <div class="parallel-timeline__track">
-                <span class="parallel-timeline__track-label">
-                  {t("experiencesPage.timeline.sharedLabel")}
-                </span>
-                <h3 class="parallel-timeline__title">
-                  {t("experiencesPage.timeline.slots.midday.title")}
-                </h3>
-                <p class="parallel-timeline__body">
-                  {t("experiencesPage.timeline.slots.midday.body")}
-                </p>
-              </div>
-            </div>
+              <tr class="parallel-timeline__row parallel-timeline__row--shared">
+                <th scope="row" class="parallel-timeline__time">
+                  {t("experiencesPage.timeline.slots.midday.time")}
+                </th>
+                <td class="parallel-timeline__track" colspan={2}>
+                  <span class="parallel-timeline__track-label">
+                    {t("experiencesPage.timeline.sharedLabel")}
+                  </span>
+                  <h3 class="parallel-timeline__title">
+                    {t("experiencesPage.timeline.slots.midday.title")}
+                  </h3>
+                  <p class="parallel-timeline__body-copy">
+                    {t("experiencesPage.timeline.slots.midday.body")}
+                  </p>
+                </td>
+              </tr>
 
-            <div class="parallel-timeline__row">
-              <span class="parallel-timeline__time">
-                {t("experiencesPage.timeline.slots.afternoon.time")}
-              </span>
-              <div class="parallel-timeline__track">
-                <span class="parallel-timeline__track-label">
-                  {t("experiencesPage.timeline.golferLabel")}
-                </span>
-                <h3 class="parallel-timeline__title">
-                  {t("experiencesPage.timeline.slots.afternoon.golferTitle")}
-                </h3>
-                <p class="parallel-timeline__body">
-                  {t("experiencesPage.timeline.slots.afternoon.golferBody")}
-                </p>
-              </div>
-              <div class="parallel-timeline__track">
-                <span class="parallel-timeline__track-label">
-                  {t("experiencesPage.timeline.companionLabel")}
-                </span>
-                <h3 class="parallel-timeline__title">
-                  {t("experiencesPage.timeline.slots.afternoon.companionTitle")}
-                </h3>
-                <p class="parallel-timeline__body">
-                  {t("experiencesPage.timeline.slots.afternoon.companionBody")}
-                </p>
-              </div>
-            </div>
+              <tr class="parallel-timeline__row">
+                <th scope="row" class="parallel-timeline__time">
+                  {t("experiencesPage.timeline.slots.afternoon.time")}
+                </th>
+                <td class="parallel-timeline__track">
+                  <span class="parallel-timeline__track-label" aria-hidden="true">
+                    {t("experiencesPage.timeline.golferLabel")}
+                  </span>
+                  <h3 class="parallel-timeline__title">
+                    {t("experiencesPage.timeline.slots.afternoon.golferTitle")}
+                  </h3>
+                  <p class="parallel-timeline__body-copy">
+                    {t("experiencesPage.timeline.slots.afternoon.golferBody")}
+                  </p>
+                </td>
+                <td class="parallel-timeline__track">
+                  <span class="parallel-timeline__track-label" aria-hidden="true">
+                    {t("experiencesPage.timeline.companionLabel")}
+                  </span>
+                  <h3 class="parallel-timeline__title">
+                    {t("experiencesPage.timeline.slots.afternoon.companionTitle")}
+                  </h3>
+                  <p class="parallel-timeline__body-copy">
+                    {t("experiencesPage.timeline.slots.afternoon.companionBody")}
+                  </p>
+                </td>
+              </tr>
 
-            <div class="parallel-timeline__row parallel-timeline__row--shared">
-              <span class="parallel-timeline__time">
-                {t("experiencesPage.timeline.slots.evening.time")}
-              </span>
-              <div class="parallel-timeline__track">
-                <span class="parallel-timeline__track-label">
-                  {t("experiencesPage.timeline.sharedLabel")}
-                </span>
-                <h3 class="parallel-timeline__title">
-                  {t("experiencesPage.timeline.slots.evening.title")}
-                </h3>
-                <p class="parallel-timeline__body">
-                  {t("experiencesPage.timeline.slots.evening.body")}
-                </p>
-              </div>
-            </div>
-          </div>
+              <tr class="parallel-timeline__row parallel-timeline__row--shared">
+                <th scope="row" class="parallel-timeline__time">
+                  {t("experiencesPage.timeline.slots.evening.time")}
+                </th>
+                <td class="parallel-timeline__track" colspan={2}>
+                  <span class="parallel-timeline__track-label">
+                    {t("experiencesPage.timeline.sharedLabel")}
+                  </span>
+                  <h3 class="parallel-timeline__title">
+                    {t("experiencesPage.timeline.slots.evening.title")}
+                  </h3>
+                  <p class="parallel-timeline__body-copy">
+                    {t("experiencesPage.timeline.slots.evening.body")}
+                  </p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </section>
 

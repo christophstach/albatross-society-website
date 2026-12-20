@@ -73,9 +73,9 @@ export const en = {
   },
   hero: {
     eyebrow: "Portugal & Spain",
-    title: "Private golf journeys across Iberia.",
+    title: "Private Golf Journeys Across Iberia",
     subtitle:
-      "Ten to fourteen days from Lisbon to Valencia—benchmark courses, small estates, and full mornings for non-golfing partners.",
+      "10 to 14 days from Lisbon to Valencia—benchmark courses, small estates, and full mornings for non-golfing partners.",
     primaryCta: "Explore the Route",
     secondaryCta: "Inquire",
     factCircleLabel: "Party Size",
@@ -89,13 +89,13 @@ export const en = {
   },
   approach: {
     eyebrow: "Our Approach",
-    heading: "Fewer hotels. Better tee times. Open afternoons.",
-    lead: "We build private Portugal and Spain itineraries around three to four nights per base—morning golf, long coastal lunches, and zero fixed group schedules.",
+    heading: "Fewer Hotels. Better Tee Times. Open Afternoons.",
+    lead: "We build private Portugal and Spain itineraries around 3 to 4 nights per base—morning golf, long coastal lunches, and zero fixed group schedules.",
     body: "Every trip is privately arranged for 2 to 12 guests directly with club secretaries, small estates, and local hosts.",
   },
   differentWay: {
     eyebrow: "Golf & Companions",
-    heading: "Separate mornings, shared tables.",
+    heading: "Separate Mornings, Shared Tables",
     paragraph1:
       "While golfers play early rounds at Oitavos Dunes, Dunas Comporta, Valderrama, or El Saler, non-golfing partners spend the morning with local architects, chefs, cellar masters, or out on the coast.",
     paragraph2:
@@ -105,20 +105,20 @@ export const en = {
   },
   acrossIberia: {
     eyebrow: "Flagship Route",
-    heading: "Lisbon to Valencia in four stops.",
+    heading: "Lisbon to Valencia in 4 Stops",
     intro:
       "Select a stop to see the courses, stays, and local tables along our 10-to-14-day Iberian route.",
     golfLabel: "Golf",
     cultureLabel: "Table & Culture",
     stayLabel: "Stay",
-    inquireChapter: "Ask about this leg",
+    inquireChapter: "Ask About This Leg",
     stops: {
       lisbon: {
         number: "01",
         region: "Portugal · Atlantic Coast",
         title: "Lisbon & Sintra",
         summary:
-          "Three nights split between Cascais coastal links and Lisbon's tiled hills—an easy landing before heading south.",
+          "3 nights split between Cascais coastal links and Lisbon’s tiled hills—an easy landing before heading south.",
         golf: "Oitavos Dunes along the Atlantic cliffs and Penha Longa in the Sintra hills.",
         culture: "Alfama architectural walks, small Fado rooms, and grilled turbot in Cascais.",
         stay: "Restored Lisbon townhouses and quiet hillside estates in Sintra.",
@@ -128,8 +128,8 @@ export const en = {
         region: "Portugal · Comporta & South",
         title: "Comporta & the Algarve",
         summary:
-          "South past rice paddies and umbrella pines to Comporta's sandy links, then out to the eastern Algarve coast.",
-        golf: "Dunas Comporta's sandy links and Monte Rei in the eastern Algarve hills.",
+          "South past rice paddies and umbrella pines to Comporta’s sandy links, then out to the eastern Algarve coast.",
+        golf: "Dunas Comporta’s sandy links and Monte Rei in the eastern Algarve hills.",
         culture: "Ria Formosa boat crossings, Alentejo olive mills, and barefoot beach lunches.",
         stay: "Pine-forest villas in Comporta and small coastal quintas.",
       },
@@ -138,7 +138,7 @@ export const en = {
         region: "Spain · Andalusia",
         title: "Sotogrande & Andalusia",
         summary:
-          "Early rounds under mature cork oaks in Spain's premier golf pocket, paired with whitewashed hill towns and Jerez sherry cellars.",
+          "Early rounds under mature cork oaks in Spain’s premier golf pocket, paired with whitewashed hill towns and Jerez sherry cellars.",
         golf: "Real Club Valderrama, RCG Sotogrande, and Finca Cortesin.",
         culture: "Private cask tastings in Jerez bodegas, Casares walks, and courtyard dinners.",
         stay: "Andalusian cortijos and hillside fincas above the Strait of Gibraltar.",
@@ -148,7 +148,7 @@ export const en = {
         region: "Spain · Mediterranean Coast",
         title: "Valencia & Las Fallas",
         summary:
-          "Finish on the Mediterranean at El Saler's dune links—or time mid-March for Valencia's Las Fallas festival.",
+          "Finish on the Mediterranean at El Saler’s dune links—or time mid-March for Valencia’s Las Fallas festival.",
         golf: "Parador de El Saler between sea pines and the Albufera lagoon.",
         culture: "March Las Fallas artisan studios, Central Market, and wood-fired paella.",
         stay: "Old-quarter townhouses in Valencia or quiet retreats by the Albufera pines.",
@@ -157,7 +157,7 @@ export const en = {
   },
   experiences: {
     eyebrow: "What Defines a Trip",
-    heading: "The details that matter.",
+    heading: "The Details That Matter",
     lead: "Morning tee times around coastal wind, small hotels with character, and honest local introductions.",
     cta: "Explore Experiences",
     items: {
@@ -186,7 +186,7 @@ export const en = {
         number: "04",
         title: "Small Houses & Estates",
         description:
-          "Restored townhouses, pine-forest villas, and country fincas—three to four nights per stop so you unpack properly.",
+          "Restored townhouses, pine-forest villas, and country fincas—3 to 4 nights per stop so you unpack properly.",
         imageAlt: "Courtyard pool framed by limestone arches and olive trees",
       },
     },
@@ -199,8 +199,8 @@ export const en = {
   },
   directory: {
     eyebrow: "Iberia Index",
-    heading: "Courses, houses & tables we return to.",
-    lead: "A working shortlist across our four Iberian regions. Every route is built around tee times, season, and pace.",
+    heading: "Courses, Houses & Tables We Return To",
+    lead: "A working shortlist across our 4 Iberian regions. Every route is built around tee times, season, and pace.",
     colRegion: "Region",
     colCourses: "Courses",
     colAwayFromGolf: "Off the Course",
@@ -234,13 +234,13 @@ export const en = {
   },
   calendar: {
     eyebrow: "Seasonal Calendar",
-    heading: "When Iberia plays best.",
+    heading: "When Iberia Plays Best",
     lead: "We focus on spring and autumn—firm turf, 18°C–25°C days, and coastal towns without peak summer crowds.",
     windows: {
       march: {
         period: "Mid-March",
         title: "Valencia & Las Fallas",
-        body: "Morning links at El Saler paired with private plaza balconies and artisan studio visits before the final night's Cremà.",
+        body: "Morning links at El Saler paired with private plaza balconies and artisan studio visits before the final night’s Cremà.",
       },
       spring: {
         period: "April – May",
@@ -256,7 +256,7 @@ export const en = {
   },
   inquiry: {
     eyebrow: "Private Inquiry",
-    heading: "Start planning your trip.",
+    heading: "Start Planning Your Trip",
     lead: "Share rough dates, group size, and courses on your list. A consultant replies personally within 48 hours.",
     detailGroupLabel: "Party Size",
     detailGroupValue: "2 to 12 guests, private only",
@@ -265,9 +265,9 @@ export const en = {
     detailConciergeLabel: "Response",
     detailConciergeValue: "Direct personal reply within 48 hours",
     nameLabel: "Your Name",
-    namePlaceholder: "e.g., Claire Lin",
+    namePlaceholder: "e.g., Claire Lin…",
     emailLabel: "Email Address",
-    emailPlaceholder: "claire@example.com",
+    emailPlaceholder: "claire@example.com…",
     journeyLabel: "Route of Interest",
     journeyBespokeOption: "Bespoke / Private Itinerary",
     seasonLabel: "Preferred Season",
@@ -287,19 +287,19 @@ export const en = {
     submitCta: "Send Inquiry",
     submittingCta: "Sending…",
     privacyNote: "Your details stay private and are used only to prepare your trip plan.",
-    privacyLink: "Privacy policy",
+    privacyLink: "Privacy Policy",
     errorNameRequired: "Please enter your name so we know how to address you.",
     errorEmailInvalid: "Please enter a valid email address so we can reply.",
     errorSubmitFailed: "We could not send your inquiry right now. Please try again in a moment.",
-    successTitle: "Thank you — your note is in.",
+    successTitle: "Thank You — Your Note Is In",
     successBody: "Our Iberian travel desk will reply personally within 48 hours to arrange a call.",
     successReset: "Send Another Note",
   },
   journeysPage: {
     eyebrow: "Routes",
     heading: "Iberian Journeys",
-    lead: "Every route is private and built to order—starting from our four-stop arc between Lisbon and Valencia.",
-    itineraryHeading: "The Four Legs",
+    lead: "Every route is private and built to order—starting from our 4-stop arc between Lisbon and Valencia.",
+    itineraryHeading: "The 4 Legs",
     inclusionsHeading: "What We Handle",
     inclusions: {
       access: {
@@ -319,14 +319,16 @@ export const en = {
         body: "Chauffeured Mercedes vans with full bag space and optional private flights between Portugal and Spain.",
       },
     },
-    ctaHeading: "Have dates in mind?",
+    ctaHeading: "Have Dates in Mind?",
     ctaBody:
       "Take the full 12-day Lisbon-to-Valencia arc or a focused 6-night week around Comporta, Valderrama, or Las Fallas.",
     ctaButton: "Inquire",
     collectionEyebrow: "Routes",
     collectionHeading: "Private Golf Journeys",
     collectionLead:
-      "We focus exclusively on Portugal and Spain. Explore our flagship four-stop route below, or request a shorter regional trip.",
+      "We focus exclusively on Portugal and Spain. Explore our flagship 4-stop route below, or request a shorter regional trip.",
+    emptyState:
+      "No published routes are available right now. Reach out directly to plan a bespoke Portugal and Spain itinerary.",
     viewJourneyCta: "View Full Route",
     inquireJourneyCta: "Inquire About This Route",
     durationLabel: "Length",
@@ -337,7 +339,7 @@ export const en = {
     bespokeEyebrow: "Custom Routing",
     bespokeHeading: "Shorter Regional Trips",
     bespokeBody:
-      "Prefer six nights split between Lisbon and Comporta, or an Andalusia-only week centered on Sotogrande and Jerez? Tell us your dates and we'll map it from scratch.",
+      "Prefer 6 nights split between Lisbon and Comporta, or an Andalusia-only week centered on Sotogrande and Jerez? Tell us your dates and we’ll map it from scratch.",
     bespokeCta: "Request a Custom Route",
   },
   experiencesPage: {
@@ -345,7 +347,7 @@ export const en = {
     heading: "Experiences",
     lead: "In Portugal and Spain, the hours after the 18th green matter just as much as the round itself.",
     parallelEyebrow: "For Non-Golfing Partners",
-    parallelHeading: "Different mornings, same lunch table.",
+    parallelHeading: "Different Mornings, Same Lunch Table",
     parallelBody:
       "While golfers play an early 18, partners spend the morning with local architects, cooks, winemakers, or out on the water.",
     parallelPoints: {
@@ -373,8 +375,9 @@ export const en = {
     },
     timeline: {
       eyebrow: "Sample Day",
-      heading: "How a day runs.",
+      heading: "How a Day Runs",
       lead: "Separate mornings tailored to each interest, reuniting naturally for lunch.",
+      timeLabel: "Time of Day",
       golferLabel: "On the Course",
       companionLabel: "Companion Morning",
       sharedLabel: "Together",
@@ -412,9 +415,9 @@ export const en = {
     eyebrow: "About",
     heading: "Albatross Society",
     lead: "Private golf and cultural travel focused exclusively on Portugal and Spain.",
-    storyHeading: "One peninsula, known properly.",
+    storyHeading: "One Peninsula, Known Properly",
     storyP1:
-      "Most golf agencies cover thirty countries with the same resort list and six-rounds-in-six-days pace. We work exclusively across Portugal and Spain, where Europe's finest links and parkland courses sit minutes from extraordinary kitchens, wine cellars, and small estates.",
+      "Most golf agencies cover 30 countries with the same resort list and 6-rounds-in-6-days pace. We work exclusively across Portugal and Spain, where Europe’s finest links and parkland courses sit minutes from extraordinary kitchens, wine cellars, and small estates.",
     storyP2:
       "Direct ties with club secretaries, estate owners, drivers, and local hosts across Lisbon, Comporta, Andalusia, and Valencia mean every itinerary is built firsthand—no middlemen, no group buses.",
     valuesHeading: "How We Plan",
@@ -440,8 +443,8 @@ export const en = {
   },
   process: {
     eyebrow: "How It Works",
-    heading: "From first note to first tee.",
-    lead: "Built around your dates and handicaps in three straightforward steps.",
+    heading: "From First Note to First Tee",
+    lead: "Built around your dates and handicaps in 3 straightforward steps.",
     steps: {
       consult: {
         number: "01",
@@ -462,7 +465,7 @@ export const en = {
   },
   faq: {
     eyebrow: "Practical Details",
-    heading: "Common questions.",
+    heading: "Common Questions",
     lead: "Straight answers on handicaps, club logistics, companion days, and lead times.",
     items: {
       handicap: {
@@ -483,13 +486,13 @@ export const en = {
       },
       booking: {
         q: "How far ahead should we plan?",
-        a: "Three to six months ahead is ideal—especially for March Las Fallas weeks, October Sotogrande tee times, and small estates.",
+        a: "3 to 6 months ahead is ideal—especially for March Las Fallas weeks, October Sotogrande tee times, and small estates.",
       },
     },
   },
   concierge: {
     eyebrow: "Direct Desk",
-    heading: "Reach us directly.",
+    heading: "Reach Us Directly",
     lead: "Prefer a quick message before filling out the form? Write to us in English or Chinese.",
     email: {
       label: "Email",

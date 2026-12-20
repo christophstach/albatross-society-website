@@ -1,4 +1,5 @@
-import { For, createSignal } from "solid-js";
+import { isServer } from "@solidjs/web";
+import { For, createEffect, createSignal } from "solid-js";
 import { useI18n } from "../i18n";
 
 const FAQ_ITEMS = [
@@ -37,8 +38,44 @@ export function FaqAccordion(props: FaqAccordionProps) {
   const { t } = useI18n();
   const [openId, setOpenId] = createSignal<string | null>(FAQ_ITEMS[0].id);
 
+  createEffect(
+    () => !isServer,
+    (isClient) => {
+      if (!isClient || typeof window === "undefined") {
+        return;
+      }
+      const paramFaq = new URLSearchParams(window.location.search).get("faq");
+      if (paramFaq && FAQ_ITEMS.some((item) => item.id === paramFaq)) {
+        setOpenId(paramFaq);
+      }
+    },
+  );
+
+  const syncFaqToUrl = (nextId: string | null) => {
+    if (isServer || typeof window === "undefined") {
+      return;
+    }
+    try {
+      const url = new URL(window.location.href);
+      if (nextId && nextId !== FAQ_ITEMS[0].id) {
+        url.searchParams.set("faq", nextId);
+      } else {
+        url.searchParams.delete("faq");
+      }
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `${url.pathname}${url.search}${url.hash}`,
+      );
+    } catch {
+      // Ignore history restrictions in non-standard environments.
+    }
+  };
+
   const toggleItem = (id: string) => {
-    setOpenId((current) => (current === id ? null : id));
+    const next = openId() === id ? null : id;
+    setOpenId(next);
+    syncFaqToUrl(next);
   };
 
   const prefix = () => props.idPrefix ?? "faq";

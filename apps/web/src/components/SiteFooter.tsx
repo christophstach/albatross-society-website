@@ -31,7 +31,9 @@ export function SiteFooter() {
           <div class="site-footer__brand">
             <a class="site-footer__brand-link" href={localizePath("/")}>
               <BrandMark />
-              <span class="site-header__brand-name">{t("meta.siteName")}</span>
+              <span class="site-header__brand-name" translate="no">
+                {t("meta.siteName")}
+              </span>
             </a>
             <p class="site-footer__tagline">{t("footer.tagline")}</p>
           </div>

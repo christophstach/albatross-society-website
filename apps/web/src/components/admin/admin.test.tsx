@@ -62,6 +62,7 @@ afterEach(() => {
   cleanup();
   flush();
   vi.restoreAllMocks();
+  window.history.replaceState(null, "", "/");
 });
 
 describe("AdminShell", () => {
@@ -942,6 +943,9 @@ describe("MediaManager", () => {
     const resetButtons = getAllByRole("button", { name: "Reset to Default" });
     expect(resetButtons).toHaveLength(2);
     fireEvent.click(resetButtons[1]!);
+    flush();
+
+    fireEvent.click(getByRole("button", { name: "Confirm Reset" }));
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(

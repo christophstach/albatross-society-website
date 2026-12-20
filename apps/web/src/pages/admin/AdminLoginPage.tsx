@@ -72,7 +72,9 @@ export default function AdminLoginPage() {
             <div class="admin-card__header">
               <BrandMark />
               <div>
-                <p class="admin-label">{t("meta.siteName")}</p>
+                <p class="admin-label" translate="no">
+                  {t("meta.siteName")}
+                </p>
                 <h1 id="admin-login-heading" class="admin-card__title">
                   {t("adminAuth.title")}
                 </h1>
@@ -92,7 +94,10 @@ export default function AdminLoginPage() {
                 disabled={pending()}
                 onClick={() => void signIn()}
               >
-                {pending() ? t("adminAuth.connecting") : t("adminAuth.signIn")}
+                <Show when={pending()}>
+                  <span class="btn-spinner" aria-hidden="true" />
+                </Show>
+                <span>{pending() ? t("adminAuth.connecting") : t("adminAuth.signIn")}</span>
               </button>
               <a href={localizePath("/")} class="admin-btn admin-btn--ghost admin-btn--sm">
                 {t("adminAuth.back")}

@@ -7,9 +7,18 @@
     letter-spacing: var(--tracking-body);
     color: var(--color-text);
     background-color: var(--color-bg);
+    scroll-padding-top: calc(var(--header-height) + var(--space-4));
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: color-mix(in srgb, var(--color-accent) 18%, transparent);
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior: none;
+    }
   }
 
   :root:lang(zh-Hans) {
@@ -53,6 +62,7 @@
     letter-spacing: var(--tracking-heading);
     color: var(--color-text);
     text-wrap: balance;
+    scroll-margin-top: calc(var(--header-height) + var(--space-4));
   }
 
   h1 {
@@ -81,6 +91,15 @@
 
   p {
     text-wrap: pretty;
+  }
+
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  summary {
+    touch-action: manipulation;
   }
 
   a {

@@ -2,6 +2,7 @@ import { isServer } from "@solidjs/web";
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 import { AdminShell } from "../../components/admin/AdminShell";
 import type { AdminInquiryDto, AdminJourneyDto } from "../../components/admin/types";
+import { useI18n } from "../../i18n";
 import { SeoHead } from "../../lib/SeoHead";
 
 const MAX_SLUG_LENGTH = 80;
@@ -45,6 +46,7 @@ async function extractErrorMessage(response: Response, fallback: string): Promis
 }
 
 export default function AdminDashboardPage() {
+  const { formatNumber } = useI18n();
   const [journeys, setJourneys] = createSignal<AdminJourneyDto[]>([]);
   const [inquiries, setInquiries] = createSignal<AdminInquiryDto[]>([]);
   const [loading, setLoading] = createSignal(true);
@@ -255,27 +257,29 @@ export default function AdminDashboardPage() {
         <section class="admin-stats" aria-label="Workspace summary">
           <div class="admin-stat-card">
             <span class="admin-stat-card__label">Total Journeys</span>
-            <span class="admin-stat-card__value">{journeys().length}</span>
+            <span class="admin-stat-card__value">{formatNumber(journeys().length)}</span>
             <span class="admin-stat-card__hint">All curated itineraries</span>
           </div>
 
           <div class="admin-stat-card">
             <span class="admin-stat-card__label">Published</span>
-            <span class="admin-stat-card__value">{publishedCount()}</span>
+            <span class="admin-stat-card__value">{formatNumber(publishedCount())}</span>
             <span class="admin-stat-card__hint">Live on public site</span>
           </div>
 
           <div class="admin-stat-card">
             <span class="admin-stat-card__label">Drafts</span>
-            <span class="admin-stat-card__value">{draftCount()}</span>
+            <span class="admin-stat-card__value">{formatNumber(draftCount())}</span>
             <span class="admin-stat-card__hint">In editorial preparation</span>
           </div>
 
           <div class="admin-stat-card">
             <span class="admin-stat-card__label">New Inquiries</span>
-            <span class="admin-stat-card__value">{newInquiryCount()}</span>
+            <span class="admin-stat-card__value">{formatNumber(newInquiryCount())}</span>
             <span class="admin-stat-card__hint">
-              <a href="/admin/inquiries">Review all inquiries ({inquiries().length})</a>
+              <a href="/admin/inquiries">
+                Review all inquiries ({formatNumber(inquiries().length)})
+              </a>
             </span>
           </div>
         </section>
@@ -330,7 +334,7 @@ export default function AdminDashboardPage() {
                               <strong>{journey.title.en || journey.slug}</strong>
                             </td>
                             <td data-label="Slug">
-                              <code>{journey.slug}</code>
+                              <code translate="no">{journey.slug}</code>
                             </td>
                             <td data-label="Status">
                               <span class={`admin-badge admin-badge--${journey.status}`}>

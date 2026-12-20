@@ -43,12 +43,12 @@ export const ACROSS_IBERIA_JOURNEY: Journey = {
     "zh-Hant": "漫遊伊比利",
   },
   subtitle: {
-    en: "Four stops from the Atlantic to the Mediterranean.",
+    en: "4 stops from the Atlantic to the Mediterranean.",
     "zh-Hans": "从大西洋到地中海的四站路线。",
     "zh-Hant": "從大西洋到地中海的四站路線。",
   },
   summary: {
-    en: "A 10-to-14-day private route from Lisbon's Atlantic cliffs through Comporta, the eastern Algarve, and Sotogrande to Valencia on the Mediterranean.",
+    en: "A 10-to-14-day private route from Lisbon’s Atlantic cliffs through Comporta, the eastern Algarve, and Sotogrande to Valencia on the Mediterranean.",
     "zh-Hans":
       "一条 10 至 14 天的私人路线，从里斯本大西洋悬崖出发，经孔波尔塔、东阿尔加维与索托格兰德，抵达瓦伦西亚地中海畔。",
     "zh-Hant":
@@ -60,7 +60,7 @@ export const ACROSS_IBERIA_JOURNEY: Journey = {
     "zh-Hant": "漫遊伊比利",
   },
   mapHeading: {
-    en: "Lisbon to Valencia in four stops.",
+    en: "Lisbon to Valencia in 4 Stops",
     "zh-Hans": "四站走完里斯本到瓦伦西亚。",
     "zh-Hant": "四站走完里斯本到瓦倫西亞。",
   },
@@ -101,7 +101,7 @@ export const ACROSS_IBERIA_JOURNEY: Journey = {
         "zh-Hant": "里斯本與辛特拉",
       },
       summary: {
-        en: "Start where the Tagus meets the Atlantic. Spend three nights split between coastal links at Cascais and Lisbon's tiled hills, shaking off jet lag without rushing south.",
+        en: "Start where the Tagus meets the Atlantic. Spend 3 nights split between coastal links at Cascais and Lisbon’s tiled hills, shaking off jet lag without rushing south.",
         "zh-Hans":
           "从塔霍河注入大西洋的地方出发。在卡斯凯什海滨球场与里斯本彩砖山城之间住上三晚，慢慢倒完时差，不急着南下。",
         "zh-Hant":
@@ -141,14 +141,14 @@ export const ACROSS_IBERIA_JOURNEY: Journey = {
         "zh-Hant": "孔波爾塔與阿爾加維",
       },
       summary: {
-        en: "Head south past rice paddies and umbrella pines to Comporta's sandy links, then continue to the eastern Algarve where the coastline turns to limestone coves and barrier islands.",
+        en: "Head south past rice paddies and umbrella pines to Comporta’s sandy links, then continue to the eastern Algarve where the coastline turns to limestone coves and barrier islands.",
         "zh-Hans":
           "一路向南穿过稻田与伞松林，先打孔波尔塔的纯粹沙丘林克斯，再前往东阿尔加维的石灰岩海湾与沙洲泻湖。",
         "zh-Hant":
           "一路向南穿過稻田與傘松林，先打孔波爾塔的純粹沙丘林克斯，再前往東阿爾加維的石灰岩海灣與沙洲瀉湖。",
       },
       golf: {
-        en: "Dunas Comporta's natural sand links and Monte Rei in the eastern Algarve hills.",
+        en: "Dunas Comporta’s natural sand links and Monte Rei in the eastern Algarve hills.",
         "zh-Hans": "伞松沙丘间的 Dunas Comporta，以及东阿尔加维山谷中的 Monte Rei。",
         "zh-Hant": "傘松沙丘間的 Dunas Comporta，以及東阿爾加維山谷中的 Monte Rei。",
       },
@@ -181,7 +181,7 @@ export const ACROSS_IBERIA_JOURNEY: Journey = {
         "zh-Hant": "索托格蘭德與安達盧西亞",
       },
       summary: {
-        en: "Cross the border into Spain's premier championship golf pocket. Play early under mature cork oaks, then drive inland to whitewashed hill towns and family sherry cellars.",
+        en: "Cross the border into Spain’s premier championship golf pocket. Play early under mature cork oaks, then drive inland to whitewashed hill towns and family sherry cellars.",
         "zh-Hans":
           "跨过边境进入西班牙大赛底蕴最深厚的高尔夫腹地。清晨在百年栓皮栎树下开球，午后驱车进山，拜访白色山城与家族雪莉酒庄。",
         "zh-Hant":
@@ -221,14 +221,14 @@ export const ACROSS_IBERIA_JOURNEY: Journey = {
         "zh-Hant": "瓦倫西亞與法雅節",
       },
       summary: {
-        en: "Finish on the Mediterranean coast at El Saler's dune links. Visit in mid-March and your final days coincide with Las Fallas—street sculptures, gunpowder mascletàs, and open workshops.",
+        en: "Finish on the Mediterranean coast at El Saler’s dune links. Visit in mid-March and your final days coincide with Las Fallas—street sculptures, gunpowder mascletàs, and open workshops.",
         "zh-Hans":
           "在地中海边的 El Saler 沙丘林克斯收尾。若选在三月中旬出发，最后几天正逢瓦伦西亚法雅节——巨型街头雕塑、正午鞭炮庆典与开放的匠人工坊。",
         "zh-Hant":
           "在地中海邊的 El Saler 沙丘林克斯收尾。若選在三月中旬出發，最後幾天正逢瓦倫西亞法雅節——巨型街頭雕塑、正午鞭炮慶典與開放的匠人工坊。",
       },
       golf: {
-        en: "Parador de El Saler, Javier Arana's classic links between sea pines and the Albufera lagoon.",
+        en: "Parador de El Saler, Javier Arana’s classic links between sea pines and the Albufera lagoon.",
         "zh-Hans": "坐落于海松与阿尔布费拉泻湖沙丘之间的 Parador de El Saler。",
         "zh-Hant": "坐落於海松與阿爾布費拉瀉湖沙丘之間的 Parador de El Saler。",
       },

@@ -35,17 +35,22 @@ async function extractErrorMessage(response: Response, fallback: string): Promis
 }
 
 function formatFileSize(bytes: number): string {
+  const intFmt = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
+  const decFmt = new Intl.NumberFormat(undefined, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
   if (!Number.isFinite(bytes) || bytes < 0) {
-    return "0 B";
+    return `${intFmt.format(0)}\u00A0B`;
   }
   if (bytes < 1024) {
-    return `${bytes} B`;
+    return `${intFmt.format(bytes)}\u00A0B`;
   }
   const kb = bytes / 1024;
   if (kb < 1024) {
-    return `${Math.round(kb)} KB`;
+    return `${intFmt.format(Math.round(kb))}\u00A0KB`;
   }
-  return `${(kb / 1024).toFixed(1)} MB`;
+  return `${decFmt.format(kb / 1024)}\u00A0MB`;
 }
 
 function normalizeAlt(alt: LocalizedText | undefined): LocalizedText | undefined {
@@ -255,7 +260,10 @@ export function ImageUploadField(props: ImageUploadFieldProps) {
                 class="admin-image-field__thumb"
                 src={src()}
                 alt={props.value?.alt?.en || props.label}
+                width={320}
+                height={240}
                 loading="lazy"
+                decoding="async"
               />
             )}
           </Show>
@@ -327,9 +335,13 @@ export function ImageUploadField(props: ImageUploadFieldProps) {
             <span class="admin-label">Image URL</span>
             <input
               id={`${fieldId}-url`}
-              type="text"
+              name={`${fieldId}-url`}
+              type="url"
+              inputmode="url"
+              spellcheck={false}
+              autocomplete="off"
               class="admin-input"
-              placeholder="/images/... or https://..."
+              placeholder="/images/… or https://…"
               disabled={props.disabled || uploading()}
               value={props.value?.url ?? ""}
               onInput={(event) => handleUrlInput(event.currentTarget.value)}
@@ -413,7 +425,10 @@ export function ImageUploadField(props: ImageUploadFieldProps) {
                           class="admin-library-pick-card__img"
                           src={asset.url}
                           alt={asset.originalName ?? asset.key}
+                          width={240}
+                          height={180}
                           loading="lazy"
+                          decoding="async"
                         />
                         <span class="admin-library-pick-card__name">
                           {asset.originalName ?? asset.key}
@@ -454,10 +469,12 @@ export function ImageUploadField(props: ImageUploadFieldProps) {
                       </label>
                       <input
                         id={`${fieldId}-alt-${entry.locale}`}
+                        name={`${fieldId}-alt-${entry.locale}`}
                         type="text"
+                        autocomplete="off"
                         class="admin-input"
                         disabled={props.disabled}
-                        placeholder={`Describe ${props.label.toLowerCase()} in ${entry.label}`}
+                        placeholder={`Describe ${props.label.toLowerCase()} in ${entry.label}…`}
                         value={props.value?.alt?.[entry.locale] ?? ""}
                         onInput={(event) => handleAltInput(entry.locale, event.currentTarget.value)}
                       />

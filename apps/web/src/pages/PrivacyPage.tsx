@@ -36,8 +36,11 @@ const PRIVACY_SECTIONS: readonly PrivacySectionData[] = [
   },
 ];
 
+const PRIVACY_UPDATED_ISO = "2026-04-01";
+const PRIVACY_UPDATED_DATE = new Date(`${PRIVACY_UPDATED_ISO}T00:00:00Z`);
+
 export default function PrivacyPage() {
-  const { t } = useI18n();
+  const { t, formatDate } = useI18n();
 
   return (
     <>
@@ -62,7 +65,14 @@ export default function PrivacyPage() {
           <div class="privacy-prose">
             <p class="privacy-prose__updated">
               <span>{t("privacyPage.updatedLabel")}</span>{" "}
-              <time datetime="2026-04-01">{t("privacyPage.updatedDate")}</time>
+              <time datetime={PRIVACY_UPDATED_ISO}>
+                {formatDate(PRIVACY_UPDATED_DATE, {
+                  year: "numeric",
+                  month: "long",
+                  day: "numeric",
+                  timeZone: "UTC",
+                })}
+              </time>
             </p>
 
             <For each={PRIVACY_SECTIONS}>

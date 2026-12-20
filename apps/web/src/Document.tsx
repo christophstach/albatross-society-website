@@ -27,7 +27,7 @@ function resolveDocumentPathname(): string {
   return "/";
 }
 
-const THEME_INIT_SCRIPT = `(()=>{try{var t=localStorage.getItem("albatross-theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;}}catch{}})();`;
+const THEME_INIT_SCRIPT = `(()=>{try{var t=localStorage.getItem("albatross-theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"][data-theme-override="true"]');if(!m){m=document.createElement("meta");m.name="theme-color";m.dataset.themeOverride="true";document.head.appendChild(m);}m.content=t==="dark"?"#0d1612":"#f7f4ee";}}catch{}})();`;
 
 export default function Document(props: ParentProps) {
   const pathname = resolveDocumentPathname();
@@ -41,7 +41,7 @@ export default function Document(props: ParentProps) {
     <html lang={meta.locale} dir={meta.dir}>
       <head>
         <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="color-scheme" content="light dark" />
         <meta name="theme-color" content="#f7f4ee" media="(prefers-color-scheme: light)" />
         <meta name="theme-color" content="#0d1612" media="(prefers-color-scheme: dark)" />

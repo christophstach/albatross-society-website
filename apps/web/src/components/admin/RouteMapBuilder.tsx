@@ -66,19 +66,19 @@ export function parseMapConfigJson(raw: string): {
   if (typeof record.viewBox !== "string" || typeof record.landmassPath !== "string") {
     return {
       config: null,
-      error: 'Map configuration must include string fields "viewBox" and "landmassPath".',
+      error: "Map configuration must include string fields “viewBox” and “landmassPath”.",
     };
   }
   if (typeof record.routeCurvePath !== "string" || typeof record.routeLength !== "number") {
     return {
       config: null,
-      error: 'Map configuration must include "routeCurvePath" (string) and "routeLength" (number).',
+      error: "Map configuration must include “routeCurvePath” (string) and “routeLength” (number).",
     };
   }
   if (!Array.isArray(record.borderPaths) || !Array.isArray(record.stops)) {
     return {
       config: null,
-      error: 'Map configuration must include array fields "borderPaths" and "stops".',
+      error: "Map configuration must include array fields “borderPaths” and “stops”.",
     };
   }
   if (
@@ -88,7 +88,7 @@ export function parseMapConfigJson(raw: string): {
   ) {
     return {
       config: null,
-      error: 'Map configuration must include localized object "ariaLabel".',
+      error: "Map configuration must include localized object “ariaLabel”.",
     };
   }
 
@@ -596,28 +596,30 @@ export function RouteMapBuilder(props: RouteMapBuilderProps) {
                       fill="transparent"
                     />
 
-                    {/* Outer halo */}
-                    <circle
-                      class="admin-map-pin__halo"
-                      cx={mapStop()?.x ?? 0}
-                      cy={mapStop()?.y ?? 0}
-                      r={isSelected() ? 15 : 11}
-                      fill="none"
-                      stroke={isSelected() ? "var(--color-accent)" : "var(--color-gold)"}
-                      stroke-opacity={isSelected() ? 0.9 : 0.45}
-                      stroke-width={isSelected() ? 1.75 : 1}
-                    />
+                    <g class="admin-map-pin__group">
+                      {/* Outer halo */}
+                      <circle
+                        class="admin-map-pin__halo"
+                        cx={mapStop()?.x ?? 0}
+                        cy={mapStop()?.y ?? 0}
+                        r={12}
+                        fill="none"
+                        stroke={isSelected() ? "var(--color-accent)" : "var(--color-gold)"}
+                        stroke-opacity={isSelected() ? 0.9 : 0.45}
+                        stroke-width={isSelected() ? 1.75 : 1}
+                      />
 
-                    {/* Pin core */}
-                    <circle
-                      class="admin-map-pin__core"
-                      cx={mapStop()?.x ?? 0}
-                      cy={mapStop()?.y ?? 0}
-                      r={isSelected() ? 9 : 7}
-                      fill={isSelected() ? "var(--color-accent)" : "var(--color-surface)"}
-                      stroke="var(--color-gold)"
-                      stroke-width="2"
-                    />
+                      {/* Pin core */}
+                      <circle
+                        class="admin-map-pin__core"
+                        cx={mapStop()?.x ?? 0}
+                        cy={mapStop()?.y ?? 0}
+                        r={7.5}
+                        fill={isSelected() ? "var(--color-accent)" : "var(--color-surface)"}
+                        stroke="var(--color-gold)"
+                        stroke-width="2"
+                      />
+                    </g>
 
                     {/* Stop label */}
                     <text
@@ -642,20 +644,27 @@ export function RouteMapBuilder(props: RouteMapBuilderProps) {
 
           {/* Click-to-place overlay when active */}
           <Show when={placeMode() && props.onAddStopAt}>
-            <g>
-              <a
-                href="#place-new-stop"
-                aria-label="Click anywhere on map canvas to place new stop"
-                onClick={handlePlaceOverlayClick}
-              >
-                <rect
-                  x="0"
-                  y="0"
-                  width={MAP_VIEWBOX_WIDTH}
-                  height={MAP_VIEWBOX_HEIGHT}
-                  fill="transparent"
-                />
-              </a>
+            <g
+              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- SVG canvas overlay cannot use an HTML button element
+              role="button"
+              tabindex={0}
+              aria-label="Click anywhere on map canvas to place new stop"
+              onClick={handlePlaceOverlayClick}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  props.onAddStopAt?.(MAP_VIEWBOX_WIDTH / 2, MAP_VIEWBOX_HEIGHT / 2);
+                  setPlaceMode(false);
+                }
+              }}
+            >
+              <rect
+                x="0"
+                y="0"
+                width={MAP_VIEWBOX_WIDTH}
+                height={MAP_VIEWBOX_HEIGHT}
+                fill="transparent"
+              />
             </g>
           </Show>
         </svg>
@@ -686,7 +695,10 @@ export function RouteMapBuilder(props: RouteMapBuilderProps) {
                   <span class="admin-label">X</span>
                   <input
                     id="selected-pin-x"
+                    name="pinX"
                     type="number"
+                    inputmode="numeric"
+                    autocomplete="off"
                     class="admin-input admin-input--compact"
                     min={MAP_PADDING}
                     max={MAP_VIEWBOX_WIDTH - MAP_PADDING}
@@ -704,7 +716,10 @@ export function RouteMapBuilder(props: RouteMapBuilderProps) {
                   <span class="admin-label">Y</span>
                   <input
                     id="selected-pin-y"
+                    name="pinY"
                     type="number"
+                    inputmode="numeric"
+                    autocomplete="off"
                     class="admin-input admin-input--compact"
                     min={MAP_PADDING}
                     max={MAP_VIEWBOX_HEIGHT - MAP_PADDING}
@@ -796,6 +811,8 @@ export function RouteMapBuilder(props: RouteMapBuilderProps) {
               <textarea
                 id="journey-map-json"
                 name="map"
+                spellcheck={false}
+                autocomplete="off"
                 class="admin-textarea admin-textarea--code"
                 rows={10}
                 value={rawJson()}

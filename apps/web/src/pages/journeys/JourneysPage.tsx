@@ -1,4 +1,4 @@
-import { For, createMemo } from "solid-js";
+import { For, Show, createMemo } from "solid-js";
 import { JourneyCard } from "../../components/JourneyCard";
 import { getLocalizedText } from "../../content/journeys";
 import { useI18n } from "../../i18n";
@@ -64,15 +64,20 @@ export default function JourneysPage() {
 
       <section class="section">
         <div class="container">
-          <div
-            class={
-              publishedJourneys().length === 1
-                ? "journey-catalog journey-catalog--single"
-                : "journey-catalog"
-            }
+          <Show
+            when={publishedJourneys().length > 0}
+            fallback={<p class="section-lead">{t("journeysPage.emptyState")}</p>}
           >
-            <For each={publishedJourneys()}>{(journey) => <JourneyCard journey={journey} />}</For>
-          </div>
+            <div
+              class={
+                publishedJourneys().length === 1
+                  ? "journey-catalog journey-catalog--single"
+                  : "journey-catalog"
+              }
+            >
+              <For each={publishedJourneys()}>{(journey) => <JourneyCard journey={journey} />}</For>
+            </div>
+          </Show>
         </div>
       </section>
 

@@ -1,4 +1,5 @@
-import { For, Show, createMemo, createSignal } from "solid-js";
+import { isServer } from "@solidjs/web";
+import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 import { getLocalizedText } from "../content/journeys";
 import { useI18n } from "../i18n";
 import { usePublishedJourneys } from "../lib/journeysStore";
@@ -6,6 +7,10 @@ import { useOptionalLocation } from "../lib/router-hooks";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const BESPOKE_JOURNEY_VALUE = "bespoke";
+
+function handleBeforeUnload(event: BeforeUnloadEvent): void {
+  event.preventDefault();
+}
 
 const INTEREST_LABEL_KEYS = {
   "golf-and-culture": "inquiry.interestGolfAndCulture",
@@ -66,6 +71,29 @@ export function InquiryForm(props: InquiryFormProps) {
   const [submitError, setSubmitError] = createSignal<string | null>(null);
   const [submitted, setSubmitted] = createSignal(false);
 
+  let nameInputRef: HTMLInputElement | undefined;
+  let emailInputRef: HTMLInputElement | undefined;
+
+  const isDirty = createMemo(
+    () =>
+      !submitted() &&
+      (name().trim().length > 0 || email().trim().length > 0 || message().trim().length > 0),
+  );
+
+  createEffect(
+    () => (isServer ? false : isDirty()),
+    (dirty) => {
+      if (!dirty || typeof window === "undefined") {
+        return;
+      }
+
+      window.addEventListener("beforeunload", handleBeforeUnload);
+      return () => {
+        window.removeEventListener("beforeunload", handleBeforeUnload);
+      };
+    },
+  );
+
   const journey = createMemo(() => selectedJourney() ?? defaultJourney());
 
   const fieldId = (field: string) => `${props.idPrefix ?? "inquiry"}-${field}`;
@@ -103,6 +131,11 @@ export function InquiryForm(props: InquiryFormProps) {
     setSubmitError(null);
 
     if (isNameInvalid || isEmailInvalid) {
+      if (isNameInvalid) {
+        nameInputRef?.focus();
+      } else {
+        emailInputRef?.focus();
+      }
       return;
     }
 
@@ -186,6 +219,9 @@ export function InquiryForm(props: InquiryFormProps) {
               {t("inquiry.nameLabel")}
             </label>
             <input
+              ref={(el) => {
+                nameInputRef = el;
+              }}
               id={fieldId("name")}
               name="name"
               type="text"
@@ -210,9 +246,14 @@ export function InquiryForm(props: InquiryFormProps) {
               {t("inquiry.emailLabel")}
             </label>
             <input
+              ref={(el) => {
+                emailInputRef = el;
+              }}
               id={fieldId("email")}
               name="email"
               type="email"
+              inputmode="email"
+              spellcheck={false}
               class="form-input"
               autocomplete="email"
               required
@@ -332,7 +373,10 @@ export function InquiryForm(props: InquiryFormProps) {
             </a>
           </p>
           <button type="submit" class="btn btn--primary" disabled={submitting()}>
-            {submitting() ? t("inquiry.submittingCta") : t("inquiry.submitCta")}
+            <Show when={submitting()}>
+              <span class="btn-spinner" aria-hidden="true" />
+            </Show>
+            <span>{submitting() ? t("inquiry.submittingCta") : t("inquiry.submitCta")}</span>
           </button>
         </div>
       </form>

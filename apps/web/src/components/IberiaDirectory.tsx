@@ -65,41 +65,51 @@ export function IberiaDirectory(props: IberiaDirectoryProps) {
           <p class="section-lead">{t("directory.lead")}</p>
         </div>
 
-        <div class="directory-table">
-          <div class="directory-table__header" aria-hidden="true">
-            <span>{t("directory.colRegion")}</span>
-            <span>{t("directory.colCourses")}</span>
-            <span>{t("directory.colAwayFromGolf")}</span>
-            <span>{t("directory.colStays")}</span>
-          </div>
+        <table class="directory-table">
+          <thead class="directory-table__header">
+            <tr>
+              <th scope="col">{t("directory.colRegion")}</th>
+              <th scope="col">{t("directory.colCourses")}</th>
+              <th scope="col">{t("directory.colAwayFromGolf")}</th>
+              <th scope="col">{t("directory.colStays")}</th>
+            </tr>
+          </thead>
 
-          <For each={DIRECTORY_ROWS}>
-            {(row) => (
-              <div class="directory-table__row">
-                <div class="directory-table__cell directory-table__cell--region">
-                  <span class="directory-table__mobile-label">{t("directory.colRegion")}</span>
-                  <h3 class="directory-table__region">{t(row.regionKey)}</h3>
-                </div>
-                <div class="directory-table__cell">
-                  <span class="directory-table__mobile-label">{t("directory.colCourses")}</span>
-                  <p class="directory-table__value directory-table__value--courses">
-                    {t(row.coursesKey)}
-                  </p>
-                </div>
-                <div class="directory-table__cell">
-                  <span class="directory-table__mobile-label">
-                    {t("directory.colAwayFromGolf")}
-                  </span>
-                  <p class="directory-table__value">{t(row.awayKey)}</p>
-                </div>
-                <div class="directory-table__cell">
-                  <span class="directory-table__mobile-label">{t("directory.colStays")}</span>
-                  <p class="directory-table__value">{t(row.staysKey)}</p>
-                </div>
-              </div>
-            )}
-          </For>
-        </div>
+          <tbody class="directory-table__body">
+            <For each={DIRECTORY_ROWS}>
+              {(row) => (
+                <tr class="directory-table__row">
+                  <th scope="row" class="directory-table__cell directory-table__cell--region">
+                    <span class="directory-table__mobile-label" aria-hidden="true">
+                      {t("directory.colRegion")}
+                    </span>
+                    <span class="directory-table__region">{t(row.regionKey)}</span>
+                  </th>
+                  <td class="directory-table__cell">
+                    <span class="directory-table__mobile-label" aria-hidden="true">
+                      {t("directory.colCourses")}
+                    </span>
+                    <p class="directory-table__value directory-table__value--courses">
+                      {t(row.coursesKey)}
+                    </p>
+                  </td>
+                  <td class="directory-table__cell">
+                    <span class="directory-table__mobile-label" aria-hidden="true">
+                      {t("directory.colAwayFromGolf")}
+                    </span>
+                    <p class="directory-table__value">{t(row.awayKey)}</p>
+                  </td>
+                  <td class="directory-table__cell">
+                    <span class="directory-table__mobile-label" aria-hidden="true">
+                      {t("directory.colStays")}
+                    </span>
+                    <p class="directory-table__value">{t(row.staysKey)}</p>
+                  </td>
+                </tr>
+              )}
+            </For>
+          </tbody>
+        </table>
       </div>
     </section>
   );

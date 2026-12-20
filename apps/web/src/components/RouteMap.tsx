@@ -1,3 +1,4 @@
+import { isServer } from "@solidjs/web";
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 import {
   getLocalizedText,
@@ -79,9 +80,38 @@ export function RouteMap(props: RouteMapProps) {
   createEffect(
     () => props.journey.slug,
     () => {
+      if (!isServer && typeof window !== "undefined") {
+        const paramStop = new URLSearchParams(window.location.search).get("stop");
+        if (paramStop && resolvedStops().some((entry) => entry.stop.id === paramStop)) {
+          setSelectedStopId(paramStop);
+          return;
+        }
+      }
       setSelectedStopId(undefined);
     },
   );
+
+  const syncStopToUrl = (id: string) => {
+    if (isServer || typeof window === "undefined") {
+      return;
+    }
+    try {
+      const url = new URL(window.location.href);
+      const firstId = resolvedStops()[0]?.stop.id;
+      if (id === firstId) {
+        url.searchParams.delete("stop");
+      } else {
+        url.searchParams.set("stop", id);
+      }
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `${url.pathname}${url.search}${url.hash}`,
+      );
+    } catch {
+      // Ignore history restrictions in non-standard environments.
+    }
+  };
 
   const activeIndex = createMemo(() => {
     const stops = resolvedStops();
@@ -101,6 +131,7 @@ export function RouteMap(props: RouteMapProps) {
 
   const selectStop = (id: string, focusTab = false) => {
     setSelectedStopId(id);
+    syncStopToUrl(id);
     if (focusTab) {
       tabRefs.get(id)?.focus();
     }
@@ -316,42 +347,51 @@ export function RouteMap(props: RouteMapProps) {
                 return (
                   <g>
                     <a
-                      href={`#route-panel-${entry.stop.id}`}
+                      href={`?stop=${encodeURIComponent(entry.stop.id)}#route-panel-${entry.stop.id}`}
                       aria-current={isActive() ? "step" : undefined}
                       aria-label={`${stopNumber()} — ${stopTitle()}`}
                       onClick={(event) => {
                         event.preventDefault();
                         selectStop(entry.stop.id);
                       }}
+                      onKeyDown={(event) => handleTabKeyDown(index(), event)}
                     >
                       <circle cx={entry.mapStop.x} cy={entry.mapStop.y} r="22" fill="transparent" />
 
-                      <circle
-                        class="route-explorer__halo"
-                        cx={entry.mapStop.x}
-                        cy={entry.mapStop.y}
-                        r={isActive() ? 13 : 8.5}
-                        fill="none"
-                        stroke={isActive() ? "var(--color-accent)" : "currentColor"}
-                        stroke-opacity={isActive() ? 0.75 : isVisited() ? 0.35 : 0.18}
-                        stroke-width={isActive() ? 1.25 : 0.9}
-                      />
-
-                      <circle
-                        class="route-explorer__marker"
-                        cx={entry.mapStop.x}
-                        cy={entry.mapStop.y}
-                        r={isActive() ? 5.5 : 3.75}
-                        fill={
+                      <g
+                        class={
                           isActive()
-                            ? "var(--color-accent)"
-                            : isVisited()
-                              ? "currentColor"
-                              : "var(--color-bg)"
+                            ? "route-explorer__pin-group route-explorer__pin-group--active"
+                            : "route-explorer__pin-group"
                         }
-                        stroke={isActive() ? "var(--color-accent)" : "currentColor"}
-                        stroke-width="1.35"
-                      />
+                      >
+                        <circle
+                          class="route-explorer__halo"
+                          cx={entry.mapStop.x}
+                          cy={entry.mapStop.y}
+                          r={10}
+                          fill="none"
+                          stroke={isActive() ? "var(--color-accent)" : "currentColor"}
+                          stroke-opacity={isActive() ? 0.75 : isVisited() ? 0.35 : 0.18}
+                          stroke-width={isActive() ? 1.25 : 0.9}
+                        />
+
+                        <circle
+                          class="route-explorer__marker"
+                          cx={entry.mapStop.x}
+                          cy={entry.mapStop.y}
+                          r={4.5}
+                          fill={
+                            isActive()
+                              ? "var(--color-accent)"
+                              : isVisited()
+                                ? "currentColor"
+                                : "var(--color-bg)"
+                          }
+                          stroke={isActive() ? "var(--color-accent)" : "currentColor"}
+                          stroke-width="1.35"
+                        />
+                      </g>
 
                       <text
                         class="route-explorer__label"

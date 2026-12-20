@@ -38,17 +38,22 @@ async function extractErrorMessage(response: Response, fallback: string): Promis
 }
 
 function formatFileSize(bytes: number): string {
+  const intFmt = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
+  const decFmt = new Intl.NumberFormat(undefined, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
   if (!Number.isFinite(bytes) || bytes < 0) {
-    return "0 B";
+    return `${intFmt.format(0)}\u00A0B`;
   }
   if (bytes < 1024) {
-    return `${bytes} B`;
+    return `${intFmt.format(bytes)}\u00A0B`;
   }
   const kb = bytes / 1024;
   if (kb < 1024) {
-    return `${Math.round(kb)} KB`;
+    return `${intFmt.format(Math.round(kb))}\u00A0KB`;
   }
-  return `${(kb / 1024).toFixed(1)} MB`;
+  return `${decFmt.format(kb / 1024)}\u00A0MB`;
 }
 
 interface SiteMediaSlotCardProps {
@@ -61,6 +66,7 @@ function SiteMediaSlotCard(props: SiteMediaSlotCardProps) {
   const [draft, setDraft] = createSignal<MediaImage | undefined>(undefined);
   const [saving, setSaving] = createSignal(false);
   const [resetting, setResetting] = createSignal(false);
+  const [confirmReset, setConfirmReset] = createSignal(false);
   const [statusMessage, setStatusMessage] = createSignal<string | null>(null);
   const [errorMessage, setErrorMessage] = createSignal<string | null>(null);
 
@@ -147,6 +153,7 @@ function SiteMediaSlotCard(props: SiteMediaSlotCardProps) {
       if (data.slot) {
         props.onUpdated(data.slot);
       }
+      setConfirmReset(false);
       setStatusMessage("Slot reset to default image.");
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Unable to reset slot image.");
@@ -199,14 +206,42 @@ function SiteMediaSlotCard(props: SiteMediaSlotCardProps) {
           </button>
 
           <Show when={props.slot.isCustomized}>
-            <button
-              type="button"
-              class="admin-btn admin-btn--secondary admin-btn--sm"
-              disabled={saving() || resetting()}
-              onClick={() => void handleReset()}
+            <Show
+              when={confirmReset()}
+              fallback={
+                <button
+                  type="button"
+                  class="admin-btn admin-btn--secondary admin-btn--sm"
+                  disabled={saving() || resetting()}
+                  onClick={() => setConfirmReset(true)}
+                >
+                  Reset to Default
+                </button>
+              }
             >
-              {resetting() ? "Resetting…" : "Reset to Default"}
-            </button>
+              <fieldset
+                class="admin-confirm"
+                aria-label={`Confirm reset of ${props.slot.label} to default image`}
+              >
+                <span>Reset to default?</span>
+                <button
+                  type="button"
+                  class="admin-btn admin-btn--danger admin-btn--sm"
+                  disabled={resetting()}
+                  onClick={() => void handleReset()}
+                >
+                  {resetting() ? "Resetting…" : "Confirm Reset"}
+                </button>
+                <button
+                  type="button"
+                  class="admin-btn admin-btn--secondary admin-btn--sm"
+                  disabled={resetting()}
+                  onClick={() => setConfirmReset(false)}
+                >
+                  Cancel
+                </button>
+              </fieldset>
+            </Show>
           </Show>
         </div>
 
@@ -526,8 +561,8 @@ export function MediaManager() {
               Media Library ({assets().length})
             </h2>
             <p class="admin-section__subtitle">
-              Upload new images to Cloudflare R2 (WebP, JPEG, PNG, or AVIF up to 10 MB) or remove
-              unused assets.
+              Upload new images to Cloudflare R2 (WebP, JPEG, PNG, or AVIF up to {"10\u00A0MB"}) or
+              remove unused assets.
             </p>
           </div>
 
@@ -603,7 +638,10 @@ export function MediaManager() {
                           class="admin-media-asset-card__thumb"
                           src={asset.url}
                           alt={asset.originalName ?? asset.key}
+                          width={480}
+                          height={300}
                           loading="lazy"
+                          decoding="async"
                         />
                       </div>
 
@@ -611,7 +649,9 @@ export function MediaManager() {
                         <p class="admin-media-asset-card__name">
                           {asset.originalName ?? asset.key}
                         </p>
-                        <code class="admin-media-asset-card__key">{asset.key}</code>
+                        <code class="admin-media-asset-card__key" translate="no">
+                          {asset.key}
+                        </code>
                         <div class="admin-media-asset-card__meta">
                           <span>{formatFileSize(asset.size)}</span>
                           <span class="admin-badge admin-badge--draft">{asset.contentType}</span>

@@ -1,5 +1,6 @@
 import { isServer } from "@solidjs/web";
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
+import { useI18n } from "../../i18n";
 import type { AdminInquiryDto, AdminInquiryStatus } from "./types";
 
 type InquiryFilter = "all" | AdminInquiryStatus;
@@ -17,12 +18,20 @@ const STATUS_OPTIONS: readonly { readonly value: AdminInquiryStatus; readonly la
   { value: "archived", label: "Archived" },
 ];
 
-function formatDate(iso: string): string {
+function handleBeforeUnload(event: BeforeUnloadEvent): void {
+  event.preventDefault();
+}
+
+function isInquiryFilter(value: string | null): value is InquiryFilter {
+  return value === "all" || value === "new" || value === "contacted" || value === "archived";
+}
+
+function formatDate(iso: string, locale: string): string {
   const parsed = Date.parse(iso);
   if (Number.isNaN(parsed)) {
     return iso;
   }
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(parsed));
@@ -38,13 +47,22 @@ async function extractErrorMessage(response: Response, fallback: string): Promis
 }
 
 export function InquiryList() {
-  const [filter, setFilter] = createSignal<InquiryFilter>("all");
-  const [searchQuery, setSearchQuery] = createSignal("");
+  const { locale } = useI18n();
+  const initialParams =
+    !isServer && typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search)
+      : undefined;
+  const initialStatus = initialParams?.get("status") ?? null;
+  const [filter, setFilter] = createSignal<InquiryFilter>(
+    isInquiryFilter(initialStatus) ? initialStatus : "all",
+  );
+  const [searchQuery, setSearchQuery] = createSignal(initialParams?.get("q") ?? "");
   const [inquiries, setInquiries] = createSignal<AdminInquiryDto[]>([]);
   const [loading, setLoading] = createSignal(true);
   const [errorMessage, setErrorMessage] = createSignal<string | null>(null);
   const [feedbackMessage, setFeedbackMessage] = createSignal<string | null>(null);
   const [refreshToken, setRefreshToken] = createSignal(0);
+  const filterTabRefs = new Map<InquiryFilter, HTMLButtonElement>();
 
   // Selected inquiry editing state
   const [selectedId, setSelectedId] = createSignal<string | null>(null);
@@ -53,6 +71,71 @@ export function InquiryList() {
   const [savingId, setSavingId] = createSignal<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = createSignal<string | null>(null);
   const [deletingId, setDeletingId] = createSignal<string | null>(null);
+
+  const selectedInquiry = createMemo(() => {
+    const id = selectedId();
+    return id ? inquiries().find((item) => item.id === id) : undefined;
+  });
+
+  const isDirty = createMemo(() => {
+    const current = selectedInquiry();
+    if (!current) {
+      return false;
+    }
+    return draftStatus() !== current.status || draftNotes() !== current.adminNotes;
+  });
+
+  const syncUrlParams = (next: { status?: InquiryFilter; q?: string; inquiry?: string | null }) => {
+    if (isServer || typeof window === "undefined") {
+      return;
+    }
+    try {
+      const url = new URL(window.location.href);
+      if (next.status !== undefined) {
+        if (next.status === "all") {
+          url.searchParams.delete("status");
+        } else {
+          url.searchParams.set("status", next.status);
+        }
+      }
+      if (next.q !== undefined) {
+        const trimmed = next.q.trim();
+        if (trimmed) {
+          url.searchParams.set("q", trimmed);
+        } else {
+          url.searchParams.delete("q");
+        }
+      }
+      if (next.inquiry !== undefined) {
+        if (next.inquiry) {
+          url.searchParams.set("inquiry", next.inquiry);
+        } else {
+          url.searchParams.delete("inquiry");
+        }
+      }
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `${url.pathname}${url.search}${url.hash}`,
+      );
+    } catch {
+      // Ignore history errors in restricted environments.
+    }
+  };
+
+  createEffect(
+    () => (isServer ? false : isDirty()),
+    (dirty) => {
+      if (!dirty || typeof window === "undefined") {
+        return;
+      }
+
+      window.addEventListener("beforeunload", handleBeforeUnload);
+      return () => {
+        window.removeEventListener("beforeunload", handleBeforeUnload);
+      };
+    },
+  );
 
   createEffect(
     () => (isServer ? null : refreshToken()),
@@ -184,12 +267,44 @@ export function InquiryList() {
 
     if (selectedId() === inquiry.id) {
       setSelectedId(null);
+      syncUrlParams({ inquiry: null });
       return;
     }
 
     setSelectedId(inquiry.id);
     setDraftStatus(inquiry.status);
     setDraftNotes(inquiry.adminNotes);
+    syncUrlParams({ inquiry: inquiry.id });
+  };
+
+  const selectFilter = (value: InquiryFilter, focusTab = false) => {
+    setFeedbackMessage(null);
+    setFilter(value);
+    syncUrlParams({ status: value });
+    if (focusTab) {
+      filterTabRefs.get(value)?.focus();
+    }
+  };
+
+  const handleFilterTabKeyDown = (index: number, event: KeyboardEvent) => {
+    let nextIndex: number | undefined;
+    if (event.key === "ArrowRight") {
+      nextIndex = (index + 1) % FILTER_TABS.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex = (index - 1 + FILTER_TABS.length) % FILTER_TABS.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = FILTER_TABS.length - 1;
+    }
+
+    if (nextIndex !== undefined) {
+      event.preventDefault();
+      const target = FILTER_TABS[nextIndex];
+      if (target) {
+        selectFilter(target.value, true);
+      }
+    }
   };
 
   const handleSave = async (inquiryId: string) => {
@@ -273,6 +388,7 @@ export function InquiryList() {
       setInquiries((prev) => prev.filter((item) => item.id !== inquiryId));
       if (selectedId() === inquiryId) {
         setSelectedId(null);
+        syncUrlParams({ inquiry: null });
       }
       setConfirmDeleteId(null);
       setFeedbackMessage("Inquiry deleted.");
@@ -288,16 +404,20 @@ export function InquiryList() {
       <div class="admin-filters">
         <div class="admin-tabs" role="tablist" aria-label="Filter inquiries by status">
           <For each={FILTER_TABS}>
-            {(tab) => (
+            {(tab, index) => (
               <button
+                ref={(el) => {
+                  filterTabRefs.set(tab.value, el);
+                }}
                 type="button"
                 role="tab"
+                id={`inquiry-filter-tab-${tab.value}`}
                 aria-selected={filter() === tab.value ? "true" : "false"}
+                aria-controls="admin-inquiry-list-panel"
+                tabindex={filter() === tab.value ? 0 : -1}
                 class={filter() === tab.value ? "admin-tab admin-tab--active" : "admin-tab"}
-                onClick={() => {
-                  setFeedbackMessage(null);
-                  setFilter(tab.value);
-                }}
+                onClick={() => selectFilter(tab.value)}
+                onKeyDown={(event) => handleFilterTabKeyDown(index(), event)}
               >
                 {tab.label}
                 <span class="admin-tab__count">{statusCounts()[tab.value]}</span>
@@ -309,17 +429,26 @@ export function InquiryList() {
         <div class="admin-filters__search">
           <input
             type="search"
+            name="inquirySearch"
+            autocomplete="off"
             class="admin-input admin-filters__search-input"
             aria-label="Search inquiries"
             placeholder="Search name, email, journey…"
             value={searchQuery()}
-            onInput={(event) => setSearchQuery(event.currentTarget.value)}
+            onInput={(event) => {
+              const value = event.currentTarget.value;
+              setSearchQuery(value);
+              syncUrlParams({ q: value });
+            }}
           />
           <Show when={searchQuery().length > 0}>
             <button
               type="button"
               class="admin-btn admin-btn--ghost admin-btn--sm"
-              onClick={() => setSearchQuery("")}
+              onClick={() => {
+                setSearchQuery("");
+                syncUrlParams({ q: "" });
+              }}
             >
               Clear
             </button>
@@ -370,7 +499,12 @@ export function InquiryList() {
             </p>
           }
         >
-          <div class="admin-inquiry-list">
+          <div
+            id="admin-inquiry-list-panel"
+            role="tabpanel"
+            aria-labelledby={`inquiry-filter-tab-${filter()}`}
+            class="admin-inquiry-list"
+          >
             <For each={filteredInquiries()}>
               {(inquiry) => {
                 const isExpanded = () => selectedId() === inquiry.id;
@@ -399,7 +533,7 @@ export function InquiryList() {
                         <div class="admin-inquiry-card__meta">
                           <span>{inquiry.email}</span>
                           <span>{inquiry.journeySlug ?? "Bespoke"}</span>
-                          <span>{formatDate(inquiry.createdAt)}</span>
+                          <span>{formatDate(inquiry.createdAt, locale())}</span>
                         </div>
                       </div>
 
@@ -437,7 +571,7 @@ export function InquiryList() {
                           </div>
                           <div class="admin-inquiry-card__fact">
                             <dt>Received</dt>
-                            <dd>{formatDate(inquiry.createdAt)}</dd>
+                            <dd>{formatDate(inquiry.createdAt, locale())}</dd>
                           </div>
                         </dl>
 
@@ -454,6 +588,7 @@ export function InquiryList() {
                               <span class="admin-label">Status</span>
                               <select
                                 id={`inquiry-status-${inquiry.id}`}
+                                name="status"
                                 class="admin-select"
                                 value={draftStatus()}
                                 onChange={(event) =>
@@ -473,6 +608,8 @@ export function InquiryList() {
                               <span class="admin-label">Admin Notes</span>
                               <textarea
                                 id={`inquiry-notes-${inquiry.id}`}
+                                name="adminNotes"
+                                autocomplete="off"
                                 class="admin-textarea"
                                 rows={3}
                                 placeholder="Internal follow-up notes…"
@@ -529,7 +666,10 @@ export function InquiryList() {
                                 disabled={isSaving() || isDeleting()}
                                 onClick={() => void handleSave(inquiry.id)}
                               >
-                                {isSaving() ? "Saving…" : "Save Changes"}
+                                <Show when={isSaving()}>
+                                  <span class="btn-spinner" aria-hidden="true" />
+                                </Show>
+                                <span>{isSaving() ? "Saving…" : "Save Changes"}</span>
                               </button>
                             </div>
                           </div>

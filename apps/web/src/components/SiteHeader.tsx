@@ -152,7 +152,9 @@ export function SiteHeader() {
         <div class="container site-header__inner">
           <a class="site-header__brand" href={localizePath("/")}>
             <BrandMark />
-            <span class="site-header__brand-name">{t("meta.siteName")}</span>
+            <span class="site-header__brand-name" translate="no">
+              {t("meta.siteName")}
+            </span>
           </a>
 
           <nav class="site-header__nav" aria-label={t("a11y.primaryNav")}>
@@ -265,7 +267,9 @@ export function SiteHeader() {
           <div class="mobile-drawer__header">
             <a class="site-header__brand" href={localizePath("/")} onClick={closeMenu}>
               <BrandMark />
-              <span class="site-header__brand-name">{t("meta.siteName")}</span>
+              <span class="site-header__brand-name" translate="no">
+                {t("meta.siteName")}
+              </span>
             </a>
 
             <button

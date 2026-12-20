@@ -38,6 +38,34 @@ function readStoredTheme(): ThemePreference {
   return "system";
 }
 
+const THEME_COLORS: Record<"light" | "dark", string> = {
+  light: "#f7f4ee",
+  dark: "#0d1612",
+};
+
+function syncThemeColorMeta(preference: ThemePreference): void {
+  if (isServer || typeof document === "undefined" || !document.head) {
+    return;
+  }
+
+  const existing = document.head.querySelector<HTMLMetaElement>(
+    'meta[name="theme-color"][data-theme-override="true"]',
+  );
+
+  if (preference === "system") {
+    existing?.remove();
+    return;
+  }
+
+  const meta = existing ?? document.createElement("meta");
+  meta.name = "theme-color";
+  meta.dataset.themeOverride = "true";
+  meta.content = THEME_COLORS[preference];
+  if (!existing) {
+    document.head.append(meta);
+  }
+}
+
 function applyThemeToDocument(preference: ThemePreference): void {
   if (isServer || typeof document === "undefined") {
     return;
@@ -48,6 +76,8 @@ function applyThemeToDocument(preference: ThemePreference): void {
   } else {
     document.documentElement.dataset.theme = preference;
   }
+
+  syncThemeColorMeta(preference);
 }
 
 function persistThemePreference(preference: ThemePreference): void {

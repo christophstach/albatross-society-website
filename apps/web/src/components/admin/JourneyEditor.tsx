@@ -1,3 +1,4 @@
+import { isServer } from "@solidjs/web";
 import {
   For,
   Show,
@@ -68,6 +69,18 @@ const EDITOR_STEPS: readonly {
   { id: "inclusions", number: 3, label: "Inclusions" },
   { id: "publish", number: 4, label: "SEO & Publish" },
 ];
+
+function handleBeforeUnload(event: BeforeUnloadEvent): void {
+  event.preventDefault();
+}
+
+function isEditorStepId(value: string | null): value is EditorStepId {
+  return value === "basics" || value === "route" || value === "inclusions" || value === "publish";
+}
+
+function isSupportedLocale(value: string | null): value is Locale {
+  return value === "en" || value === "zh-Hans" || value === "zh-Hant";
+}
 
 const LOCALE_TABS: readonly { readonly locale: Locale; readonly label: string }[] = [
   { locale: "en", label: "EN" },
@@ -231,6 +244,10 @@ async function extractErrorMessage(response: Response, fallback: string): Promis
 export function JourneyEditor(props: JourneyEditorProps) {
   let nextItemKey = 1;
   let toolbarRef: HTMLDivElement | undefined;
+  let titleInputRef: HTMLInputElement | undefined;
+  let slugInputRef: HTMLInputElement | undefined;
+  const stepTabRefs = new Map<EditorStepId, HTMLButtonElement>();
+  const localeTabRefs = new Map<Locale, HTMLButtonElement>();
 
   const makeStopItem = (stop: JourneyStop): EditableStopItem => {
     const [value, setValue] = createSignal<JourneyStop>(stop);
@@ -246,8 +263,68 @@ export function JourneyEditor(props: JourneyEditorProps) {
     return { key, value, setValue };
   };
 
-  const [activeStep, setActiveStep] = createSignal<EditorStepId>("basics");
-  const [activeLocale, setActiveLocale] = createSignal<Locale>("en");
+  const initialParams =
+    !isServer && typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search)
+      : undefined;
+  const initialStepParam = initialParams?.get("step") ?? null;
+  const initialLocaleParam = initialParams?.get("lang") ?? null;
+
+  const [activeStep, setActiveStep] = createSignal<EditorStepId>(
+    isEditorStepId(initialStepParam) ? initialStepParam : "basics",
+  );
+  const [activeLocale, setActiveLocale] = createSignal<Locale>(
+    isSupportedLocale(initialLocaleParam) ? initialLocaleParam : "en",
+  );
+  const [isDirty, setIsDirty] = createSignal(false);
+  const [confirmRemoveStopKey, setConfirmRemoveStopKey] = createSignal<number | null>(null);
+  const [confirmRemoveInclusionKey, setConfirmRemoveInclusionKey] = createSignal<number | null>(
+    null,
+  );
+
+  const syncEditorUrlParams = (next: { step?: EditorStepId; lang?: Locale }) => {
+    if (isServer || typeof window === "undefined") {
+      return;
+    }
+    try {
+      const url = new URL(window.location.href);
+      if (next.step !== undefined) {
+        if (next.step === "basics") {
+          url.searchParams.delete("step");
+        } else {
+          url.searchParams.set("step", next.step);
+        }
+      }
+      if (next.lang !== undefined) {
+        if (next.lang === "en") {
+          url.searchParams.delete("lang");
+        } else {
+          url.searchParams.set("lang", next.lang);
+        }
+      }
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `${url.pathname}${url.search}${url.hash}`,
+      );
+    } catch {
+      // Ignore history restrictions in non-standard environments.
+    }
+  };
+
+  createEffect(
+    () => (isServer ? false : isDirty()),
+    (dirty) => {
+      if (!dirty || typeof window === "undefined") {
+        return;
+      }
+
+      window.addEventListener("beforeunload", handleBeforeUnload);
+      return () => {
+        window.removeEventListener("beforeunload", handleBeforeUnload);
+      };
+    },
+  );
 
   // Core fields
   const [slug, setSlug] = createSignal("");
@@ -346,9 +423,64 @@ export function JourneyEditor(props: JourneyEditorProps) {
     }
   };
 
-  const navigateToStep = (stepId: EditorStepId): void => {
+  const navigateToStep = (stepId: EditorStepId, focusTab = false): void => {
     setActiveStep(stepId);
-    scrollEditorToTop();
+    syncEditorUrlParams({ step: stepId });
+    if (focusTab) {
+      stepTabRefs.get(stepId)?.focus();
+    } else {
+      scrollEditorToTop();
+    }
+  };
+
+  const selectLocale = (locale: Locale, focusTab = false): void => {
+    setActiveLocale(locale);
+    syncEditorUrlParams({ lang: locale });
+    if (focusTab) {
+      localeTabRefs.get(locale)?.focus();
+    }
+  };
+
+  const handleStepKeyDown = (index: number, event: KeyboardEvent): void => {
+    let nextIndex: number | undefined;
+    if (event.key === "ArrowRight") {
+      nextIndex = (index + 1) % EDITOR_STEPS.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex = (index - 1 + EDITOR_STEPS.length) % EDITOR_STEPS.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = EDITOR_STEPS.length - 1;
+    }
+
+    if (nextIndex !== undefined) {
+      event.preventDefault();
+      const target = EDITOR_STEPS[nextIndex];
+      if (target) {
+        navigateToStep(target.id, true);
+      }
+    }
+  };
+
+  const handleLocaleKeyDown = (index: number, event: KeyboardEvent): void => {
+    let nextIndex: number | undefined;
+    if (event.key === "ArrowRight") {
+      nextIndex = (index + 1) % LOCALE_TABS.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex = (index - 1 + LOCALE_TABS.length) % LOCALE_TABS.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = LOCALE_TABS.length - 1;
+    }
+
+    if (nextIndex !== undefined) {
+      event.preventDefault();
+      const target = LOCALE_TABS[nextIndex];
+      if (target) {
+        selectLocale(target.locale, true);
+      }
+    }
   };
 
   const previewJourney = createMemo<Journey>(() => {
@@ -419,6 +551,9 @@ export function JourneyEditor(props: JourneyEditorProps) {
       setCoverImage(journey.coverImage ?? undefined);
       setMapJsonError(null);
       setConfirmDelete(false);
+      setConfirmRemoveStopKey(null);
+      setConfirmRemoveInclusionKey(null);
+      setIsDirty(false);
     },
   );
 
@@ -427,6 +562,7 @@ export function JourneyEditor(props: JourneyEditorProps) {
 
   const updateLocalizedField = (field: LocalizedJourneyField, value: string): void => {
     const locale = activeLocale();
+    setIsDirty(true);
     setLocalizedFields((prev) => ({
       ...prev,
       [field]: {
@@ -498,6 +634,7 @@ export function JourneyEditor(props: JourneyEditorProps) {
     value: string,
   ): void => {
     const locale = activeLocale();
+    setIsDirty(true);
     item.setValue((prev) => ({
       ...prev,
       [field]: {
@@ -508,6 +645,7 @@ export function JourneyEditor(props: JourneyEditorProps) {
   };
 
   const updateStopImage = (item: EditableStopItem, image: MediaImage | undefined): void => {
+    setIsDirty(true);
     item.setValue((prev) => {
       if (!image) {
         const { image: _removed, ...rest } = prev;
@@ -518,6 +656,7 @@ export function JourneyEditor(props: JourneyEditorProps) {
   };
 
   const handleAddStop = (): void => {
+    setIsDirty(true);
     let addedId = "";
     let nextPlain: JourneyStop[] = [];
     setStops((prevItems) => {
@@ -579,6 +718,8 @@ export function JourneyEditor(props: JourneyEditorProps) {
   };
 
   const handleRemoveStop = (key: number): void => {
+    setIsDirty(true);
+    setConfirmRemoveStopKey(null);
     let removedId: string | null = null;
     let firstRemainingId: string | null = null;
     let nextPlain: JourneyStop[] = [];
@@ -631,6 +772,8 @@ export function JourneyEditor(props: JourneyEditorProps) {
   };
 
   const handleRemoveInclusion = (key: number): void => {
+    setIsDirty(true);
+    setConfirmRemoveInclusionKey(null);
     setInclusions((prev) => prev.filter((item) => item.key !== key));
   };
 
@@ -647,6 +790,15 @@ export function JourneyEditor(props: JourneyEditorProps) {
     const resolvedSlug = slug().trim() || (!isEditMode() ? slugify(fields.title.en) : "");
     if (!resolvedSlug) {
       setFormError("Journey slug is required. Enter an English title or set a custom slug.");
+      if (activeStep() !== "basics") {
+        setActiveStep("basics");
+      }
+      if (activeLocale() !== "en") {
+        setActiveLocale("en");
+      }
+      queueMicrotask(() => {
+        (titleInputRef ?? slugInputRef)?.focus();
+      });
       return;
     }
     if (!slug().trim() && resolvedSlug) {
@@ -656,6 +808,12 @@ export function JourneyEditor(props: JourneyEditorProps) {
     const currentJsonError = mapJsonError();
     if (currentJsonError) {
       setFormError(currentJsonError);
+      if (activeStep() !== "route") {
+        setActiveStep("route");
+      }
+      queueMicrotask(() => {
+        document.getElementById("journey-map-json")?.focus();
+      });
       return;
     }
 
@@ -664,16 +822,30 @@ export function JourneyEditor(props: JourneyEditorProps) {
       const hasAnyTitle = SUPPORTED_LOCALES.some((loc) => fields.title[loc].trim().length > 0);
       if (!hasAnyTitle) {
         setFormError("Please enter a title in at least one language before saving a draft.");
+        if (activeStep() !== "basics") {
+          setActiveStep("basics");
+        }
+        queueMicrotask(() => {
+          titleInputRef?.focus();
+        });
         return;
       }
     } else {
-      const missingLocales = LOCALE_TABS.filter(
-        (tab) => fields.title[tab.locale].trim().length === 0,
-      ).map((tab) => tab.label);
-      if (missingLocales.length > 0) {
+      const missingTabs = LOCALE_TABS.filter((tab) => fields.title[tab.locale].trim().length === 0);
+      if (missingTabs.length > 0) {
         setFormError(
-          `Cannot save as "${currentStatus}": missing title for ${missingLocales.join(", ")}.`,
+          `Cannot save as “${currentStatus}”: missing title for ${missingTabs.map((tab) => tab.label).join(", ")}.`,
         );
+        const firstMissing = missingTabs[0];
+        if (firstMissing) {
+          setActiveLocale(firstMissing.locale);
+        }
+        if (activeStep() !== "basics") {
+          setActiveStep("basics");
+        }
+        queueMicrotask(() => {
+          titleInputRef?.focus();
+        });
         return;
       }
     }
@@ -737,8 +909,9 @@ export function JourneyEditor(props: JourneyEditorProps) {
 
       const data = (await response.json()) as { journey?: AdminJourneyDto };
       const savedSlug = data.journey?.slug ?? resolvedSlug;
+      setIsDirty(false);
       setFormSuccess(
-        isEditMode() ? "Journey changes saved." : `Journey "${savedSlug}" created successfully.`,
+        isEditMode() ? "Journey changes saved." : `Journey “${savedSlug}” created successfully.`,
       );
       props.onSaved?.(savedSlug);
     } catch (error) {
@@ -778,6 +951,7 @@ export function JourneyEditor(props: JourneyEditorProps) {
         return;
       }
 
+      setIsDirty(false);
       setConfirmDelete(false);
       props.onDeleted?.();
     } catch (error) {
@@ -798,17 +972,22 @@ export function JourneyEditor(props: JourneyEditorProps) {
       >
         <div class="admin-stepper" role="tablist" aria-label="Journey editor steps">
           <For each={EDITOR_STEPS}>
-            {(step) => {
+            {(step, index) => {
               const isActive = () => activeStep() === step.id;
               return (
                 <button
+                  ref={(el) => {
+                    stepTabRefs.set(step.id, el);
+                  }}
                   type="button"
                   role="tab"
                   id={`editor-step-tab-${step.id}`}
                   aria-selected={isActive() ? "true" : "false"}
                   aria-controls={`editor-step-panel-${step.id}`}
+                  tabindex={isActive() ? 0 : -1}
                   class={isActive() ? "admin-step-btn admin-step-btn--active" : "admin-step-btn"}
                   onClick={() => navigateToStep(step.id)}
+                  onKeyDown={(event) => handleStepKeyDown(index(), event)}
                 >
                   <span class="admin-step-btn__num">{step.number}.</span>
                   <span>{step.label}</span>
@@ -820,17 +999,23 @@ export function JourneyEditor(props: JourneyEditorProps) {
 
         <div class="admin-tabs" role="tablist" aria-label="Content language">
           <For each={LOCALE_TABS}>
-            {(tab) => {
+            {(tab, index) => {
               const isSelected = () => activeLocale() === tab.locale;
               const stats = () => localeCompleteness()[tab.locale];
               return (
                 <button
+                  ref={(el) => {
+                    localeTabRefs.set(tab.locale, el);
+                  }}
                   type="button"
                   role="tab"
                   id={`locale-tab-${tab.locale}`}
                   aria-selected={isSelected() ? "true" : "false"}
+                  aria-controls={`editor-step-panel-${activeStep()}`}
+                  tabindex={isSelected() ? 0 : -1}
                   class={isSelected() ? "admin-tab admin-tab--active" : "admin-tab"}
-                  onClick={() => setActiveLocale(tab.locale)}
+                  onClick={() => selectLocale(tab.locale)}
+                  onKeyDown={(event) => handleLocaleKeyDown(index(), event)}
                 >
                   <span>{tab.label}</span>
                   <span
@@ -885,16 +1070,21 @@ export function JourneyEditor(props: JourneyEditorProps) {
                   Title ({activeLocaleLabel()})
                 </label>
                 <input
+                  ref={(el) => {
+                    titleInputRef = el;
+                  }}
                   id="journey-title"
+                  name="title"
                   type="text"
+                  autocomplete="off"
                   class="admin-input"
-                  placeholder="e.g. Across Iberia"
+                  placeholder="e.g. Across Iberia…"
                   value={getLocalizedField("title")}
                   onInput={(event) => updateLocalizedField("title", event.currentTarget.value)}
                 />
                 <div class="admin-slug-pill">
                   <span class="admin-hint">URL:</span>
-                  <code>/journeys/{slug() || "your-journey-slug"}</code>
+                  <code translate="no">/journeys/{slug() || "your-journey-slug"}</code>
                 </div>
               </div>
 
@@ -904,9 +1094,11 @@ export function JourneyEditor(props: JourneyEditorProps) {
                 </label>
                 <input
                   id="journey-subtitle"
+                  name="subtitle"
                   type="text"
+                  autocomplete="off"
                   class="admin-input"
-                  placeholder="A concise editorial subtitle"
+                  placeholder="A concise editorial subtitle…"
                   value={getLocalizedField("subtitle")}
                   onInput={(event) => updateLocalizedField("subtitle", event.currentTarget.value)}
                 />
@@ -918,9 +1110,11 @@ export function JourneyEditor(props: JourneyEditorProps) {
                 </label>
                 <input
                   id="journey-region"
+                  name="region"
                   type="text"
+                  autocomplete="off"
                   class="admin-input"
-                  placeholder="e.g. Portugal & Spain"
+                  placeholder="e.g. Portugal & Spain…"
                   value={getLocalizedField("region")}
                   onInput={(event) => updateLocalizedField("region", event.currentTarget.value)}
                 />
@@ -932,9 +1126,11 @@ export function JourneyEditor(props: JourneyEditorProps) {
                 </label>
                 <input
                   id="journey-duration"
+                  name="duration"
                   type="text"
+                  autocomplete="off"
                   class="admin-input"
-                  placeholder="e.g. 10–14 Nights"
+                  placeholder="e.g. 10–14 Nights…"
                   value={getLocalizedField("duration")}
                   onInput={(event) => updateLocalizedField("duration", event.currentTarget.value)}
                 />
@@ -946,9 +1142,11 @@ export function JourneyEditor(props: JourneyEditorProps) {
                 </label>
                 <input
                   id="journey-season"
+                  name="season"
                   type="text"
+                  autocomplete="off"
                   class="admin-input"
-                  placeholder="e.g. Spring & Autumn"
+                  placeholder="e.g. Spring & Autumn…"
                   value={getLocalizedField("season")}
                   onInput={(event) => updateLocalizedField("season", event.currentTarget.value)}
                 />
@@ -960,9 +1158,11 @@ export function JourneyEditor(props: JourneyEditorProps) {
                 </label>
                 <input
                   id="journey-group-size"
+                  name="groupSize"
                   type="text"
+                  autocomplete="off"
                   class="admin-input"
-                  placeholder="e.g. 2–8 Guests"
+                  placeholder="e.g. 2–8 Guests…"
                   value={getLocalizedField("groupSize")}
                   onInput={(event) => updateLocalizedField("groupSize", event.currentTarget.value)}
                 />
@@ -974,9 +1174,11 @@ export function JourneyEditor(props: JourneyEditorProps) {
                 </label>
                 <textarea
                   id="journey-summary"
+                  name="summary"
+                  autocomplete="off"
                   class="admin-textarea"
                   rows={3}
-                  placeholder="Editorial overview shown on the journey detail page and cards"
+                  placeholder="Editorial overview shown on the journey detail page and cards…"
                   value={getLocalizedField("summary")}
                   onInput={(event) => updateLocalizedField("summary", event.currentTarget.value)}
                 />
@@ -1030,15 +1232,21 @@ export function JourneyEditor(props: JourneyEditorProps) {
                     <label class="admin-field" for="journey-slug">
                       <span class="admin-label">Slug</span>
                       <input
+                        ref={(el) => {
+                          slugInputRef = el;
+                        }}
                         id="journey-slug"
                         name="slug"
                         type="text"
+                        spellcheck={false}
+                        autocomplete="off"
                         class="admin-input"
                         required
                         disabled={isEditMode()}
-                        placeholder="across-iberia"
+                        placeholder="across-iberia…"
                         value={slug()}
                         onInput={(event) => {
+                          setIsDirty(true);
                           setSlugManuallyEdited(true);
                           setSlug(event.currentTarget.value);
                         }}
@@ -1057,9 +1265,11 @@ export function JourneyEditor(props: JourneyEditorProps) {
                     </label>
                     <input
                       id="journey-eyebrow"
+                      name="eyebrow"
                       type="text"
+                      autocomplete="off"
                       class="admin-input"
-                      placeholder="e.g. Signature Journey"
+                      placeholder="e.g. Signature Journey…"
                       value={getLocalizedField("eyebrow")}
                       onInput={(event) =>
                         updateLocalizedField("eyebrow", event.currentTarget.value)
@@ -1073,9 +1283,14 @@ export function JourneyEditor(props: JourneyEditorProps) {
                       id="journey-sort-order"
                       name="sortOrder"
                       type="number"
+                      inputmode="numeric"
+                      autocomplete="off"
                       class="admin-input"
                       value={sortOrder()}
-                      onInput={(event) => setSortOrder(Number(event.currentTarget.value))}
+                      onInput={(event) => {
+                        setIsDirty(true);
+                        setSortOrder(Number(event.currentTarget.value));
+                      }}
                     />
                   </label>
 
@@ -1085,10 +1300,14 @@ export function JourneyEditor(props: JourneyEditorProps) {
                       id="journey-tourist-types"
                       name="touristTypes"
                       type="text"
+                      autocomplete="off"
                       class="admin-input"
-                      placeholder="Golfers, Cultural Travelers, Luxury Travelers"
+                      placeholder="Golfers, Cultural Travelers, Luxury Travelers…"
                       value={touristTypesText()}
-                      onInput={(event) => setTouristTypesText(event.currentTarget.value)}
+                      onInput={(event) => {
+                        setIsDirty(true);
+                        setTouristTypesText(event.currentTarget.value);
+                      }}
                     />
                   </label>
                 </div>
@@ -1206,13 +1425,39 @@ export function JourneyEditor(props: JourneyEditorProps) {
                             >
                               Move Down
                             </button>
-                            <button
-                              type="button"
-                              class="admin-btn admin-btn--danger admin-btn--sm"
-                              onClick={() => handleRemoveStop(item.key)}
+                            <Show
+                              when={confirmRemoveStopKey() === item.key}
+                              fallback={
+                                <button
+                                  type="button"
+                                  class="admin-btn admin-btn--danger admin-btn--sm"
+                                  onClick={() => setConfirmRemoveStopKey(item.key)}
+                                >
+                                  Remove
+                                </button>
+                              }
                             >
-                              Remove
-                            </button>
+                              <fieldset
+                                class="admin-confirm"
+                                aria-label={`Confirm removing stop ${stopTitleDisplay()}`}
+                              >
+                                <span>Remove stop?</span>
+                                <button
+                                  type="button"
+                                  class="admin-btn admin-btn--danger admin-btn--sm"
+                                  onClick={() => handleRemoveStop(item.key)}
+                                >
+                                  Confirm Remove
+                                </button>
+                                <button
+                                  type="button"
+                                  class="admin-btn admin-btn--secondary admin-btn--sm"
+                                  onClick={() => setConfirmRemoveStopKey(null)}
+                                >
+                                  Cancel
+                                </button>
+                              </fieldset>
+                            </Show>
                           </div>
                         </div>
 
@@ -1223,7 +1468,9 @@ export function JourneyEditor(props: JourneyEditorProps) {
                             </label>
                             <input
                               id={`stop-${item.key}-title`}
+                              name={`stop-${item.key}-title`}
                               type="text"
+                              autocomplete="off"
                               class="admin-input"
                               value={item.value().title[activeLocale()]}
                               onFocus={() => setSelectedStopId(item.value().id)}
@@ -1239,7 +1486,9 @@ export function JourneyEditor(props: JourneyEditorProps) {
                             </label>
                             <input
                               id={`stop-${item.key}-region`}
+                              name={`stop-${item.key}-region`}
                               type="text"
+                              autocomplete="off"
                               class="admin-input"
                               value={item.value().region[activeLocale()]}
                               onFocus={() => setSelectedStopId(item.value().id)}
@@ -1255,6 +1504,8 @@ export function JourneyEditor(props: JourneyEditorProps) {
                             </label>
                             <textarea
                               id={`stop-${item.key}-summary`}
+                              name={`stop-${item.key}-summary`}
+                              autocomplete="off"
                               class="admin-textarea"
                               rows={2}
                               value={item.value().summary[activeLocale()]}
@@ -1271,6 +1522,8 @@ export function JourneyEditor(props: JourneyEditorProps) {
                             </label>
                             <textarea
                               id={`stop-${item.key}-golf`}
+                              name={`stop-${item.key}-golf`}
+                              autocomplete="off"
                               class="admin-textarea"
                               rows={2}
                               value={item.value().golf[activeLocale()]}
@@ -1287,6 +1540,8 @@ export function JourneyEditor(props: JourneyEditorProps) {
                             </label>
                             <textarea
                               id={`stop-${item.key}-culture`}
+                              name={`stop-${item.key}-culture`}
+                              autocomplete="off"
                               class="admin-textarea"
                               rows={2}
                               value={item.value().culture[activeLocale()]}
@@ -1303,6 +1558,8 @@ export function JourneyEditor(props: JourneyEditorProps) {
                             </label>
                             <textarea
                               id={`stop-${item.key}-stay`}
+                              name={`stop-${item.key}-stay`}
+                              autocomplete="off"
                               class="admin-textarea"
                               rows={2}
                               value={item.value().stay[activeLocale()]}
@@ -1335,7 +1592,10 @@ export function JourneyEditor(props: JourneyEditorProps) {
                                 <span class="admin-label">Stop ID</span>
                                 <input
                                   id={`stop-${item.key}-id`}
+                                  name={`stop-${item.key}-id`}
                                   type="text"
+                                  spellcheck={false}
+                                  autocomplete="off"
                                   class="admin-input"
                                   value={item.value().id}
                                   onInput={(event) => updateStopId(item, event.currentTarget.value)}
@@ -1348,7 +1608,9 @@ export function JourneyEditor(props: JourneyEditorProps) {
                                 </label>
                                 <input
                                   id={`stop-${item.key}-number`}
+                                  name={`stop-${item.key}-number`}
                                   type="text"
+                                  autocomplete="off"
                                   class="admin-input"
                                   value={item.value().number[activeLocale()]}
                                   onInput={(event) =>
@@ -1455,13 +1717,39 @@ export function JourneyEditor(props: JourneyEditorProps) {
                           >
                             Move Down
                           </button>
-                          <button
-                            type="button"
-                            class="admin-btn admin-btn--danger admin-btn--sm"
-                            onClick={() => handleRemoveInclusion(item.key)}
+                          <Show
+                            when={confirmRemoveInclusionKey() === item.key}
+                            fallback={
+                              <button
+                                type="button"
+                                class="admin-btn admin-btn--danger admin-btn--sm"
+                                onClick={() => setConfirmRemoveInclusionKey(item.key)}
+                              >
+                                Remove
+                              </button>
+                            }
                           >
-                            Remove
-                          </button>
+                            <fieldset
+                              class="admin-confirm"
+                              aria-label={`Confirm removing inclusion ${index() + 1}`}
+                            >
+                              <span>Remove?</span>
+                              <button
+                                type="button"
+                                class="admin-btn admin-btn--danger admin-btn--sm"
+                                onClick={() => handleRemoveInclusion(item.key)}
+                              >
+                                Confirm Remove
+                              </button>
+                              <button
+                                type="button"
+                                class="admin-btn admin-btn--secondary admin-btn--sm"
+                                onClick={() => setConfirmRemoveInclusionKey(null)}
+                              >
+                                Cancel
+                              </button>
+                            </fieldset>
+                          </Show>
                         </div>
                       </div>
 
@@ -1472,7 +1760,9 @@ export function JourneyEditor(props: JourneyEditorProps) {
                           </label>
                           <input
                             id={`inclusion-${item.key}-title`}
+                            name={`inclusion-${item.key}-title`}
                             type="text"
+                            autocomplete="off"
                             class="admin-input"
                             value={item.value().title[activeLocale()]}
                             onInput={(event) =>
@@ -1491,6 +1781,8 @@ export function JourneyEditor(props: JourneyEditorProps) {
                           </label>
                           <textarea
                             id={`inclusion-${item.key}-body`}
+                            name={`inclusion-${item.key}-body`}
+                            autocomplete="off"
                             class="admin-textarea"
                             rows={2}
                             value={item.value().body[activeLocale()]}
@@ -1508,7 +1800,10 @@ export function JourneyEditor(props: JourneyEditorProps) {
                             <span class="admin-label">Inclusion ID</span>
                             <input
                               id={`inclusion-${item.key}-id`}
+                              name={`inclusion-${item.key}-id`}
                               type="text"
+                              spellcheck={false}
+                              autocomplete="off"
                               class="admin-input"
                               value={item.value().id}
                               onInput={(event) =>
@@ -1554,9 +1849,11 @@ export function JourneyEditor(props: JourneyEditorProps) {
                 </label>
                 <input
                   id="journey-meta-title"
+                  name="metaTitle"
                   type="text"
+                  autocomplete="off"
                   class="admin-input"
-                  placeholder={getLocalizedField("title") || "Journey Title — Albatross Society"}
+                  placeholder={getLocalizedField("title") || "Journey Title — Albatross Society…"}
                   value={getLocalizedField("metaTitle")}
                   onInput={(event) => updateLocalizedField("metaTitle", event.currentTarget.value)}
                 />
@@ -1568,9 +1865,11 @@ export function JourneyEditor(props: JourneyEditorProps) {
                 </label>
                 <input
                   id="journey-map-eyebrow"
+                  name="mapEyebrow"
                   type="text"
+                  autocomplete="off"
                   class="admin-input"
-                  placeholder="Interactive Route"
+                  placeholder="Interactive Route…"
                   value={getLocalizedField("mapEyebrow")}
                   onInput={(event) => updateLocalizedField("mapEyebrow", event.currentTarget.value)}
                 />
@@ -1582,11 +1881,13 @@ export function JourneyEditor(props: JourneyEditorProps) {
                 </label>
                 <textarea
                   id="journey-meta-description"
+                  name="metaDescription"
+                  autocomplete="off"
                   class="admin-textarea"
                   rows={2}
                   placeholder={
                     getLocalizedField("summary") ||
-                    "Concise search result summary for this curated golf journey"
+                    "Concise search result summary for this curated golf journey…"
                   }
                   value={getLocalizedField("metaDescription")}
                   onInput={(event) =>
@@ -1601,9 +1902,11 @@ export function JourneyEditor(props: JourneyEditorProps) {
                 </label>
                 <input
                   id="journey-map-heading"
+                  name="mapHeading"
                   type="text"
+                  autocomplete="off"
                   class="admin-input"
-                  placeholder={getLocalizedField("title") || "Explore the Route"}
+                  placeholder={getLocalizedField("title") || "Explore the Route…"}
                   value={getLocalizedField("mapHeading")}
                   onInput={(event) => updateLocalizedField("mapHeading", event.currentTarget.value)}
                 />
@@ -1615,12 +1918,14 @@ export function JourneyEditor(props: JourneyEditorProps) {
                 </label>
                 <textarea
                   id="journey-map-intro"
+                  name="mapIntro"
+                  autocomplete="off"
                   class="admin-textarea"
                   rows={3}
                   placeholder={
                     getLocalizedField("subtitle") ||
                     getLocalizedField("summary") ||
-                    "Brief editorial introduction displayed above the interactive route map"
+                    "Brief editorial introduction displayed above the interactive route map…"
                   }
                   value={getLocalizedField("mapIntro")}
                   onInput={(event) => updateLocalizedField("mapIntro", event.currentTarget.value)}
@@ -1782,7 +2087,12 @@ export function JourneyEditor(props: JourneyEditorProps) {
             class="admin-btn admin-btn--primary"
             disabled={submitting() || deleting()}
           >
-            {submitting() ? "Saving…" : isEditMode() ? "Save Changes" : "Create Journey"}
+            <Show when={submitting()}>
+              <span class="btn-spinner" aria-hidden="true" />
+            </Show>
+            <span>
+              {submitting() ? "Saving…" : isEditMode() ? "Save Changes" : "Create Journey"}
+            </span>
           </button>
         </div>
       </div>

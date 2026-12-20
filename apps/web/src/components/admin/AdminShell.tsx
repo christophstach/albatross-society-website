@@ -186,7 +186,9 @@ export function AdminShell(props: AdminShellProps) {
                 <a class="admin-brand" href="/admin">
                   <BrandMark />
                   <span class="admin-brand__text">
-                    <span class="admin-brand__eyebrow">Albatross Society</span>
+                    <span class="admin-brand__eyebrow" translate="no">
+                      Albatross Society
+                    </span>
                     <span class="admin-brand__title">Admin</span>
                   </span>
                 </a>

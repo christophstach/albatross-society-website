@@ -41,6 +41,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   document.documentElement.lang = "";
   document.documentElement.dir = "";
+  window.history.replaceState(null, "", "/");
 });
 
 function readHeadAlternates(): Array<{ hreflang: string | null; href: string | null }> {
@@ -91,7 +92,7 @@ describe("HomePage", () => {
   }>([
     {
       locale: "en",
-      heading: "Private golf journeys across Iberia.",
+      heading: "Private Golf Journeys Across Iberia",
       title: "Private Golf Tours in Portugal & Spain | Albatross Society",
       canonical: "https://albatross-society.com/",
       ogLocale: "en_US",
@@ -255,7 +256,7 @@ describe("InquiryForm", () => {
     flush();
 
     await waitFor(() => {
-      expect(getByRole("heading", { level: 3, name: "Thank you — your note is in." })).toBeTruthy();
+      expect(getByRole("heading", { level: 3, name: "Thank You — Your Note Is In" })).toBeTruthy();
     });
 
     const postCall = fetchMock.mock.calls.find(
@@ -334,7 +335,7 @@ describe("InquiryForm", () => {
     flush();
 
     await waitFor(() => {
-      expect(getByRole("heading", { level: 3, name: "Thank you — your note is in." })).toBeTruthy();
+      expect(getByRole("heading", { level: 3, name: "Thank You — Your Note Is In" })).toBeTruthy();
     });
 
     const postCall = fetchMock.mock.calls.find(
