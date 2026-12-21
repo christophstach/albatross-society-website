@@ -81,8 +81,9 @@ export const SITE_MEDIA_SLOTS: readonly SiteMediaSlotDefinition[] = [
     label: "Home Pillar — Gastronomy & Wine",
     description: "Pillar card photograph for Gastronomy & Wine on the homepage.",
     defaultImage: {
-      url: "/images/iberia-dinner-for-two.webp",
-      srcSet: "/images/iberia-dinner-for-two-sm.webp 640w, /images/iberia-dinner-for-two.webp 960w",
+      url: "/images/iberia-vineyard-dinner.webp",
+      srcSet:
+        "/images/iberia-vineyard-dinner-sm.webp 640w, /images/iberia-vineyard-dinner.webp 960w",
     },
   },
   {
@@ -123,8 +124,9 @@ export const SITE_MEDIA_SLOTS: readonly SiteMediaSlotDefinition[] = [
     label: "Experiences — Gastronomy & Wine",
     description: "Editorial photograph for the Gastronomy & Wine section on the Experiences page.",
     defaultImage: {
-      url: "/images/iberia-dinner-for-two.webp",
-      srcSet: "/images/iberia-dinner-for-two-sm.webp 640w, /images/iberia-dinner-for-two.webp 960w",
+      url: "/images/iberia-vineyard-dinner.webp",
+      srcSet:
+        "/images/iberia-vineyard-dinner-sm.webp 640w, /images/iberia-vineyard-dinner.webp 960w",
     },
   },
   {
