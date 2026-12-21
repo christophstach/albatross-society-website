@@ -6,3 +6,7 @@ packages:
 allowBuilds:
   esbuild: true
   workerd: true
+
+# Drizzle Kit's legacy TS loader still pins an affected esbuild (GHSA-67mh-4wv8-2f99).
+overrides:
+  "@esbuild-kit/core-utils@3.3.2>esbuild": "0.28.2"

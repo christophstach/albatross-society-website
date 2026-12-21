@@ -11,12 +11,12 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@solidjs/web": "^2.0.4",
-    "solid-js": "^2.0.4",
-    "typescript": "^7.0.2"
+    "@solidjs/web": "^2.0.5",
+    "solid-js": "^2.0.5",
+    "typescript": "^7.1.2"
   },
   "peerDependencies": {
-    "@solidjs/web": "^2.0.4",
-    "solid-js": "^2.0.4"
+    "@solidjs/web": "^2.0.5",
+    "solid-js": "^2.0.5"
   }
 }
