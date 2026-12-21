@@ -298,6 +298,32 @@ describe("src/server/media", () => {
       ).toBe('"abc123-w640-q82-avif"');
     });
 
+    it("lets middleware add headers to an edge cache hit without mutating the cached image", async () => {
+      const cached = new Response(new Uint8Array([9, 8]), {
+        headers: { "Content-Type": "image/avif", ETag: '"cached"', Vary: "Accept" },
+      });
+      vi.stubGlobal("caches", { default: { match: vi.fn().mockResolvedValue(cached) } });
+      try {
+        const response = await getMediaRoute({
+          request: new Request("https://albatross-society.com/api/media/photo.webp?w=640", {
+            headers: { Accept: "image/avif" },
+          }),
+          params: { key: "photo.webp" },
+          context: { cloudflare: { env: { IMAGES: { input: vi.fn() } } } },
+        });
+
+        response.headers.set("X-Frame-Options", "SAMEORIGIN");
+        expect(cached.headers.has("X-Frame-Options")).toBe(false);
+        expect(response.status).toBe(200);
+        expect(response.headers.get("ETag")).toBe('"cached"');
+        expect(response.headers.get("Content-Type")).toBe("image/avif");
+        expect(response.headers.get("Vary")).toBe("Accept");
+        expect(new Uint8Array(await response.arrayBuffer())).toEqual(new Uint8Array([9, 8]));
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
     it("transforms via Cloudflare IMAGES binding when query params are present and falls back on error", async () => {
       const file = new File([new Uint8Array([1, 2, 3, 4])], "golf.jpg", { type: "image/jpeg" });
       const uploaded = await uploadMedia(undefined, file);

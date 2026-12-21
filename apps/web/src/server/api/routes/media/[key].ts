@@ -87,7 +87,8 @@ export const GET: APIHandler = async (event) => {
         if (ifNoneMatch && cachedEtag && ifNoneMatch === cachedEtag) {
           return new Response(null, { status: 304, headers: cached.headers });
         }
-        return cached;
+        // Edge cache headers are immutable. Let middleware add headers without copying the stream.
+        return new Response(cached.body, cached);
       }
     } catch {
       // Ignore edge cache read failures and continue to origin.
