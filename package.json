@@ -17,13 +17,15 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "lint": "oxlint --type-aware --deny-warnings",
+    "lint:design": "designmd lint --format=markdown DESIGN.md",
     "lint:fix": "oxlint --type-aware --fix",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm --filter @albatross/web test",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "check": "pnpm format:check && pnpm lint && pnpm lint:design && pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {
     "@effect/tsgo": "^0.79.0",
+    "@google/design.md": "^0.5.0",
     "@types/node": "^24.19.5",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",

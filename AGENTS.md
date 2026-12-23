@@ -10,7 +10,7 @@
 ## Project Context
 
 - **Domain:** Albatross Society is a travel consulting company offering curated private golf and cultural journeys across Iberia.
-- **UI & Styling:** Keep all UI components, layouts, and content grounded in the CSS token system (`packages/ui/src/styles/**`) and the golf travel consulting domain.
+- **UI & Styling:** Keep all UI components, layouts, and content grounded in `DESIGN.md`, the CSS token system (`packages/ui/src/styles/**`), and the golf travel consulting domain.
 
 ## Tech Stack & Architecture
 
@@ -22,31 +22,32 @@
 - **Routing:** `@tanstack/solid-router@^2` + `@tanstack/router-plugin` (`target: "solid"`, `autoCodeSplitting: true`, generated `apps/web/src/routeTree.gen.ts`).
 - **Bundler & Hosting:** Vite 8 Environment API paired directly with Solid Start and Alchemy v2 (`Cloudflare.Website.Vite`, `@alchemy.run/cloudflare`, `@alchemy.run/frontend-frameworks`) — no Nitro adapter layer and no manual `wrangler.toml`.
 - **Backend, Validation & Data:** Effect v4 (`effect@^4`, `@effect/platform-node`) with `effect/Schema` for all external input, typed services/layers, and `Data.TaggedError` domain errors; Cloudflare D1 + Drizzle ORM (`apps/web/drizzle/`), R2, Images, Email Service, and Better Auth (Google OAuth admin auth), with Worker bindings accessed via `cloudflare:workers`.
-- **Styling & Fonts:** Pure CSS with `@layer reset, tokens, base, components, utilities` and self-hosted Fontsource variable fonts (`@fontsource-variable/cormorant-garamond`, `@fontsource-variable/plus-jakarta-sans`).
+- **Styling & Fonts:** Pure CSS with `@layer reset, tokens, base, components, utilities` and self-hosted Fontsource variable fonts (`@fontsource-variable/newsreader`, `@fontsource-variable/inter`).
 - **Internationalization (i18n):** Zero-dependency localization in `apps/web/src/i18n/**` supporting English (`en`), Simplified Chinese (`zh-Hans`), and Traditional Chinese (`zh-Hant`) with localized TanStack routes, SSR `<html lang>` resolution, and `Intl` formatters.
 - **TypeScript, Lint, Format & Testing:** TypeScript 7 + `@effect/tsgo` (`prepare: effect-tsgo patch --typescript --oxlint`, `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `jsxImportSource: "@solidjs/web"`), type-aware `oxlint` (`oxlint-tsgolint`, `correctness`/`suspicious`/`perf`/`pedantic` as errors, `jsx-a11y`, `--deny-warnings`), `oxfmt`, and Vitest 5 + `@solidjs/testing-library` + `axe-core` automated route WCAG checks.
 
 ## Commands
 
-| Script              | Underlying Command                                                            | Purpose                                                       |
-| ------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `pnpm dev`          | `pnpm --filter @albatross/infra dev`                                          | Start local Alchemy + `workerd` dev server with live bindings |
-| `pnpm dev:web`      | `pnpm --filter @albatross/web dev`                                            | Start local Vite + SolidJS SSR dev server                     |
-| `pnpm build`        | `pnpm --filter @albatross/web build`                                          | Build production client and SSR bundles (`apps/web/dist/`)    |
-| `pnpm preview`      | `pnpm --filter @albatross/web preview`                                        | Preview the production build locally                          |
-| `pnpm infra:plan`   | `pnpm --filter @albatross/infra plan`                                         | Preview Alchemy Cloudflare infrastructure changes             |
-| `pnpm infra:dev`    | `pnpm --filter @albatross/infra dev`                                          | Run Alchemy infrastructure in dev mode (`workerd`)            |
-| `pnpm deploy`       | `pnpm --filter @albatross/infra deploy`                                       | Deploy application and Cloudflare resources via Alchemy       |
-| `pnpm destroy`      | `pnpm --filter @albatross/infra destroy`                                      | Tear down Alchemy-managed resources                           |
-| `pnpm db:generate`  | `pnpm --filter @albatross/web db:generate`                                    | Generate Drizzle SQL migrations                               |
-| `pnpm db:studio`    | `pnpm --filter @albatross/web db:studio`                                      | Open Drizzle Studio                                           |
-| `pnpm format`       | `oxfmt`                                                                       | Format repository files                                       |
-| `pnpm format:check` | `oxfmt --check`                                                               | Verify formatting without modifying files                     |
-| `pnpm lint`         | `oxlint --type-aware --deny-warnings`                                         | Type-aware lint (including `jsx-a11y`)                        |
-| `pnpm lint:fix`     | `oxlint --type-aware --fix`                                                   | Auto-fix safe lint issues                                     |
-| `pnpm typecheck`    | `pnpm -r typecheck`                                                           | Run strict TypeScript 7 + `@effect/tsgo` typechecking         |
-| `pnpm test`         | `pnpm --filter @albatross/web test`                                           | Execute Vitest unit, component, and `axe-core` WCAG tests     |
-| `pnpm check`        | `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build` | Run all formatting, lint, typecheck, test, and build gates    |
+| Script              | Underlying Command                                                                                | Purpose                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `pnpm dev`          | `pnpm --filter @albatross/infra dev`                                                              | Start local Alchemy + `workerd` dev server with live bindings      |
+| `pnpm dev:web`      | `pnpm --filter @albatross/web dev`                                                                | Start local Vite + SolidJS SSR dev server                          |
+| `pnpm build`        | `pnpm --filter @albatross/web build`                                                              | Build production client and SSR bundles (`apps/web/dist/`)         |
+| `pnpm preview`      | `pnpm --filter @albatross/web preview`                                                            | Preview the production build locally                               |
+| `pnpm infra:plan`   | `pnpm --filter @albatross/infra plan`                                                             | Preview Alchemy Cloudflare infrastructure changes                  |
+| `pnpm infra:dev`    | `pnpm --filter @albatross/infra dev`                                                              | Run Alchemy infrastructure in dev mode (`workerd`)                 |
+| `pnpm deploy`       | `pnpm --filter @albatross/infra deploy`                                                           | Deploy application and Cloudflare resources via Alchemy            |
+| `pnpm destroy`      | `pnpm --filter @albatross/infra destroy`                                                          | Tear down Alchemy-managed resources                                |
+| `pnpm db:generate`  | `pnpm --filter @albatross/web db:generate`                                                        | Generate Drizzle SQL migrations                                    |
+| `pnpm db:studio`    | `pnpm --filter @albatross/web db:studio`                                                          | Open Drizzle Studio                                                |
+| `pnpm format`       | `oxfmt`                                                                                           | Format repository files                                            |
+| `pnpm format:check` | `oxfmt --check`                                                                                   | Verify formatting without modifying files                          |
+| `pnpm lint`         | `oxlint --type-aware --deny-warnings`                                                             | Type-aware lint (including `jsx-a11y`)                             |
+| `pnpm lint:design`  | `designmd lint --format=markdown DESIGN.md`                                                       | Validate `DESIGN.md` tokens, references, and WCAG contrast         |
+| `pnpm lint:fix`     | `oxlint --type-aware --fix`                                                                       | Auto-fix safe lint issues                                          |
+| `pnpm typecheck`    | `pnpm -r typecheck`                                                                               | Run strict TypeScript 7 + `@effect/tsgo` typechecking              |
+| `pnpm test`         | `pnpm --filter @albatross/web test`                                                               | Execute Vitest unit, component, and `axe-core` WCAG tests          |
+| `pnpm check`        | `pnpm format:check && pnpm lint && pnpm lint:design && pnpm typecheck && pnpm test && pnpm build` | Run all formatting, lint, design, typecheck, test, and build gates |
 
 ## Coding & Architecture Rules
 
@@ -89,5 +90,5 @@
 
 ### Quality Gates
 
-- Run `pnpm check` before concluding changes (`format:check`, `lint`, `typecheck`, `test`, `build`).
+- Run `pnpm check` before concluding changes (`format:check`, `lint`, `lint:design`, `typecheck`, `test`, `build`).
 - Use `oxlint` (with `oxlint-tsgolint`) and `oxfmt` exclusively — do not add ESLint or Prettier.

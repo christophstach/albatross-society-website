@@ -9,7 +9,7 @@ Web application and admin platform for **Albatross Society**, a travel consultin
 - **Routing:** [TanStack Solid Router v2](https://tanstack.com/router) (`@tanstack/solid-router`, `@tanstack/router-plugin`, auto code-splitting, `routeTree.gen.ts`)
 - **Bundler & Hosting:** [Vite 8](https://vite.dev/) Environment API + [Alchemy v2](https://alchemy.run/) (`Cloudflare.Website.Vite`, `@alchemy.run/cloudflare`, `@alchemy.run/frontend-frameworks`) deployed to Cloudflare Workers with D1, R2, Images, and Email Service
 - **Backend & Auth:** [Effect v4](https://effect.website/) (`effect/Schema`, typed services/layers, tagged errors), Drizzle ORM (`apps/web/drizzle/`), Better Auth (Google OAuth admin auth), and `cloudflare:workers` bindings
-- **Styling & Fonts:** Pure layered CSS custom properties (`packages/ui/src/styles/**`) + self-hosted Fontsource variable fonts (`Cormorant Garamond` and `Plus Jakarta Sans`)
+- **Styling & Fonts:** Pure layered CSS custom properties (`packages/ui/src/styles/**`), documented in [DESIGN.md](./DESIGN.md), with self-hosted Fontsource variable fonts (`Newsreader` and `Inter`)
 - **Internationalization (i18n):** Zero-dependency localization in `apps/web/src/i18n/**` supporting English (`en`), Simplified Chinese (`zh-Hans`), and Traditional Chinese (`zh-Hant`)
 - **Quality & Testing:** TypeScript 7 + `@effect/tsgo`, type-aware `oxlint` (`oxlint-tsgolint`, strict categories + `jsx-a11y`), `oxfmt`, Vitest 5, `@solidjs/testing-library`, and automated `axe-core` WCAG route checks
 
@@ -62,6 +62,7 @@ pnpm check
 ├── packages/ui/            # Source-only design tokens, @layer CSS cascade, and UI primitives
 ├── infra/
 │   └── alchemy.run.ts      # Alchemy v2 Cloudflare.Website.Vite, D1, R2, Images, Email stack
+├── DESIGN.md               # Design system tokens, prose guidance, and component spec (`@google/design.md`)
 ├── .oxlintrc.json          # Type-aware Oxlint rules (strict categories + jsx-a11y)
 ├── .oxfmtrc.json           # Oxfmt formatting configuration
 └── renovate.json           # Automated dependency update groups and release age policies
@@ -69,23 +70,24 @@ pnpm check
 
 ## Scripts
 
-| Command             | Description                                                          |
-| ------------------- | -------------------------------------------------------------------- |
-| `pnpm dev`          | Start local Alchemy + `workerd` dev server with live Worker bindings |
-| `pnpm dev:web`      | Start local Vite + SolidJS SSR dev server without Worker bindings    |
-| `pnpm build`        | Build production client and SSR bundles (`apps/web/dist/`)           |
-| `pnpm preview`      | Preview the built production app locally                             |
-| `pnpm infra:plan`   | Preview Cloudflare infrastructure changes with Alchemy               |
-| `pnpm infra:dev`    | Run Alchemy infrastructure in dev mode (`workerd`)                   |
-| `pnpm deploy`       | Deploy the Worker and Cloudflare resources via Alchemy               |
-| `pnpm destroy`      | Destroy Alchemy-managed Cloudflare resources                         |
-| `pnpm check`        | Run `format:check`, `lint`, `typecheck`, `test`, and `build`         |
-| `pnpm format`       | Format files with `oxfmt`                                            |
-| `pnpm format:check` | Check formatting with `oxfmt --check`                                |
-| `pnpm lint`         | Type-aware lint with `oxlint --type-aware --deny-warnings`           |
-| `pnpm lint:fix`     | Auto-fix lint issues with `oxlint --type-aware --fix`                |
-| `pnpm typecheck`    | Run strict TypeScript 7 + `@effect/tsgo` checks across workspaces    |
-| `pnpm test`         | Run Vitest unit, component, script, and `axe-core` WCAG tests        |
+| Command             | Description                                                                 |
+| ------------------- | --------------------------------------------------------------------------- |
+| `pnpm dev`          | Start local Alchemy + `workerd` dev server with live Worker bindings        |
+| `pnpm dev:web`      | Start local Vite + SolidJS SSR dev server without Worker bindings           |
+| `pnpm build`        | Build production client and SSR bundles (`apps/web/dist/`)                  |
+| `pnpm preview`      | Preview the built production app locally                                    |
+| `pnpm infra:plan`   | Preview Cloudflare infrastructure changes with Alchemy                      |
+| `pnpm infra:dev`    | Run Alchemy infrastructure in dev mode (`workerd`)                          |
+| `pnpm deploy`       | Deploy the Worker and Cloudflare resources via Alchemy                      |
+| `pnpm destroy`      | Destroy Alchemy-managed Cloudflare resources                                |
+| `pnpm check`        | Run `format:check`, `lint`, `lint:design`, `typecheck`, `test`, and `build` |
+| `pnpm format`       | Format files with `oxfmt`                                                   |
+| `pnpm format:check` | Check formatting with `oxfmt --check`                                       |
+| `pnpm lint`         | Type-aware lint with `oxlint --type-aware --deny-warnings`                  |
+| `pnpm lint:design`  | Validate `DESIGN.md` with `@google/design.md` (`designmd lint`)             |
+| `pnpm lint:fix`     | Auto-fix lint issues with `oxlint --type-aware --fix`                       |
+| `pnpm typecheck`    | Run strict TypeScript 7 + `@effect/tsgo` checks across workspaces           |
+| `pnpm test`         | Run Vitest unit, component, script, and `axe-core` WCAG tests               |
 
 ## CI/CD (GitHub Actions)
 
