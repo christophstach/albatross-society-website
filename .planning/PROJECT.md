@@ -54,14 +54,14 @@ Brownfield codebase mapped on 2026-12-25 in `.planning/codebase/`:
    - Wire Effect structured JSON logging (`Logger.layer([Logger.consoleJson])`), `Effect.annotateLogs` request context, and `Effect.fn("Service.method")` spans across services — keeping secrets and PII out of logs.
    - Support cross-Worker OTLP tracing (`effect/observability` + `OtlpExporter.Flusher` flushed in `ctx.waitUntil` with trace-header forwarding over the service binding) where configured cleanly without breaking Free Tier / unconfigured local dev.
 
-7. **Admin Data Layer (`@tanstack/query-core`)** _(confirm during requirements gate)_
+7. **Admin Data Layer (`@tanstack/query-core`)**
    - Wrap `@tanstack/query-core` in a lightweight, in-memory-only Solid helper for `/admin` queries/mutations (replacing ad-hoc `fetch` + `AbortController` + `refreshToken` plumbing across admin pages).
 
 8. **Fast, Meaningful Test Pyramid**
    - Split and document a fast pure-Node unit test command (`pnpm test:unit`) separate from jsdom/DB/integration/a11y suites (`pnpm test:integration`, `pnpm test`), measuring and recording comparable before/after timings.
    - Break up monolithic `HomePage.test.tsx` (1,286 lines) into focused suites, add browser-contract completeness tests, and preserve SSR/client hydration parity (`App.hydration.test.tsx`) and `axe-core` WCAG checks.
 
-9. **Related High-Impact Reliability & Bug Fixes** _(confirm during requirements gate)_
+9. **Related High-Impact Reliability & Bug Fixes**
    - Resolve high-impact bugs directly adjacent to the refactored surfaces: preserving `coverImage` when duplicating a journey, gating/handling draft "View" links cleanly, distinguishing `429` rate-limited responses on admin login, preventing scroll-reveal stuck-hidden elements on lazy routes, and code-splitting `admin.css` out of public pages.
 
 ## Out of Scope
@@ -88,6 +88,7 @@ Brownfield codebase mapped on 2026-12-25 in `.planning/codebase/`:
 | Target Drizzle v1 (`rc`) + `drizzle-orm/effect-schema`                    | Matches `/default-stack` DB standard; research confirmed the Better Auth adapter accepts v1 RC and tested a safe migration-layout conversion      | Adopted |
 | Adopt strict `lint/type-safety.json` + `stack-plugin.js` at full strength | Enforces end-to-end type safety mechanically via `oxlint --type-aware --deny-warnings`                                                            | Adopted |
 | Run pre-roadmap technical research                                        | De-risks Drizzle v1 + Better Auth, Effect v4 `HttpApi` on Workers, Alchemy v2 service/rate-limit/observability APIs, and OTLP flusher patterns    | Adopted |
+| Include TanStack Query for admin, OTLP tracing and the adjacent bug fixes | Chosen by the user at the requirements gate on 2026-12-25                                                                                         | Adopted |
 | Standard GSD workflow profile                                             | Interactive phase checkpoints, 5–8 phases, plan checking & verification enabled                                                                   | Adopted |
 
 ---
