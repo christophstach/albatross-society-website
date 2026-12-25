@@ -2,6 +2,7 @@
 last_mapped_commit: 3e184255e66a3c0244c05a3b32eff8fcef37b080
 last_mapped_at: 2026-12-25
 ---
+
 # Codebase Structure
 
 **Analysis Date:** 2026-12-25
@@ -56,56 +57,67 @@ albatross-society-website/
 ## Directory Purposes
 
 **`apps/web/src/routes/`:**
+
 - Purpose: File-based TanStack Solid Router definitions compiled into `apps/web/src/routeTree.gen.ts`.
 - Contains: Thin `createFileRoute` wrappers that delegate immediately to components in `apps/web/src/pages/`, plus the root layout `__root.tsx`.
 - Key files: `apps/web/src/routes/__root.tsx`, `apps/web/src/routes/index.tsx`, `apps/web/src/routes/journeys/$slug.tsx`, `apps/web/src/routes/zh-hans/`, `apps/web/src/routes/zh-hant/`, `apps/web/src/routes/admin/`.
 
 **`apps/web/src/pages/`:**
+
 - Purpose: Locale-agnostic page components for public routes, journey catalog/detail views, and admin views.
 - Contains: Full page compositions combining `<SeoHead>`, stores, i18n copy, and feature components; co-located page and `axe-core` accessibility tests.
 - Key files: `apps/web/src/pages/HomePage.tsx`, `apps/web/src/pages/AboutPage.tsx`, `apps/web/src/pages/ExperiencesPage.tsx`, `apps/web/src/pages/InquirePage.tsx`, `apps/web/src/pages/PrivacyPage.tsx`, `apps/web/src/pages/NotFoundPage.tsx`, `apps/web/src/pages/journeys/JourneysPage.tsx`, `apps/web/src/pages/journeys/JourneyDetailPage.tsx`, `apps/web/src/pages/admin/AdminDashboardPage.tsx`, `apps/web/src/pages/admin/AdminInquiriesPage.tsx`, `apps/web/src/pages/admin/AdminMediaPage.tsx`, `apps/web/src/pages/admin/AdminLoginPage.tsx`, `apps/web/src/pages/admin/journeys/AdminNewJourneyPage.tsx`, `apps/web/src/pages/admin/journeys/AdminEditJourneyPage.tsx`.
 
 **`apps/web/src/components/`:**
+
 - Purpose: Reusable feature components for the public site and the admin CMS workspace (`components/admin/`).
 - Contains: Navigation chrome (`SiteHeader.tsx`, `SiteFooter.tsx`), journey presentation (`JourneyCard.tsx`, `JourneyDetail.tsx`, `RouteMap.tsx`, `IberiaRouteMap.tsx`, `IberiaDirectory.tsx`), conversion widgets (`InquiryForm.tsx`, `ConciergeChannels.tsx`, `FaqAccordion.tsx`, `ProcessSteps.tsx`), and admin tools (`AdminShell.tsx`, `JourneyEditor.tsx`, `RouteMapBuilder.tsx`, `MediaManager.tsx`, `ImageUploadField.tsx`, `InquiryList.tsx`, `mapPresets.ts`, `routeGeometry.ts`, `types.ts`).
 - Key files: `apps/web/src/components/SiteHeader.tsx`, `apps/web/src/components/InquiryForm.tsx`, `apps/web/src/components/JourneyDetail.tsx`, `apps/web/src/components/admin/AdminShell.tsx`, `apps/web/src/components/admin/JourneyEditor.tsx`.
 
 **`apps/web/src/server/`:**
+
 - Purpose: All Worker-side backend logic, Cloudflare binding access, auth, validation, and HTTP API routing.
 - Contains: Domain modules (`journeys.ts`, `inquiries.ts`, `inquiry-email.ts`, `media.ts`, `siteMedia.ts`, `auth.ts`, `preview.ts`, `env.ts`, `errors.ts`, `deployment.ts`, `approved-admins.ts`), Vitest `cloudflare:workers` mock (`cloudflare-workers.mock.ts`), and `api/` HTTP router and endpoint modules.
 - Key files: `apps/web/src/server/api/router.ts`, `apps/web/src/server/auth.ts`, `apps/web/src/server/env.ts`, `apps/web/src/server/journeys.ts`, `apps/web/src/server/inquiries.ts`, `apps/web/src/server/media.ts`, `apps/web/src/server/siteMedia.ts`.
 
 **`apps/web/src/server/api/routes/`:**
+
 - Purpose: Modular HTTP route handlers registered in `apps/web/src/server/api/router.ts`.
 - Contains: Public handlers (`inquiries.ts`, `journeys.ts`, `site-media.ts`, `media/[key].ts`), auth handlers (`auth/me.ts`, `auth/logout.ts`, `auth/sign-in/google.ts`, `auth/callback/google.ts`), and admin CRUD handlers (`admin/journeys/`, `admin/inquiries/`, `admin/media/`, `admin/site-media/`).
 - Key files: `apps/web/src/server/api/routes/inquiries.ts`, `apps/web/src/server/api/routes/media/[key].ts`, `apps/web/src/server/api/routes/admin/journeys/index.ts`, `apps/web/src/server/api/routes/admin/journeys/[slug].ts`.
 
 **`apps/web/src/db/` and `apps/web/drizzle/`:**
+
 - Purpose: Drizzle ORM SQLite schema definitions for Cloudflare D1, seeding logic, and SQL migration files.
 - Contains: Table definitions (`schema.ts`, `auth.ts`), `createDb` factory (`client.ts`), `ensureSeededJourneys` (`seed.ts`), migration verification tests, and sequential `.sql` migrations (`0000_strong_kat_farrell.sql` through `0007_rename_featured_journey_eyebrow.sql`).
 - Key files: `apps/web/src/db/schema.ts`, `apps/web/src/db/auth.ts`, `apps/web/src/db/client.ts`, `apps/web/src/db/seed.ts`.
 
 **`apps/web/src/content/`:**
+
 - Purpose: Shared leaf domain types, static fallback data, media slot registry, and client/server shared validation constants.
 - Contains: Journey types and default Iberia journey (`journeys/types.ts`, `journeys/across-iberia.ts`, `journeys/index.ts`), named site media slots and URL/srcSet helpers (`media.ts`, `mediaKey.ts`), and inquiry length/email constants (`inquiry.ts`).
 - Key files: `apps/web/src/content/journeys/types.ts`, `apps/web/src/content/journeys/across-iberia.ts`, `apps/web/src/content/media.ts`, `apps/web/src/content/inquiry.ts`.
 
 **`apps/web/src/i18n/`:**
+
 - Purpose: Zero-dependency trilingual localization (`en`, `zh-Hans`, `zh-Hant`).
 - Contains: Locale metadata and path helpers (`config.ts`), Solid context provider (`context.tsx`), dot-path translator and `Intl` formatters (`translator.ts`), and strict parity dictionaries (`dictionaries/en.ts`, `dictionaries/zh-Hans.ts`, `dictionaries/zh-Hant.ts`, `dictionaries/index.ts`).
 - Key files: `apps/web/src/i18n/config.ts`, `apps/web/src/i18n/context.tsx`, `apps/web/src/i18n/dictionaries/en.ts`.
 
 **`apps/web/src/lib/`:**
+
 - Purpose: Client-side reactive stores, SEO head/structured-data helpers, theme controller, and test-safe router hooks.
 - Contains: `journeysStore.ts`, `siteMediaStore.ts`, `SeoHead.tsx`, `seo.ts`, `theme.ts`, `router-hooks.ts`, `inquiry-link.ts`.
 - Key files: `apps/web/src/lib/SeoHead.tsx`, `apps/web/src/lib/seo.ts`, `apps/web/src/lib/journeysStore.ts`, `apps/web/src/lib/siteMediaStore.ts`.
 
 **`packages/ui/src/`:**
+
 - Purpose: Shared design tokens, `@layer` base stylesheets, and brand-agnostic UI primitives consumed directly as TypeScript/CSS source by `@albatross/web`.
 - Contains: `components/BrandMark.tsx`, `components/Button.tsx`, `components/SectionHeading.tsx`, `styles/layers.css`, `styles/reset.css`, `styles/tokens.primitives.css`, `styles/tokens.semantic.css`, `styles/base.css`, `styles/a11y.css`, `styles/index.css`.
 - Key files: `packages/ui/src/index.ts`, `packages/ui/src/styles/tokens.semantic.css`, `packages/ui/src/styles/layers.css`.
 
 **`apps/web/public/`:**
+
 - Purpose: Static assets served directly by Cloudflare Workers Assets.
 - Contains: Cloudflare asset header rules (`_headers`), static fallback `/robots.txt`, web manifest (`manifest.webmanifest`), favicons/app icons, editorial WebP photography (`images/`), and branded `1200x630` OG JPEG cards (`images/og/*-v1.jpg`).
 - Key files: `apps/web/public/_headers`, `apps/web/public/images/og/home-v1.jpg`, `apps/web/public/manifest.webmanifest`.
@@ -113,6 +125,7 @@ albatross-society-website/
 ## Key File Locations
 
 **Entry Points:**
+
 - `apps/web/src/middleware.ts`: Ordered Solid Start middleware chain (CSP, security headers, robots, admin SSR guard, OG preview transform, SSR journeys preload, API router).
 - `apps/web/src/server-render-setup.tsx`: Server-side TanStack Router creation and route preloading before SSR stream rendering.
 - `apps/web/src/client-setup.ts`: Client-side route preloading prior to Solid `hydrate()`.
@@ -123,6 +136,7 @@ albatross-society-website/
 - `infra/alchemy.run.ts`: Cloudflare infrastructure stack and local `workerd` dev runner.
 
 **Configuration:**
+
 - `package.json`: Root workspace scripts and `pnpm check` gate.
 - `pnpm-workspace.yaml`: Workspace members (`apps/*`, `packages/*`, `infra`) and dependency overrides.
 - `tsconfig.base.json` / `tsconfig.json`: Strict TypeScript 7 compiler baseline and project references.
@@ -133,6 +147,7 @@ albatross-society-website/
 - `DESIGN.md`: Visual design token and WCAG contrast specification validated via `pnpm lint:design`.
 
 **Core Logic:**
+
 - `apps/web/src/server/env.ts`: Multi-source Cloudflare binding and Effect `Config` extraction.
 - `apps/web/src/server/auth.ts`: Per-request Better Auth Google OAuth, allowlist verification, and `protectAdminPages` middleware.
 - `apps/web/src/server/journeys.ts`: Journey `effect/Schema` validation, D1 CRUD, and `JourneyRepository`.
@@ -143,6 +158,7 @@ albatross-society-website/
 - `apps/web/src/server/errors.ts`: `Data.TaggedError` domain errors and `domainErrorToResponse`.
 
 **Testing:**
+
 - `apps/web/src/App.hydration.test.tsx`: SSR-to-client hydration integrity tests.
 - `apps/web/src/middleware.test.ts`: Security header, CSP nonce, robots, and middleware chain tests.
 - `apps/web/src/pages/a11y.test.tsx`: Automated `axe-core` WCAG accessibility checks across public and admin pages.
@@ -154,6 +170,7 @@ albatross-society-website/
 ## Naming Conventions
 
 **Files:**
+
 - **Solid components & pages:** PascalCase `.tsx` (`HomePage.tsx`, `SiteHeader.tsx`, `JourneyEditor.tsx`, `SeoHead.tsx`, `BrandMark.tsx`).
 - **TanStack route wrappers:** lowercase kebab-case `.tsx` matching URL segments (`about.tsx`, `inquire.tsx`, `index.tsx`), `$param.tsx` for dynamic segments (`$slug.tsx`), and `__root.tsx` for the root layout.
 - **API route handlers:** lowercase kebab-case `.ts` (`site-media.ts`, `inquiries.ts`), `index.ts` for collection endpoints, and `[param].ts` for dynamic segments (`[slug].ts`, `[id].ts`, `[key].ts`, `[slot].ts`).
@@ -162,12 +179,14 @@ albatross-society-website/
 - **Migrations:** Zero-padded sequential SQL files (`0000_strong_kat_farrell.sql` .. `0007_rename_featured_journey_eyebrow.sql`).
 
 **Directories:**
+
 - Lowercase singular or domain-plural names (`components/`, `pages/`, `routes/`, `server/`, `content/`, `db/`, `i18n/`, `lib/`, `styles/`).
 - Locale URL folders in `apps/web/src/routes/` use lowercase URL prefixes (`zh-hans/`, `zh-hant/`), whereas dictionary files in `apps/web/src/i18n/dictionaries/` use canonical BCP 47 casing (`zh-Hans.ts`, `zh-Hant.ts`).
 
 ## Where to Add New Code
 
 **New Public Page:**
+
 - Page component: `apps/web/src/pages/<Name>Page.tsx` (render `<SeoHead pathname="/<path>" ... />` and use `useI18n()`).
 - Route wrappers (all 3 locales required):
   - `apps/web/src/routes/<path>.tsx`
@@ -179,66 +198,78 @@ albatross-society-website/
 - Tests: Add route coverage to `apps/web/src/pages/a11y.test.tsx` and co-located `<Name>Page.test.tsx`.
 
 **New Admin View:**
+
 - Page component: `apps/web/src/pages/admin/Admin<Name>Page.tsx` wrapped in `<AdminShell activePath="/admin/<path>">` with `<SeoHead noindex ... />`.
 - Route wrapper: `apps/web/src/routes/admin/<path>.tsx` (automatically protected by `protectAdminPages` in `apps/web/src/server/auth.ts`).
 - Navigation entry: Add item to `ADMIN_NAV_ITEMS` in `apps/web/src/components/admin/AdminShell.tsx` if top-level.
 - Admin components: Place supporting editors/tables under `apps/web/src/components/admin/` and add tests in `apps/web/src/components/admin/admin.test.tsx`.
 
 **New HTTP API Endpoint:**
+
 - Domain logic & `effect/Schema` validation: `apps/web/src/server/<domain>.ts` (plus `<domain>.test.ts`).
 - Route handler: `apps/web/src/server/api/routes/<path>.ts` (or `apps/web/src/server/api/routes/admin/<path>.ts` calling `requireAdmin(event)` and returning `Cache-Control: no-store`).
 - Router registration: Import and add `compileRoute("/api/...", handler)` in `API_ROUTES` inside `apps/web/src/server/api/router.ts`.
 
 **New Database Table or Column:**
+
 - Schema: Update `apps/web/src/db/schema.ts` (or `apps/web/src/db/auth.ts` for Better Auth tables).
 - Migration: Run `pnpm db:generate` to emit the next numbered SQL file in `apps/web/drizzle/` (applied automatically by Alchemy D1 migrations configured in `infra/alchemy.run.ts:39`).
 - Tests: Add migration/query tests in `apps/web/src/db/`.
 
 **New Shared UI Primitive or CSS Token:**
+
 - Shared Solid primitive: `packages/ui/src/components/<Name>.tsx`, exported from `packages/ui/src/index.ts`.
 - Design tokens: Define raw scales in `packages/ui/src/styles/tokens.primitives.css` and semantic aliases in `packages/ui/src/styles/tokens.semantic.css`; update `DESIGN.md` and run `pnpm lint:design`.
 - App-specific styles: Add rules inside `@layer components` or `@layer utilities` in `apps/web/src/styles/components.css` (public) or `apps/web/src/styles/admin.css` (admin).
 
 **New Site Media Slot:**
+
 - Registry: Add slot ID and default static image in `SITE_MEDIA_SLOTS` in `apps/web/src/content/media.ts`.
 - Consumption: Read via `useSiteMediaSlot("<slot>")` or `useSiteMedia()` from `apps/web/src/lib/siteMediaStore.ts` and resolve alt text with `resolveMediaAlt`.
 
 **New Infrastructure Binding:**
+
 - Provisioning: Declare the resource and wire `Website.env` in `infra/alchemy.run.ts`.
 - Types & extractor: Add the binding type to `apps/web/src/cloudflare-workers.d.ts` and add a safe extractor helper in `apps/web/src/server/env.ts`.
 
 ## Special Directories
 
 **`apps/web/src/routeTree.gen.ts`:**
+
 - Purpose: Auto-generated TanStack Solid Router route manifest.
 - Generated: Yes (by `@tanstack/router-plugin/vite` during Vite dev/build).
 - Committed: Yes (never edit manually; excluded from lint/format checks).
 
 **`apps/web/drizzle/`:**
+
 - Purpose: Immutable SQL migration history applied to Cloudflare D1 by Alchemy.
 - Generated: Yes (via `pnpm db:generate` or hand-authored SQL migrations).
 - Committed: Yes.
 
 **`apps/web/dist/`:**
+
 - Purpose: Production Vite 8 client and SSR bundles produced by `pnpm build`.
 - Generated: Yes.
 - Committed: No (ignored in `.gitignore`).
 
 **`infra/.alchemy/`:**
+
 - Purpose: Local Alchemy v2 state and `workerd` runtime metadata for `dev` stage.
 - Generated: Yes (by `pnpm dev` / `pnpm infra:dev`).
 - Committed: No (ignored via `.alchemy/` in `.gitignore`).
 
 **`.output/`, `.wrangler/`, `apps/web/.tanstack/`:**
+
 - Purpose: Local build/tooling caches (including legacy `.output/` build artifacts if present locally).
 - Generated: Yes.
 - Committed: No (`.output/` and `.wrangler/` are ignored in `.gitignore`).
 
 **`.worktrees/`:**
+
 - Purpose: Isolated Git worktrees for parallel development.
 - Generated: Yes (manual/agent workflow).
 - Committed: No (explicitly ignored in `.gitignore`).
 
 ---
 
-*Structure analysis: 2026-12-25*
+_Structure analysis: 2026-12-25_

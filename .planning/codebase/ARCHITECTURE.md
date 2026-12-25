@@ -2,7 +2,9 @@
 last_mapped_commit: 3e184255e66a3c0244c05a3b32eff8fcef37b080
 last_mapped_at: 2026-12-25
 ---
+
 <!-- refreshed: 2026-12-25 -->
+
 # Architecture
 
 **Analysis Date:** 2026-12-25
@@ -48,25 +50,26 @@ last_mapped_at: 2026-12-25
 
 ## Component Responsibilities
 
-| Component | Responsibility | File |
-|-----------|----------------|------|
-| Infrastructure stack | Declares Cloudflare Worker (`Cloudflare.Website.Vite`), D1 database with migrations, R2 media bucket, Images binding, Email Service binding, secrets, and stage-aware state | `infra/alchemy.run.ts` |
-| Deployment resolver | Enforces `production` / `staging` / `dev` naming, custom domain, `SITE_URL`, and Alchemy state invariants | `apps/web/src/server/deployment.ts` |
-| Request middleware pipeline | Applies per-request CSP nonces, security headers, `/robots.txt`, admin page redirect guards, OG cover transforms, SSR journey preloading, and API routing | `apps/web/src/middleware.ts` |
-| API router | Matches compiled regex route patterns for `/sitemap.xml` and `/api/*` and dispatches `GET`/`HEAD`/`POST`/`PUT`/`PATCH`/`DELETE` handlers | `apps/web/src/server/api/router.ts` |
-| Document shell | Renders root `<html>` with resolved locale `<html lang>`, font preloads, theme init inline script (nonce-signed), hero preload, `<HydrationScript />`, and `#public-journeys` JSON script | `apps/web/src/Document.tsx` |
-| SSR & client bootstrap | Instantiates TanStack Solid Router with memory history on server and preloads matched lazy route chunks before hydration on client | `apps/web/src/server-render-setup.tsx`, `apps/web/src/client-setup.ts`, `apps/web/src/App.tsx` |
-| Root route layout | Wraps all routes in `<I18nProvider>`, renders global `<SeoHead>`, skip link, conditional public chrome (`SiteHeader`/`SiteFooter`) vs admin passthrough, and scroll-reveal `IntersectionObserver` | `apps/web/src/routes/__root.tsx` |
-| Domain & DB layer | Drizzle SQLite schema (`journeys`, `inquiries`, `site_media`, Better Auth tables), per-request `createDb`, auto-seeding, Effect v4 `Schema` validation, and domain services | `apps/web/src/db/schema.ts`, `apps/web/src/db/auth.ts`, `apps/web/src/server/*.ts` |
-| Admin auth service | Per-request Better Auth Google OAuth flow restricted to hardcoded + env-configured email allowlists, origin verification, and DB-backed rate limiting | `apps/web/src/server/auth.ts`, `apps/web/src/server/approved-admins.ts` |
-| Client stores & SEO | Hydrated public journey cache, client-fetched site media map, theme preference signal, and `useHead`-backed `<SeoHead>` with Open Graph and JSON-LD | `apps/web/src/lib/journeysStore.ts`, `apps/web/src/lib/siteMediaStore.ts`, `apps/web/src/lib/SeoHead.tsx` |
-| Shared design system | Source-only Solid UI primitives (`BrandMark`, `Button`, `SectionHeading`) and `@layer` CSS token cascade | `packages/ui/src/index.ts`, `packages/ui/src/styles/index.css` |
+| Component                   | Responsibility                                                                                                                                                                                    | File                                                                                                      |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Infrastructure stack        | Declares Cloudflare Worker (`Cloudflare.Website.Vite`), D1 database with migrations, R2 media bucket, Images binding, Email Service binding, secrets, and stage-aware state                       | `infra/alchemy.run.ts`                                                                                    |
+| Deployment resolver         | Enforces `production` / `staging` / `dev` naming, custom domain, `SITE_URL`, and Alchemy state invariants                                                                                         | `apps/web/src/server/deployment.ts`                                                                       |
+| Request middleware pipeline | Applies per-request CSP nonces, security headers, `/robots.txt`, admin page redirect guards, OG cover transforms, SSR journey preloading, and API routing                                         | `apps/web/src/middleware.ts`                                                                              |
+| API router                  | Matches compiled regex route patterns for `/sitemap.xml` and `/api/*` and dispatches `GET`/`HEAD`/`POST`/`PUT`/`PATCH`/`DELETE` handlers                                                          | `apps/web/src/server/api/router.ts`                                                                       |
+| Document shell              | Renders root `<html>` with resolved locale `<html lang>`, font preloads, theme init inline script (nonce-signed), hero preload, `<HydrationScript />`, and `#public-journeys` JSON script         | `apps/web/src/Document.tsx`                                                                               |
+| SSR & client bootstrap      | Instantiates TanStack Solid Router with memory history on server and preloads matched lazy route chunks before hydration on client                                                                | `apps/web/src/server-render-setup.tsx`, `apps/web/src/client-setup.ts`, `apps/web/src/App.tsx`            |
+| Root route layout           | Wraps all routes in `<I18nProvider>`, renders global `<SeoHead>`, skip link, conditional public chrome (`SiteHeader`/`SiteFooter`) vs admin passthrough, and scroll-reveal `IntersectionObserver` | `apps/web/src/routes/__root.tsx`                                                                          |
+| Domain & DB layer           | Drizzle SQLite schema (`journeys`, `inquiries`, `site_media`, Better Auth tables), per-request `createDb`, auto-seeding, Effect v4 `Schema` validation, and domain services                       | `apps/web/src/db/schema.ts`, `apps/web/src/db/auth.ts`, `apps/web/src/server/*.ts`                        |
+| Admin auth service          | Per-request Better Auth Google OAuth flow restricted to hardcoded + env-configured email allowlists, origin verification, and DB-backed rate limiting                                             | `apps/web/src/server/auth.ts`, `apps/web/src/server/approved-admins.ts`                                   |
+| Client stores & SEO         | Hydrated public journey cache, client-fetched site media map, theme preference signal, and `useHead`-backed `<SeoHead>` with Open Graph and JSON-LD                                               | `apps/web/src/lib/journeysStore.ts`, `apps/web/src/lib/siteMediaStore.ts`, `apps/web/src/lib/SeoHead.tsx` |
+| Shared design system        | Source-only Solid UI primitives (`BrandMark`, `Button`, `SectionHeading`) and `@layer` CSS token cascade                                                                                          | `packages/ui/src/index.ts`, `packages/ui/src/styles/index.css`                                            |
 
 ## Pattern Overview
 
 **Overall:** Full-stack monorepo deploying a single edge-rendered SolidJS 2 + TanStack Solid Router SSR application and REST/binary API on Cloudflare Workers via Vite 8 Environment API and Alchemy v2.
 
 **Key Characteristics:**
+
 - **Zero-adapter Cloudflare Vite integration:** Vite 8 + `@solidjs/vite-plugin` in Start mode builds directly into `Cloudflare.Website.Vite` without Nitro or a manual `wrangler.toml`; `cloudflare:workers` is marked external in `apps/web/vite.config.ts` and mocked in `apps/web/vitest.config.ts`.
 - **Single middleware entry point for both SSR and API:** All edge logic executes sequentially through the `StartMiddleware[]` array exported from `apps/web/src/middleware.ts`; matched `/api/*` and `/sitemap.xml` requests short-circuit before SSR, while unmatched paths continue into Solid SSR.
 - **File-based localized routing with thin route wrappers:** Every public page lives in `apps/web/src/pages/` and is mounted by thin TanStack route wrappers across three URL trees (`/` for `en`, `/zh-hans/*` for `zh-Hans`, `/zh-hant/*` for `zh-Hant`) compiled into `apps/web/src/routeTree.gen.ts`.
@@ -76,6 +79,7 @@ last_mapped_at: 2026-12-25
 ## Layers
 
 **Infrastructure Layer (`infra/`):**
+
 - Purpose: Provision Cloudflare D1, R2, Images, Email Service, and the Workers Website deployment across `dev`, `staging`, and `production` stages.
 - Location: `infra/alchemy.run.ts`
 - Contains: Alchemy v2 resources, `runWorkerFirst` routing rules, binding map (`DB`, `MEDIA`, `IMAGES`, `INQUIRY_EMAIL`, auth secrets), and stage state selection (`State.localState()` vs `Cloudflare.state()`).
@@ -83,6 +87,7 @@ last_mapped_at: 2026-12-25
 - Used by: `pnpm dev`, `pnpm infra:plan`, `pnpm deploy`, `pnpm destroy`.
 
 **Edge Middleware & HTTP Routing Layer (`apps/web/src/middleware.ts`, `apps/web/src/server/api/`):**
+
 - Purpose: Enforce HTTP security headers, per-request CSP nonces, non-production `noindex` / `/robots.txt`, admin page guards, dynamic OG cover rendering, SSR data preloading, and REST/media API dispatch.
 - Location: `apps/web/src/middleware.ts`, `apps/web/src/server/api/router.ts`, `apps/web/src/server/api/routes/`
 - Contains: Ordered `StartMiddleware` chain and compiled regex route table mapping 17 API/sitemap endpoints to HTTP verb handlers (`APIHandler`).
@@ -90,6 +95,7 @@ last_mapped_at: 2026-12-25
 - Used by: `@solidjs/vite-plugin` Start server runtime on every incoming Worker request matching `runWorkerFirst` or SSR routes.
 
 **Server Domain & Persistence Layer (`apps/web/src/server/`, `apps/web/src/db/`):**
+
 - Purpose: Encapsulate input validation, business rules, authentication, email notification, image transform parameter parsing, and Drizzle D1 / R2 data access.
 - Location: `apps/web/src/server/*.ts`, `apps/web/src/db/*.ts`, `apps/web/drizzle/*.sql`
 - Contains: Drizzle table schemas (`journeys`, `inquiries`, `site_media`, `auth_*`), `ensureSeededJourneys`, `Effect` schemas/repositories, Better Auth configuration, and Cloudflare binding extractors (`apps/web/src/server/env.ts`).
@@ -97,6 +103,7 @@ last_mapped_at: 2026-12-25
 - Used by: Middleware (`apps/web/src/middleware.ts`) and API handlers (`apps/web/src/server/api/routes/**`).
 
 **Application Shell, Routing & Localization Layer (`apps/web/src/routes/`, `apps/web/src/i18n/`, `apps/web/src/lib/`):**
+
 - Purpose: Coordinate SSR/client hydration, URL-driven locale resolution, reactive client state caches, SEO metadata injection, and shared routing utilities.
 - Location: `apps/web/src/Document.tsx`, `apps/web/src/App.tsx`, `apps/web/src/router.tsx`, `apps/web/src/routes/`, `apps/web/src/i18n/`, `apps/web/src/lib/`
 - Contains: TanStack Solid Router tree, zero-dependency `I18nProvider` + typed dictionaries (`en`, `zh-Hans`, `zh-Hant`), `useJourneys`, `useSiteMedia`, `useTheme`, and `SeoHead`.
@@ -104,6 +111,7 @@ last_mapped_at: 2026-12-25
 - Used by: `@solidjs/vite-plugin` Start SSR and client bundles.
 
 **Presentation & Design System Layer (`apps/web/src/pages/`, `apps/web/src/components/`, `packages/ui/src/`):**
+
 - Purpose: Render public marketing pages, interactive journey route maps, inquiry submission flows, and the full admin CMS workspace using semantic CSS tokens.
 - Location: `apps/web/src/pages/`, `apps/web/src/components/`, `apps/web/src/styles/`, `packages/ui/src/`
 - Contains: Public page components, admin pages (`AdminDashboardPage`, `AdminInquiriesPage`, `AdminMediaPage`, `AdminNewJourneyPage`, `AdminEditJourneyPage`, `AdminLoginPage`), feature components (`JourneyDetail`, `RouteMap`, `InquiryForm`, `AdminShell`, `JourneyEditor`, `RouteMapBuilder`, `MediaManager`, `InquiryList`), and shared UI primitives (`BrandMark`, `Button`, `SectionHeading`) + layered CSS.
@@ -145,6 +153,7 @@ last_mapped_at: 2026-12-25
 3. Social preview cards at `/images/og/covers/(across-iberia|journeys)-v1/:key.jpg` are intercepted by `servePreview` (`apps/web/src/server/preview.ts:6`), cropped to `1200x630` JPEG via `IMAGES`, or fall back to static `/images/og/*-v1.jpg` via `ASSETS.fetch`.
 
 **State Management:**
+
 - **Server-to-client transfer:** Public journeys are embedded in `<script type="application/json" id="public-journeys">` by `apps/web/src/Document.tsx` and read synchronously on hydration by `apps/web/src/lib/journeysStore.ts`.
 - **Client global signals:** Module-level Solid signals in `apps/web/src/lib/journeysStore.ts` (`cachedJourneys`), `apps/web/src/lib/siteMediaStore.ts` (`cachedSiteMedia`), and `apps/web/src/lib/theme.ts` (`themeSignal`, persisted to `localStorage` key `albatross-theme`) manage shared client state with `reset*ForTests()` helpers.
 - **Locale context:** `I18nProvider` (`apps/web/src/i18n/context.tsx`) derives `locale` reactively from `useLocation().pathname` and syncs `<html lang>` and `dir` on client navigation.
@@ -153,47 +162,56 @@ last_mapped_at: 2026-12-25
 ## Key Abstractions
 
 **Runtime Binding Extractors (`apps/web/src/server/env.ts`):**
+
 - Purpose: Decouple Cloudflare Workers bindings (`DB`, `MEDIA`, `IMAGES`, `INQUIRY_EMAIL`, env strings) from direct `cloudflare:workers` imports so Worker runtime and Vitest tests share identical code paths.
 - Examples: `extractRuntimeEnv`, `extractD1Binding`, `extractR2Binding`, `extractImagesBinding`, `extractEmailBinding`, `getSiteConfigEffect`, `getAuthConfigEffect`.
 - Pattern: Multi-source fallback (`event.env` → `event.context.cloudflare.env` → `event.request.runtime.cloudflare.env` → `cloudflare:workers`) paired with Effect `ConfigProvider.fromEnvRecord` and `Context.Service` (`SiteConfig`, `CloudflareBindings`).
 
 **Localized Content & Schema Validation (`apps/web/src/content/journeys/types.ts`, `apps/web/src/server/journeys.ts`):**
+
 - Purpose: Represent trilingual domain entities (`LocalizedText = Readonly<Record<Locale, string>>`) and enforce strict structural/safety invariants at the HTTP boundary.
 - Examples: `JourneyPayloadSchema`, `CreateInquiryPayloadSchema`, `UpdateInquiryPayloadSchema`, `SiteMediaPayloadSchema`, `isSafeImageUrl`, `isValidMediaKey`.
 - Pattern: `effect/Schema` structs with trimmed strings, regex/length checks, custom filters, and normalization helpers producing immutable domain inputs.
 
 **Zero-Dependency Typed i18n (`apps/web/src/i18n/`):**
+
 - Purpose: Provide compile-time-checked translation keys (`TranslationKey` via recursive `LeafPaths<Dictionary>`), path prefixing (`localizePath`, `stripLocalePrefix`), and `Intl` formatters without external runtime packages.
 - Examples: `apps/web/src/i18n/dictionaries/index.ts`, `apps/web/src/i18n/translator.ts`, `apps/web/src/i18n/config.ts`, `apps/web/src/i18n/context.tsx`.
 - Pattern: Root-level Solid `Context` driven by URL pathname with English fallback for missing keys.
 
 **Optional Router Hooks (`apps/web/src/lib/router-hooks.ts`):**
+
 - Purpose: Allow components (`SiteHeader`, `InquiryForm`, `JourneyDetailPage`, `AdminShell`, `AdminLoginPage`) to read router location/params/navigation safely even when rendered standalone in unit/a11y tests without a router provider.
 - Examples: `useOptionalLocation`, `useOptionalParams`, `useOptionalNavigate`, `useReplaceSearchParam`.
 - Pattern: Guarded `useRouter({ warn: false })` wrapper returning `undefined` when outside `<RouterProvider>`.
 
 **Declarative Head & Structured Data (`apps/web/src/lib/SeoHead.tsx`, `apps/web/src/lib/seo.ts`):**
+
 - Purpose: Centralize canonical URLs, `hreflang` alternates (`en`, `zh-Hans`, `zh-Hant`, `x-default`), Open Graph / Twitter cards, non-production `noindex, nofollow` enforcement, and Schema.org JSON-LD (`Organization`/`TravelAgency`, `WebSite`, `TouristTrip`, `BreadcrumbList`, `WebPage`/`CollectionPage`/`AboutPage`/`ContactPage`).
 - Pattern: Reactive Solid `createMemo` derivations fed into `@solidjs/web`'s `useHead`.
 
 ## Entry Points
 
 **Cloudflare Worker / SSR Server:**
+
 - Location: `apps/web/src/middleware.ts`, `apps/web/src/server-render-setup.tsx`, `apps/web/src/Document.tsx`
 - Triggers: Every Cloudflare Worker HTTP request not served directly from static assets (and all `runWorkerFirst` paths defined in `infra/alchemy.run.ts:62`).
 - Responsibilities: Security headers/CSP nonce generation, auth enforcement, API dispatch, SSR data preloading, and HTML streaming.
 
 **Browser Client Hydration:**
+
 - Location: `apps/web/src/client-setup.ts`, `apps/web/src/App.tsx`
 - Triggers: Client bundle execution after SSR HTML load.
 - Responsibilities: Preloads active lazy TanStack route outside Solid's hydration owner before `hydrate()` executes, then mounts `<RouterProvider>`.
 
 **Infrastructure CLI:**
+
 - Location: `infra/alchemy.run.ts`
 - Triggers: `pnpm dev` / `pnpm infra:dev`, `pnpm infra:plan`, `pnpm deploy`, `pnpm destroy`.
 - Responsibilities: Provisions Cloudflare resources, runs D1 SQL migrations from `apps/web/drizzle/`, and starts local `workerd` on port `8787`.
 
 **HTTP API Router:**
+
 - Location: `apps/web/src/server/api/router.ts`
 - Triggers: Requests matching `/sitemap.xml` or `/api/*`.
 - Responsibilities: Compiles parameterized path patterns, enforces HTTP method matching (returning `404` for unknown `/api/*` paths and `405` for unsupported verbs), and delegates to route modules in `apps/web/src/server/api/routes/`.
@@ -245,6 +263,7 @@ last_mapped_at: 2026-12-25
 **Strategy:** Typed boundary validation (`effect/Schema`) and explicit status-coded JSON responses on the server, paired with graceful fallbacks and accessible inline alerts (`role="alert"`) on the client.
 
 **Patterns:**
+
 - **API Input Validation:** Every JSON write endpoint wraps `event.request.json()` in `try/catch` (returning `400`), validates payloads via `effect/Schema` (`validateJourneyInput`, `validateCreateInquiryInput`, `validateUpdateInquiryInput`, `validateSiteMediaInput`), and returns `Response.json({ error }, { status })`.
 - **Domain Error Taxonomy:** `apps/web/src/server/errors.ts` defines `Data.TaggedError` classes (`ValidationError` → 400, `UnauthorizedError` → 401, `ForbiddenError` → 403, `NotFoundError` → 404, `ConflictError` → 409, `MediaTooLargeError` → 413, `StorageUnavailableError` → 503) with `domainErrorToResponse`.
 - **Auth & Origin Guarding:** `authContext` and `requireAdmin` in `apps/web/src/server/auth.ts` return discriminated `{ ok: true, ... } | { ok: false, response }` results with `Cache-Control: no-store`.
@@ -259,4 +278,4 @@ last_mapped_at: 2026-12-25
 
 ---
 
-*Architecture analysis: 2026-12-25*
+_Architecture analysis: 2026-12-25_

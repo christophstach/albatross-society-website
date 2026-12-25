@@ -2,6 +2,7 @@
 last_mapped_commit: 3e184255e66a3c0244c05a3b32eff8fcef37b080
 last_mapped_at: 2026-12-25
 ---
+
 # Testing Patterns
 
 **Analysis Date:** 2026-12-25
@@ -9,6 +10,7 @@ last_mapped_at: 2026-12-25
 ## Test Framework
 
 **Runner:**
+
 - Vitest `^5.1.2` (`apps/web/package.json`)
 - Config: `apps/web/vitest.config.ts`
   - Uses `@solidjs/vite-plugin` (`solid()`) to compile SolidJS 2 JSX.
@@ -17,12 +19,14 @@ last_mapped_at: 2026-12-25
   - Discovers `src/**/*.{test,spec}.{ts,tsx}` with `passWithNoTests: true`.
 
 **Assertion Library:**
+
 - Vitest built-in `expect` and `expectTypeOf` (`import { describe, expect, expectTypeOf, it, vi } from "vitest"`).
 - UI DOM rendering and interaction via `@solidjs/testing-library` (`1.0.0-rc.2`: `render`, `cleanup`, `fireEvent`, `waitFor`) paired with `flush` from `solid-js`.
 - Automated WCAG 2.2 accessibility assertions via `axe-core` (`^4.14.1`).
 - Note: `@testing-library/jest-dom` is listed in `apps/web/package.json` devDependencies, but test suites do not import it — use standard Vitest matchers (`toBeTruthy()`, `toBeNull()`, `getAttribute(...)`, `textContent`) rather than `toBeInTheDocument()`.
 
 **Run Commands:**
+
 ```bash
 pnpm test                                           # Run all Vitest tests once (vitest run in @albatross/web)
 pnpm --filter @albatross/web exec vitest            # Watch mode during development
@@ -33,16 +37,19 @@ pnpm check                                          # Full quality gate: format,
 ## Test File Organization
 
 **Location:**
+
 - Co-locate every test file directly beside the module or feature directory it tests inside `apps/web/src/` (no separate `tests/` directory).
 - Shared test helpers live alongside their consumers:
   - `apps/web/src/dialog-test-utils.ts` — polyfills `HTMLDialogElement.prototype.showModal`/`close` in jsdom.
   - `apps/web/src/server/cloudflare-workers.mock.ts` — empty `env` module mapped to `cloudflare:workers` by `apps/web/vitest.config.ts`.
 
 **Naming:**
+
 - Use `*.test.ts` for pure logic, server, DB migration, and API route tests.
 - Use `*.test.tsx` for SolidJS component, page, hydration, i18n provider, and `axe-core` tests.
 
 **Structure:**
+
 ```text
 apps/web/src/
 ├── App.hydration.test.tsx                        # SSR vs client Solid hydration ID parity & drawer mount
@@ -80,6 +87,7 @@ apps/web/src/
 ## Test Structure
 
 **Suite Organization (UI Component / Page Test — `apps/web/src/pages/HomePage.test.tsx`):**
+
 ```tsx
 import { cleanup, fireEvent, render, waitFor } from "@solidjs/testing-library";
 import { flush } from "solid-js";
@@ -123,6 +131,7 @@ describe("HomePage", () => {
 ```
 
 **Suite Organization (Server / Node Test — `apps/web/src/middleware.test.ts`):**
+
 ```ts
 // @vitest-environment node
 
@@ -150,6 +159,7 @@ describe("security and non-production indexing middleware", () => {
 ```
 
 **Patterns:**
+
 - **SolidJS 2 reactivity flushing:** Always call `flush()` from `solid-js` immediately after `fireEvent.*`, signal updates (`setActiveLocale(...)`), or `cleanup()` so synchronous SolidJS 2 reactive graphs settle before assertions.
 - **Explicit cleanup:** Reset DOM, stores, spies, `document.documentElement.lang`/`dir`, and `window.history` in `afterEach`.
 - **Parameterized matrix tests:** Use `it.each(...)` extensively for multi-locale checks (`en`, `zh-Hans`, `zh-Hant`), deployment stages (`staging`, `preview`, `dev`, `*.workers.dev`), HTTP status codes, and error scenarios.
@@ -161,6 +171,7 @@ describe("security and non-production indexing middleware", () => {
 **Framework:** Vitest `vi` (`vi.fn`, `vi.spyOn`, `vi.mock`, `vi.importActual`, `vi.stubGlobal`, `vi.stubEnv`).
 
 **Patterns:**
+
 - **Browser `fetch` mocking in UI tests (`apps/web/src/pages/HomePage.test.tsx`, `apps/web/src/components/admin/admin.test.tsx`):**
   ```ts
   const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
@@ -189,11 +200,13 @@ describe("security and non-production indexing middleware", () => {
 - **Environment variable stubbing (`apps/web/src/pages/HomePage.test.tsx`):** Wrap `vi.stubEnv("VITE_DEPLOY_STAGE", "staging")` in `try { ... } finally { vi.unstubAllEnvs(); }`.
 
 **What to Mock:**
+
 - External HTTP calls (`globalThis.fetch`, Google OAuth token exchange `https://oauth2.googleapis.com/token`).
 - Cloudflare Worker bindings (`DB`, `MEDIA`, `IMAGES`, `INQUIRY_EMAIL`, `ASSETS`) injected via `event.env` rather than mutating globals.
 - `HTMLDialogElement.showModal` / `close` in jsdom via `stubDialog`.
 
 **What NOT to Mock:**
+
 - Real `effect/Schema` validators — always exercise real validation schemas in route tests (preserved via `vi.importActual`).
 - Real `I18nProvider`, dictionaries, and `Intl` formatters — wrap components in the real `<I18nProvider>`.
 - Real Better Auth + Drizzle SQLite schema in `apps/web/src/server/auth.test.ts` — mock only Google's token endpoint while letting Better Auth handle cookies, OAuth state, rate limits, and DB hooks against `node:sqlite`.
@@ -202,6 +215,7 @@ describe("security and non-production indexing middleware", () => {
 ## Fixtures and Factories
 
 **Test Data:**
+
 - Reuse canonical domain constants from production content modules (`ACROSS_IBERIA_JOURNEY`, `JOURNEYS` from `apps/web/src/content/journeys/`, `DEFAULT_SITE_MEDIA` from `apps/web/src/content/media.ts`) so fixtures stay synchronized with schema changes.
 - Define local factory helpers accepting `overrides: Partial<T> = {}` at the top of each test file:
   ```ts
@@ -227,6 +241,7 @@ describe("security and non-production indexing middleware", () => {
 - Define small response helpers like `jsonResponse(body, status = 200)` (`apps/web/src/components/admin/admin.test.tsx`) and `createStartEvent(url, env)` (`apps/web/src/middleware.test.ts`).
 
 **Location:**
+
 - Keep fixtures and builder factories local to each test file (no shared `fixtures/` directory).
 
 ## Coverage
@@ -234,6 +249,7 @@ describe("security and non-production indexing middleware", () => {
 **Requirements:** None enforced (no coverage threshold or coverage provider configured in `apps/web/vitest.config.ts` or `package.json`).
 
 **View Coverage:**
+
 ```bash
 pnpm --filter @albatross/web exec vitest run --coverage   # Requires installing @vitest/coverage-v8 first (not installed)
 ```
@@ -241,21 +257,25 @@ pnpm --filter @albatross/web exec vitest run --coverage   # Requires installing 
 ## Test Types
 
 **Unit Tests:**
+
 - Pure functions, Effect `Config`/`Layer`/`Schema` logic, i18n helpers, SEO builders, route geometry math, and static catalog invariants (`apps/web/src/server/env.test.ts`, `apps/web/src/lib/seo.test.ts`, `apps/web/src/components/admin/routeGeometry.test.ts`, `apps/web/src/server/deployment.test.ts`).
 - Type-level assertions using Vitest `expectTypeOf` verify inferred Alchemy Cloudflare Worker env bindings (`WebsiteEnv` in `apps/web/src/server/env.test.ts`).
 
 **Component & Integration Tests:**
+
 - **UI & Hydration (`apps/web/src/pages/HomePage.test.tsx`, `apps/web/src/components/admin/admin.test.tsx`, `apps/web/src/App.hydration.test.tsx`):** Render real SolidJS 2 components in jsdom, verify interactive DOM flows, form validation, store fetch deduplication, `<SeoHead>` tags, and SSR/client `createUniqueId()` hydration parity.
 - **Accessibility (`apps/web/src/pages/a11y.test.tsx`):** Run `axe.run(container, { rules: { "color-contrast": { enabled: false } } })` against every public page (`HomePage` in `en` and `zh-Hans`, `JourneysPage`, `JourneyDetailPage`, `ExperiencesPage`, `AboutPage`, `InquirePage`, `PrivacyPage`, `NotFoundPage`) plus landmark uniqueness across `SiteHeader` + `main` + `SiteFooter` (color contrast is validated separately by `pnpm lint:design`).
 - **Database & Auth Integration (`apps/web/src/server/auth.test.ts`, `apps/web/src/db/google-migration.test.ts`, `apps/web/src/db/across-iberia-migration.test.ts`):** Run real Drizzle SQL migrations and Better Auth OAuth flows against in-memory `node:sqlite`.
 - **API & Middleware (`apps/web/src/middleware.test.ts`, `apps/web/src/server/inquiries.test.ts`, `apps/web/src/server/api/routes/admin/admin-api.test.ts`, `apps/web/src/server/media.test.ts`):** Invoke `StartMiddleware` and `APIHandler` functions directly with Web Standard `Request`/`Response` objects.
 
 **E2E Tests:**
+
 - Not used (no Playwright or Cypress suite). Full-stack verification runs via `pnpm check` in CI (`.github/workflows/ci.yml`).
 
 ## Common Patterns
 
 **Async Testing:**
+
 - Use `waitFor(() => { ... })` from `@solidjs/testing-library` whenever assertions depend on `useHead`, async `fetch`, or Solid effects:
   ```tsx
   await waitFor(() => {
@@ -268,6 +288,7 @@ pnpm --filter @albatross/web exec vitest run --coverage   # Requires installing 
 - Execute synchronous Effect programs with `Effect.runSync(...)` and layer injection via `Effect.provide(...)` (`apps/web/src/server/env.test.ts`).
 
 **Error Testing:**
+
 - Test rejected promises with `await expect(POST(event)).rejects.toThrow()` (`apps/web/src/server/inquiries.test.ts`).
 - Test HTTP error contracts by asserting both status code and JSON body (and `Cache-Control: no-store` on admin routes):
   ```ts
@@ -280,4 +301,4 @@ pnpm --filter @albatross/web exec vitest run --coverage   # Requires installing 
 
 ---
 
-*Testing analysis: 2026-12-25*
+_Testing analysis: 2026-12-25_
