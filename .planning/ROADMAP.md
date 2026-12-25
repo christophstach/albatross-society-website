@@ -28,7 +28,37 @@ The work starts with fast tests, then upgrades the database layer in place. Serv
 2. `pnpm test` and CI still run every suite, and no unique regression check was lost
 3. Recorded timings compare against the 87.68 s baseline (22.04 s of it jsdom setup)
 
-**Plans**: TBD
+**Plans**: 6 plans
+
+Plans:
+**Wave 1**
+
+- [ ] 01-01-PLAN.md — Record the baseline and add the unit and integration commands
+
+**Wave 2** _(blocked on Wave 1 completion)_
+
+- [ ] 01-02-PLAN.md — Separate pure rules from database, route and rendering checks in the mixed files
+
+**Wave 3** _(blocked on Wave 2 completion)_
+
+- [ ] 01-03-PLAN.md — Move the component, store, router and sitemap tests out of the `HomePage` file
+
+**Wave 4** _(blocked on Wave 3 completion)_
+
+- [ ] 01-04-PLAN.md — Move the page tests into one file per page
+
+**Wave 5** _(blocked on Wave 4 completion)_
+
+- [ ] 01-05-PLAN.md — Split the admin tests, then trim and record repeated checks
+
+**Wave 6** _(blocked on Wave 5 completion)_
+
+- [ ] 01-06-PLAN.md — Document the test groups, record before and after timings, clean up
+
+**Cross-cutting constraints:** <!-- gsd:generated -->
+
+- Every commit, including the metadata commit after the last task, passes `pnpm format:check`
+- `pnpm test` still runs 251 tests with the same names and results, counting equal names separately
 
 ### Phase 2: Drizzle v1
 
@@ -133,7 +163,7 @@ The work starts with fast tests, then upgrades the database layer in place. Serv
 
 | Phase                                     | Plans Complete | Status      | Completed |
 | ----------------------------------------- | -------------- | ----------- | --------- |
-| 1. Fast Test Baseline                     | 0/TBD          | Not started | -         |
+| 1. Fast Test Baseline                     | 0/6            | Not started | -         |
 | 2. Drizzle v1                             | 0/TBD          | Not started | -         |
 | 3. Private API for Public Content         | 0/TBD          | Not started | -         |
 | 4. Complete the API Split                 | 0/TBD          | Not started | -         |

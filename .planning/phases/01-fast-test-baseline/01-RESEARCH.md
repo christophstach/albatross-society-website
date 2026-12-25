@@ -589,7 +589,7 @@ The trim commit should not remove any auth, CSP, upload-validation or unsafe-URL
 
 CI test duration was not observed: the run log came back empty.
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 None blocks planning. Two judgement calls are recommended above and can be changed cheaply: the in-memory media fallback tests as unit, and the route-tree test as integration.
 
