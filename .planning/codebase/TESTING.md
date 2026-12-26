@@ -23,7 +23,7 @@ last_mapped_at: 2026-12-25
 | `integration-node` | `src/**/*.integration.test.ts`         | Node, `vmThreads` pool    | Own module graph per file                                                                              |
 | `integration-dom`  | `src/**/*.integration.test.tsx`        | `jsdom` (`jsdom@^31.3.0`) | One shared window and module graph; `dom-test-setup.ts`, `restoreMocks`, `unstubEnvs`, `unstubGlobals` |
 
-- The patterns also match `.spec.` names. `passWithNoTests: true`.
+- The patterns also match `.spec.` names. A command whose patterns match no file fails.
 
 **Assertion Library:**
 

@@ -15,6 +15,8 @@ const [cachedSiteMedia, setCachedSiteMedia] = createSignal<SiteMediaMap>(DEFAULT
 
 let inFlightRequest: Promise<void> | null = null;
 let hasFetched = false;
+// Raised by the test reset, so a response requested before it is ignored.
+let generation = 0;
 
 function sanitizeLocalizedAlt(value: unknown): MediaImage["alt"] {
   if (!value || typeof value !== "object") {
@@ -79,6 +81,7 @@ function ensureSiteMediaLoaded(): void {
     return;
   }
 
+  const started = generation;
   inFlightRequest = (async () => {
     try {
       const response = await fetch("/api/site-media", {
@@ -90,6 +93,7 @@ function ensureSiteMediaLoaded(): void {
       }
 
       const payload = (await response.json()) as { slots?: Record<string, unknown> };
+      if (started !== generation) return;
       if (payload.slots && typeof payload.slots === "object") {
         const next: Record<SiteMediaSlotId, MediaImage> = { ...DEFAULT_SITE_MEDIA };
         let hasUpdates = false;
@@ -113,7 +117,7 @@ function ensureSiteMediaLoaded(): void {
     } catch {
       // Keep static fallback media when offline or in tests.
     } finally {
-      inFlightRequest = null;
+      if (started === generation) inFlightRequest = null;
     }
   })();
 }
@@ -146,6 +150,7 @@ export function resolveMediaAlt(
 }
 
 export function resetSiteMediaStoreForTests(): void {
+  generation += 1;
   hasFetched = false;
   inFlightRequest = null;
   setCachedSiteMedia(DEFAULT_SITE_MEDIA);

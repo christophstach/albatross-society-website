@@ -6,6 +6,8 @@ const [cachedJourneys, setCachedJourneys] = createSignal<readonly Journey[]>(JOU
 
 let inFlightRequest: Promise<void> | null = null;
 let hasFetched = false;
+// Raised by the test reset, so a response requested before it is ignored.
+let generation = 0;
 
 function ensureJourneysLoaded(): void {
   if (
@@ -18,6 +20,7 @@ function ensureJourneysLoaded(): void {
     return;
   }
 
+  const started = generation;
   inFlightRequest = (async () => {
     try {
       const response = await fetch("/api/journeys", {
@@ -29,6 +32,7 @@ function ensureJourneysLoaded(): void {
       }
 
       const payload = (await response.json()) as { journeys?: Journey[] };
+      if (started !== generation) return;
       if (Array.isArray(payload.journeys)) {
         setCachedJourneys(payload.journeys);
       }
@@ -36,7 +40,7 @@ function ensureJourneysLoaded(): void {
     } catch {
       // Keep static fallback journeys when offline or in tests.
     } finally {
-      inFlightRequest = null;
+      if (started === generation) inFlightRequest = null;
     }
   })();
 }
@@ -69,6 +73,7 @@ export function usePublishedJourneys(): Accessor<readonly Journey[]> {
 }
 
 export function resetJourneysCacheForTests(): void {
+  generation += 1;
   hasFetched = false;
   inFlightRequest = null;
   setCachedJourneys(JOURNEYS);

@@ -6,7 +6,12 @@ import { I18nProvider } from "../i18n";
 import AboutPage from "../pages/AboutPage";
 import ExperiencesPage from "../pages/ExperiencesPage";
 import HomePage from "../pages/HomePage";
-import { resolveMediaAlt, useSiteMedia, useSiteMediaSlot } from "./siteMediaStore";
+import {
+  resetSiteMediaStoreForTests,
+  resolveMediaAlt,
+  useSiteMedia,
+  useSiteMediaSlot,
+} from "./siteMediaStore";
 
 function DualMediaConsumer() {
   const all = useSiteMedia();
@@ -157,5 +162,40 @@ describe("siteMediaStore and dynamic public media", () => {
     expect(aboutImg?.getAttribute("src")).toBe("https://cdn.example.com/custom-about.webp");
     expect(aboutImg?.getAttribute("srcset")).toBeNull();
     expect(aboutImg?.getAttribute("alt")).toBe("Courtyard morning light");
+  });
+
+  it("ignores a response that arrives after the store was reset", async () => {
+    const pending: ((response: Response) => void)[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      async () =>
+        new Promise<Response>((resolve) => {
+          pending.push(resolve);
+        }),
+    );
+    const respond = (index: number, url: string) => {
+      pending[index]?.(Response.json({ slots: { "home.hero": { url } } }));
+    };
+
+    render(() => <DualMediaConsumer />);
+    await waitFor(() => {
+      expect(pending).toHaveLength(1);
+    });
+    cleanup();
+    resetSiteMediaStoreForTests();
+
+    const { getByTestId } = render(() => <DualMediaConsumer />);
+    await waitFor(() => {
+      expect(pending).toHaveLength(2);
+    });
+    respond(0, "/api/media/stale.webp");
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+    expect(getByTestId("hero-url").textContent).toBe(DEFAULT_SITE_MEDIA["home.hero"].url);
+
+    respond(1, "/api/media/current.webp");
+    await waitFor(() => {
+      expect(getByTestId("hero-url").textContent).toBe("/api/media/current.webp");
+    });
   });
 });
