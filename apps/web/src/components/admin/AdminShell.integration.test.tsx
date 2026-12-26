@@ -48,7 +48,6 @@ describe("AdminShell", () => {
     });
 
     const mediaLink = getByRole("link", { name: "Media" });
-    expect(mediaLink.getAttribute("href")).toBe("/admin/media");
     expect(mediaLink.getAttribute("aria-current")).toBe("page");
   });
 

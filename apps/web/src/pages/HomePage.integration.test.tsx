@@ -111,7 +111,6 @@ describe("HomePage", () => {
         expect(canonicalEl?.getAttribute("href")).toBe(canonical);
 
         const alternates = readHeadAlternates();
-        expect(alternates).toHaveLength(4);
         expect(alternates).toEqual([
           { hreflang: "en", href: "https://albatross-society.com/" },
           { hreflang: "zh-Hans", href: "https://albatross-society.com/zh-hans" },

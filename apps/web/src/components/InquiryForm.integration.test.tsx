@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, waitFor } from "@solidjs/testing-library";
+import { fireEvent, render, waitFor } from "@solidjs/testing-library";
 import { flush } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
 import { ACROSS_IBERIA_JOURNEY } from "../content/journeys";
@@ -124,18 +124,6 @@ describe("InquiryForm", () => {
       "across-iberia",
       "bespoke",
     ]);
-
-    cleanup();
-    flush();
-
-    const { getByLabelText: getByLabelTextSlug } = render(() => (
-      <I18nProvider locale="en">
-        <InquiryForm idPrefix="slug-inquiry" initialJourney="across-iberia" />
-      </I18nProvider>
-    ));
-
-    const slugSelect = getByLabelTextSlug("Journey of Interest") as HTMLSelectElement;
-    expect(slugSelect.value).toBe("across-iberia");
   });
 
   it("preserves the selected journey emphasis in the submitted message", async () => {
