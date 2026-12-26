@@ -29,7 +29,7 @@ albatross-society-website/
 │       ├── package.json             # Web workspace dependencies and scripts
 │       ├── tsconfig.json            # Web TypeScript config (`@/*` alias)
 │       ├── vite.config.ts           # Vite 8 + TanStack Router + Solid Start plugin config
-│       └── vitest.config.ts         # Vitest jsdom test config and `cloudflare:workers` mock alias
+│       └── vitest.config.ts         # Vitest unit and integration projects and `cloudflare:workers` mock alias
 ├── packages/
 │   └── ui/                          # Source-only shared UI primitives and `@layer` CSS token system (`@albatross/ui`)
 │       ├── src/
@@ -141,7 +141,7 @@ albatross-society-website/
 - `pnpm-workspace.yaml`: Workspace members (`apps/*`, `packages/*`, `infra`) and dependency overrides.
 - `tsconfig.base.json` / `tsconfig.json`: Strict TypeScript 7 compiler baseline and project references.
 - `apps/web/vite.config.ts`: Vite 8, TanStack Router plugin (`autoCodeSplitting: true`), Solid Start plugin, and `cloudflare:workers` external config.
-- `apps/web/vitest.config.ts`: Vitest 5 jsdom environment and `cloudflare:workers` mock alias.
+- `apps/web/vitest.config.ts`: Vitest 5 `unit`, `integration-node` and `integration-dom` projects and `cloudflare:workers` mock alias.
 - `apps/web/drizzle.config.ts`: Drizzle SQLite migration generator configuration.
 - `.oxlintrc.json` / `.oxfmtrc.json`: Type-aware linter and formatter configuration.
 - `DESIGN.md`: Visual design token and WCAG contrast specification validated via `pnpm lint:design`.
@@ -159,13 +159,18 @@ albatross-society-website/
 
 **Testing:**
 
-- `apps/web/src/App.hydration.test.tsx`: SSR-to-client hydration integrity tests.
-- `apps/web/src/middleware.test.ts`: Security header, CSP nonce, robots, and middleware chain tests.
-- `apps/web/src/pages/a11y.test.tsx`: Automated `axe-core` WCAG accessibility checks across public and admin pages.
-- `apps/web/src/server/api/routes/admin/admin-api.test.ts`: Admin HTTP endpoint integration tests.
-- `apps/web/src/server/*.test.ts`: Unit tests for `auth`, `deployment`, `env`, `inquiries`, `journeys`, `media`, `preview`, `siteMedia`.
-- `apps/web/src/i18n/i18n.test.tsx`: Dictionary key parity and locale routing tests.
+- `apps/web/src/App.hydration.integration.test.tsx`: SSR-to-client hydration integrity tests.
+- `apps/web/src/middleware.integration.test.ts`: Security header, CSP nonce, robots, and middleware chain tests.
+- `apps/web/src/pages/a11y.integration.test.tsx`: Automated `axe-core` WCAG accessibility checks across public and admin pages.
+- `apps/web/src/server/api/routes/admin/admin-api.integration.test.ts`: Admin HTTP endpoint integration tests.
+- `apps/web/src/server/*.test.ts`: Unit tests for `deployment`, `env`, `inquiries`, `journeys`, `media`, `preview`, `siteMedia`.
+- `apps/web/src/server/*.integration.test.ts`: Database, bucket and route tests for `auth`, `inquiries`, `journeys`, `media`, `preview`, `siteMedia`.
+- `apps/web/src/i18n/i18n.test.ts`: Dictionary key parity, locale path and formatter tests.
+- `apps/web/src/i18n/i18n.integration.test.tsx`: `I18nProvider` rendering tests.
 - `apps/web/src/dialog-test-utils.ts`: jsdom `<dialog>` polyfill helper for modal/drawer tests.
+- `apps/web/src/dom-test-setup.ts`: Cleanup and state reset shared by all jsdom test files.
+- `apps/web/src/head-test-utils.ts`: Reads `hreflang` links from `<head>` in page tests.
+- `apps/web/src/components/admin/admin-test-fixtures.ts`: Sample data shared by the admin test files.
 
 ## Naming Conventions
 
@@ -175,7 +180,7 @@ albatross-society-website/
 - **TanStack route wrappers:** lowercase kebab-case `.tsx` matching URL segments (`about.tsx`, `inquire.tsx`, `index.tsx`), `$param.tsx` for dynamic segments (`$slug.tsx`), and `__root.tsx` for the root layout.
 - **API route handlers:** lowercase kebab-case `.ts` (`site-media.ts`, `inquiries.ts`), `index.ts` for collection endpoints, and `[param].ts` for dynamic segments (`[slug].ts`, `[id].ts`, `[key].ts`, `[slot].ts`).
 - **Server modules, utilities, stores, and i18n dictionaries:** camelCase or kebab-case `.ts` (`journeysStore.ts`, `siteMediaStore.ts`, `router-hooks.ts`, `inquiry-email.ts`, `approved-admins.ts`, `zh-Hans.ts`, `zh-Hant.ts`).
-- **Tests:** Co-located `<subject>.test.ts` or `<subject>.test.tsx` (`HomePage.test.tsx`, `routeGeometry.test.ts`, `seo.test.ts`, `admin.test.tsx`).
+- **Tests:** Co-located unit tests `<subject>.test.ts(x)` (`routeGeometry.test.ts`, `seo.test.ts`) and integration tests `<subject>.integration.test.ts(x)` (`HomePage.integration.test.tsx`, `JourneyEditor.integration.test.tsx`).
 - **Migrations:** Zero-padded sequential SQL files (`0000_strong_kat_farrell.sql` .. `0007_rename_featured_journey_eyebrow.sql`).
 
 **Directories:**
@@ -195,18 +200,18 @@ albatross-society-website/
 - Copy & SEO wiring:
   - Add matching keys to `apps/web/src/i18n/dictionaries/en.ts`, `zh-Hans.ts`, and `zh-Hant.ts`.
   - Register unprefixed path in `STATIC_ROUTES` in `apps/web/src/server/api/sitemap.ts` and `previewCard` in `apps/web/src/lib/seo.ts`.
-- Tests: Add route coverage to `apps/web/src/pages/a11y.test.tsx` and co-located `<Name>Page.test.tsx`.
+- Tests: Add route coverage to `apps/web/src/pages/a11y.integration.test.tsx` and co-located `<Name>Page.integration.test.tsx`.
 
 **New Admin View:**
 
 - Page component: `apps/web/src/pages/admin/Admin<Name>Page.tsx` wrapped in `<AdminShell activePath="/admin/<path>">` with `<SeoHead noindex ... />`.
 - Route wrapper: `apps/web/src/routes/admin/<path>.tsx` (automatically protected by `protectAdminPages` in `apps/web/src/server/auth.ts`).
 - Navigation entry: Add item to `ADMIN_NAV_ITEMS` in `apps/web/src/components/admin/AdminShell.tsx` if top-level.
-- Admin components: Place supporting editors/tables under `apps/web/src/components/admin/` and add tests in `apps/web/src/components/admin/admin.test.tsx`.
+- Admin components: Place supporting editors/tables under `apps/web/src/components/admin/` and give each component its own `<Name>.integration.test.tsx` next to it, with shared sample data in `admin-test-fixtures.ts`.
 
 **New HTTP API Endpoint:**
 
-- Domain logic & `effect/Schema` validation: `apps/web/src/server/<domain>.ts` (plus `<domain>.test.ts`).
+- Domain logic & `effect/Schema` validation: `apps/web/src/server/<domain>.ts` (plus `<domain>.test.ts` for pure rules and `<domain>.integration.test.ts` for database and route checks).
 - Route handler: `apps/web/src/server/api/routes/<path>.ts` (or `apps/web/src/server/api/routes/admin/<path>.ts` calling `requireAdmin(event)` and returning `Cache-Control: no-store`).
 - Router registration: Import and add `compileRoute("/api/...", handler)` in `API_ROUTES` inside `apps/web/src/server/api/router.ts`.
 
@@ -214,7 +219,7 @@ albatross-society-website/
 
 - Schema: Update `apps/web/src/db/schema.ts` (or `apps/web/src/db/auth.ts` for Better Auth tables).
 - Migration: Run `pnpm db:generate` to emit the next numbered SQL file in `apps/web/drizzle/` (applied automatically by Alchemy D1 migrations configured in `infra/alchemy.run.ts:39`).
-- Tests: Add migration/query tests in `apps/web/src/db/`.
+- Tests: Add migration/query tests in `apps/web/src/db/` as `*.integration.test.ts`.
 
 **New Shared UI Primitive or CSS Token:**
 

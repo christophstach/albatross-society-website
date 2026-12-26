@@ -58,7 +58,7 @@ pnpm check
 │   │   ├── i18n/           # Zero-dependency i18n (en, zh-Hans, zh-Hant)
 │   │   └── server/         # Effect v4 Schema validation, services, tagged errors, API routes
 │   ├── vite.config.ts      # Vite 8 + TanStack Router plugin + Solid Start
-│   └── vitest.config.ts    # Vitest 5 + SolidJS testing + axe-core
+│   └── vitest.config.ts    # Vitest 5: unit and integration test groups
 ├── packages/ui/            # Source-only design tokens, @layer CSS cascade, and UI primitives
 ├── infra/
 │   └── alchemy.run.ts      # Alchemy v2 Cloudflare.Website.Vite, D1, R2, Images, Email stack
@@ -90,6 +90,13 @@ pnpm check
 | `pnpm test`             | Run every unit and integration test                                         |
 | `pnpm test:unit`        | Run unit tests: pure logic in Node without jsdom, database or server        |
 | `pnpm test:integration` | Run database, route, component, hydration and `axe-core` WCAG tests         |
+
+While developing, use `pnpm test:unit` for logic and run a single file for anything rendered, with its path relative to `apps/web`. Run `pnpm check` before finishing.
+
+```bash
+pnpm --filter @albatross/web exec vitest run <path>       # one test file
+pnpm --filter @albatross/web exec vitest --project unit   # watch the unit tests
+```
 
 ## CI/CD (GitHub Actions)
 

@@ -25,10 +25,10 @@ last_mapped_at: 2026-12-25
 
 **Dead Code and Unreferenced Public Assets:**
 
-- Issue: `apps/web/src/components/IberiaDirectory.tsx` is never imported anywhere in the repository. `apps/web/src/components/IberiaRouteMap.tsx` is a legacy wrapper imported only by `apps/web/src/pages/HomePage.test.tsx`. Three unreferenced image files remain in `apps/web/public/images/`: `hero-iberia-golf.jpg` (~185 KB), `iberia-gastronomy-wine.webp` (~72 KB), and `iberia-gastronomy-wine-sm.webp` (~37 KB).
-- Files: `apps/web/src/components/IberiaDirectory.tsx`, `apps/web/src/components/IberiaRouteMap.tsx`, `apps/web/src/pages/HomePage.test.tsx`, `apps/web/public/images/hero-iberia-golf.jpg`, `apps/web/public/images/iberia-gastronomy-wine.webp`, `apps/web/public/images/iberia-gastronomy-wine-sm.webp`
+- Issue: `apps/web/src/components/IberiaDirectory.tsx` is never imported anywhere in the repository. `apps/web/src/components/IberiaRouteMap.tsx` is a legacy wrapper imported only by `apps/web/src/components/IberiaRouteMap.integration.test.tsx`. Three unreferenced image files remain in `apps/web/public/images/`: `hero-iberia-golf.jpg` (~185 KB), `iberia-gastronomy-wine.webp` (~72 KB), and `iberia-gastronomy-wine-sm.webp` (~37 KB).
+- Files: `apps/web/src/components/IberiaDirectory.tsx`, `apps/web/src/components/IberiaRouteMap.tsx`, `apps/web/src/components/IberiaRouteMap.integration.test.tsx`, `apps/web/public/images/hero-iberia-golf.jpg`, `apps/web/public/images/iberia-gastronomy-wine.webp`, `apps/web/public/images/iberia-gastronomy-wine-sm.webp`
 - Impact: Confuses contributors about active components and deploys ~294 KB of dead static assets.
-- Fix approach: Remove `IberiaDirectory.tsx`, migrate the test in `HomePage.test.tsx` to `RouteMap` directly and remove `IberiaRouteMap.tsx`, and delete the unreferenced images.
+- Fix approach: Remove `IberiaDirectory.tsx`, migrate the test in `IberiaRouteMap.integration.test.tsx` to `RouteMap` directly and remove `IberiaRouteMap.tsx`, and delete the unreferenced images.
 
 **Duplicated Client Helpers Across Components:**
 
@@ -194,31 +194,31 @@ last_mapped_at: 2026-12-25
 
 **SolidJS 2 + TanStack Router Hydration Key Alignment:**
 
-- Files: `apps/web/src/App.tsx`, `apps/web/src/server-render-setup.tsx`, `apps/web/src/lib/journeysStore.ts`, `apps/web/src/App.hydration.test.tsx`
+- Files: `apps/web/src/App.tsx`, `apps/web/src/server-render-setup.tsx`, `apps/web/src/lib/journeysStore.ts`, `apps/web/src/App.hydration.integration.test.tsx`
 - Why fragile: Hydration parity relies on subtle workarounds—`runWithOwner(null, () => createAppRouter())` in `App.tsx` and registering a no-op `createEffect` on the server in `journeysStore.ts`—so adding reactive primitives above `<RouterProvider>` or conditionally calling hooks on server vs. client can silently break hydration keys.
-- Safe modification: Keep server and client hook registration trees identical, avoid reactive reads at module/root scope during hydration, and run `apps/web/src/App.hydration.test.tsx` after any router or root-layout edits.
-- Test coverage: `App.hydration.test.tsx` tests `/` parity and mobile drawer mount, but does not test hydration on `/journeys/:slug`, localized `/zh-hans/*` routes, or routes with `#public-journeys` injected.
+- Safe modification: Keep server and client hook registration trees identical, avoid reactive reads at module/root scope during hydration, and run `apps/web/src/App.hydration.integration.test.tsx` after any router or root-layout edits.
+- Test coverage: `App.hydration.integration.test.tsx` tests `/` parity and mobile drawer mount, but does not test hydration on `/journeys/:slug`, localized `/zh-hans/*` routes, or routes with `#public-journeys` injected.
 
 **Multi-File Coupling for Public Routes & OG Previews:**
 
 - Files: `apps/web/src/routes/**`, `apps/web/src/server/api/sitemap.ts`, `apps/web/src/lib/seo.ts`, `apps/web/src/server/preview.ts`, `infra/alchemy.run.ts`
 - Why fragile: Adding a public page or custom OG card requires manual updates across 3 locale route trees (`routes/`, `routes/zh-hans/`, `routes/zh-hant/`), `STATIC_ROUTES` in `sitemap.ts`, `previewCard()` in `seo.ts`, the hardcoded regex in `preview.ts`, and `runWorkerFirst` in `infra/alchemy.run.ts`. Missing any one causes silent SEO/sitemap/OG regressions.
 - Safe modification: Check all six locations whenever adding or renaming a public route.
-- Test coverage: `HomePage.test.tsx` verifies the current 7 static routes in `sitemap.xml`, but no test enforces parity between `routeTree.gen.ts`, `STATIC_ROUTES`, and `previewCard()`.
+- Test coverage: `sitemap.integration.test.ts` verifies the current 7 static routes in `sitemap.xml`, but no test enforces parity between `routeTree.gen.ts`, `STATIC_ROUTES`, and `previewCard()`.
 
 **Client vs. Server Validation Drift in `RouteMapBuilder`:**
 
 - Files: `apps/web/src/components/admin/RouteMapBuilder.tsx`, `apps/web/src/server/journeys.ts`
 - Why fragile: `parseMapConfigJson` in `RouteMapBuilder.tsx` only checks top-level field types and casts `parsed as JourneyMapConfig`, whereas `JourneyMapPayloadSchema` on the server strictly validates each stop's numeric coordinates, `labelAnchor`, `routeLength >= 0`, and all three `ariaLabel` locales.
 - Safe modification: Reuse a shared `effect/Schema` decoder or mirror all nested checks on the client.
-- Test coverage: `admin.test.tsx` checks basic malformed JSON, not nested schema mismatches.
+- Test coverage: `JourneyEditor.integration.test.tsx` checks basic malformed JSON, not nested schema mismatches.
 
 **Unchecked R2 Media Deletion Against Database References:**
 
 - Files: `apps/web/src/server/api/routes/admin/media/[key].ts`, `apps/web/src/server/media.ts`, `apps/web/src/components/admin/MediaManager.tsx`
 - Why fragile: Deleting a media asset removes the R2 object immediately without verifying whether any `site_media` slot or `journeys` row (`coverImage` or `stops[*].image`) still references its key, causing broken `<img>` tags on live pages.
 - Safe modification: Query `site_media` and `journeys` before deleting, or require explicit confirmation listing affected references.
-- Test coverage: `admin-api.test.ts` tests deletion in isolation without active DB references.
+- Test coverage: `admin-api.integration.test.ts` tests deletion in isolation without active DB references.
 
 **Strict Stage/Domain Coupling in Deployment Resolution:**
 
@@ -259,7 +259,7 @@ last_mapped_at: 2026-12-25
 
 - Risk: Core routing and component test utilities are on release candidates (`apps/web/package.json`), and `@tanstack/router-plugin@^1.170.1` (v1) generates `apps/web/src/routeTree.gen.ts` for `@tanstack/solid-router` v2 RC.
 - Impact: Minor updates can introduce SSR/hydration regressions or route-tree codegen incompatibilities.
-- Migration plan: Pin exact versions or verify `App.hydration.test.tsx` and full `pnpm check` on every Renovate bump; upgrade both packages to stable GA releases when available.
+- Migration plan: Pin exact versions or verify `App.hydration.integration.test.tsx` and full `pnpm check` on every Renovate bump; upgrade both packages to stable GA releases when available.
 
 **Patched TypeScript 7 / `@effect/tsgo` / `oxlint-tsgolint` Coupling:**
 
@@ -271,7 +271,7 @@ last_mapped_at: 2026-12-25
 
 - Risk: Pre-1.0 schema/migration changes and tight coupling with `@better-auth/drizzle-adapter@^1.7.31`.
 - Impact: Incompatible minor updates can break D1 SQL generation or Better Auth adapter queries.
-- Migration plan: Keep `drizzle-orm`, `drizzle-kit`, and `@better-auth/drizzle-adapter` upgrades paired with full `auth.test.ts` and migration test verification.
+- Migration plan: Keep `drizzle-orm`, `drizzle-kit`, and `@better-auth/drizzle-adapter` upgrades paired with full `auth.integration.test.ts` and migration test verification.
 
 ## Missing Critical Features
 
@@ -306,22 +306,22 @@ last_mapped_at: 2026-12-25
 
 **No Automated Accessibility or Page-Level Tests for Admin Workspace Routes:**
 
-- What's not tested: `apps/web/src/pages/a11y.test.tsx` covers public pages only; none of `/admin`, `/admin/login`, `/admin/inquiries`, `/admin/media`, `/admin/journeys/new`, or `/admin/journeys/$slug` run `axe-core`, and wrapper pages (`AdminEditJourneyPage.tsx`, `AdminNewJourneyPage.tsx`, `AdminMediaPage.tsx`, `AdminInquiriesPage.tsx`) lack unit tests.
-- Files: `apps/web/src/pages/a11y.test.tsx`, `apps/web/src/pages/admin/journeys/AdminEditJourneyPage.tsx`, `apps/web/src/pages/admin/journeys/AdminNewJourneyPage.tsx`, `apps/web/src/pages/admin/AdminMediaPage.tsx`, `apps/web/src/pages/admin/AdminInquiriesPage.tsx`
+- What's not tested: `apps/web/src/pages/a11y.integration.test.tsx` covers public pages only; none of `/admin`, `/admin/login`, `/admin/inquiries`, `/admin/media`, `/admin/journeys/new`, or `/admin/journeys/$slug` run `axe-core`, and wrapper pages (`AdminEditJourneyPage.tsx`, `AdminNewJourneyPage.tsx`, `AdminMediaPage.tsx`, `AdminInquiriesPage.tsx`) lack unit tests.
+- Files: `apps/web/src/pages/a11y.integration.test.tsx`, `apps/web/src/pages/admin/journeys/AdminEditJourneyPage.tsx`, `apps/web/src/pages/admin/journeys/AdminNewJourneyPage.tsx`, `apps/web/src/pages/admin/AdminMediaPage.tsx`, `apps/web/src/pages/admin/AdminInquiriesPage.tsx`
 - Risk: Admin accessibility or route-wiring regressions go unnoticed.
 - Priority: Medium
 
 **No Real-Browser E2E Tests or Painted Contrast Audits:**
 
-- What's not tested: All tests execute in `jsdom`; `apps/web/src/pages/a11y.test.tsx` explicitly disables `color-contrast`; no Playwright or `workerd` integration suite verifies real SSR streaming + hydration, `[data-reveal]` transitions across lazy routes, Google OAuth cookies/redirects, or real D1/R2/Images bindings.
-- Files: `apps/web/src/pages/a11y.test.tsx`, `apps/web/vitest.config.ts`, `.github/workflows/ci.yml`
+- What's not tested: No test runs in a real browser or in `workerd` (component tests run in `jsdom`, the others in Node); `apps/web/src/pages/a11y.integration.test.tsx` explicitly disables `color-contrast`; no Playwright or `workerd` integration suite verifies real SSR streaming + hydration, `[data-reveal]` transitions across lazy routes, Google OAuth cookies/redirects, or real D1/R2/Images bindings.
+- Files: `apps/web/src/pages/a11y.integration.test.tsx`, `apps/web/vitest.config.ts`, `.github/workflows/ci.yml`
 - Risk: Browser-only bugs (scroll-reveal race, CSS contrast issues, cookie/CSP header edge cases, Cloudflare Workers runtime incompatibilities) can reach staging/production.
 - Priority: High
 
 **Middleware Pipeline & `loadJourneys` Error Handling Untested:**
 
-- What's not tested: `apps/web/src/middleware.test.ts` tests only `middlewares[0]` (`securityAndRobotsMiddleware`), leaving `loadJourneys` (including D1 error handling) and full middleware ordering untested.
-- Files: `apps/web/src/middleware.ts`, `apps/web/src/middleware.test.ts`
+- What's not tested: `apps/web/src/middleware.integration.test.ts` tests only `middlewares[0]` (`securityAndRobotsMiddleware`), leaving `loadJourneys` (including D1 error handling) and full middleware ordering untested.
+- Files: `apps/web/src/middleware.ts`, `apps/web/src/middleware.integration.test.ts`
 - Risk: Middleware ordering or D1 outage regressions can break public SSR pages.
 - Priority: Medium
 
@@ -330,13 +330,6 @@ last_mapped_at: 2026-12-25
 - What's not tested: `packages/ui` has no `test` script or unit tests for `BrandMark`, `Button`, or `SectionHeading`; `apps/web/src/lib/theme.ts` (`useTheme`, `cycleTheme`, `localStorage`, `theme-color` meta sync) has no unit tests.
 - Files: `packages/ui/package.json`, `packages/ui/src/components/BrandMark.tsx`, `packages/ui/src/components/Button.tsx`, `packages/ui/src/components/SectionHeading.tsx`, `apps/web/src/lib/theme.ts`
 - Risk: Shared primitive or theme-toggle regressions only surface indirectly (or not at all).
-- Priority: Low
-
-**Monolithic Catch-All Test File (`HomePage.test.tsx`):**
-
-- What's not tested: Not an absence of assertions, but 1,286 lines covering 12 unrelated modules (`HomePage`, `IberiaRouteMap`, `InquiryForm`, `FaqAccordion`, `SiteHeader`, `PrivacyPage`, `journeysStore`, `JourneyDetailPage`, `NotFoundPage`, `sitemap.xml`, `AdminLoginPage`, `siteMediaStore`).
-- Files: `apps/web/src/pages/HomePage.test.tsx`
-- Risk: Slower triage and harder maintenance as coverage grows; splitting tests alongside their source modules improves discoverability.
 - Priority: Low
 
 ---

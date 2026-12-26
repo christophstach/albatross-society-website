@@ -90,6 +90,16 @@
 - Keep i18n zero-dependency using `apps/web/src/i18n/**` (`useI18n()`, `localizePath()`, `Intl` formatters) with strict dictionary key parity across all three locales.
 - Mirror each new public page route under `apps/web/src/routes/zh-hans/` and `apps/web/src/routes/zh-hant/`, importing the shared component from `apps/web/src/pages/`.
 
+### Testing Rules
+
+- `*.test.ts(x)` is a unit test: pure in-process logic in Node, without database, network, server or DOM. `*.integration.test.ts(x)` is everything else.
+- The file extension picks the integration environment: `.ts` runs in Node, `.tsx` in jsdom.
+- A test that passes a `Request` through a handler or middleware and checks the `Response` is an integration test, even with fake bindings.
+- Node is the only automatic guard for unit tests. Reviews check for database and network use.
+- Use one test file per component, page or store, next to the code. Move validation and other pure rules into a unit file.
+- jsdom files share one window and module graph. Reset new module-level state in `apps/web/src/dom-test-setup.ts`. Put a test that needs `vi.mock` in a Node integration file, where each file has its own modules.
+- While developing, run `pnpm test:unit` for logic and a single file for anything rendered: `pnpm --filter @albatross/web exec vitest run <path>`, with the path relative to `apps/web`. Watch with `pnpm --filter @albatross/web exec vitest --project unit`. Run `pnpm check` before finishing.
+
 ### Quality Gates
 
 - Run `pnpm check` before concluding changes (`format:check`, `lint`, `lint:design`, `typecheck`, `test`, `build`).

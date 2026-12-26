@@ -43,9 +43,9 @@ last_mapped_at: 2026-12-25
 
 **Testing:**
 
-- Vitest `^5.1.2` (`apps/web/vitest.config.ts`) - Unit, server, component, hydration, and accessibility test runner using `jsdom` `^31.3.0` and aliasing `cloudflare:workers` to `apps/web/src/server/cloudflare-workers.mock.ts`.
-- `@solidjs/testing-library` `1.0.0-rc.2` & `@testing-library/jest-dom` `^8.0.0` - SolidJS 2 component and DOM assertions (`apps/web/src/pages/HomePage.test.tsx`, `apps/web/src/App.hydration.test.tsx`).
-- `axe-core` `^4.14.1` - Automated WCAG 2.2 AA accessibility verification across routes (`apps/web/src/pages/a11y.test.tsx`).
+- Vitest `^5.1.2` (`apps/web/vitest.config.ts`) - Test runner for two groups: unit tests (project `unit`, Node) and integration tests (projects `integration-node` in Node and `integration-dom` in `jsdom` `^31.3.0`: server, component, hydration and accessibility), aliasing `cloudflare:workers` to `apps/web/src/server/cloudflare-workers.mock.ts`.
+- `@solidjs/testing-library` `1.0.0-rc.2` & `@testing-library/jest-dom` `^8.0.0` - SolidJS 2 component and DOM assertions (`apps/web/src/pages/HomePage.integration.test.tsx`, `apps/web/src/App.hydration.integration.test.tsx`).
+- `axe-core` `^4.14.1` - Automated WCAG 2.2 AA accessibility verification across routes (`apps/web/src/pages/a11y.integration.test.tsx`).
 
 **Build/Dev:**
 
@@ -82,7 +82,7 @@ last_mapped_at: 2026-12-25
 **Build:**
 
 - `apps/web/vite.config.ts` - Vite 8, TanStack Router plugin, SolidJS Start plugin, SSR `cloudflare:workers` externalization, and `@` path alias.
-- `apps/web/vitest.config.ts` - Vitest 5 test configuration with `jsdom` and `cloudflare:workers` mock alias.
+- `apps/web/vitest.config.ts` - Vitest 5 configuration with the unit and integration test groups and the `cloudflare:workers` mock alias.
 - `apps/web/drizzle.config.ts` - Drizzle SQLite dialect pointing to `apps/web/src/db/schema.ts` and output directory `apps/web/drizzle/`.
 - `tsconfig.base.json`, `tsconfig.json`, `apps/web/tsconfig.json`, `packages/ui/tsconfig.json`, `infra/tsconfig.json` - Project-referenced TypeScript 7 configs.
 - `.oxlintrc.json` & `.oxfmtrc.json` - Linting and formatting configs (no ESLint or Prettier).
