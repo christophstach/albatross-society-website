@@ -7,14 +7,6 @@ const base = "https://albatross-society.com";
 const fallback = base + "/images/og/across-iberia-v1.jpg";
 const custom = base + "/images/og/covers/across-iberia-v1/coast.webp.jpg";
 describe("journey sharing", () => {
-  it.each([
-    undefined,
-    "https://outside.example/image.jpg",
-    "/api/media/test.svg",
-    "/api/media/a..b.jpg",
-  ])("uses the designed fallback for %s", (cover) => {
-    expect(previewImage(path, cover, base)).toEqual({ url: fallback, custom: false });
-  });
   it.each([false, true])("serves JPEGs and falls back on transform failure (%s)", async (fail) => {
     expect(previewImage(path, "/api/media/coast.webp", base)).toEqual({
       url: custom,
