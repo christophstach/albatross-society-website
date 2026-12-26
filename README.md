@@ -91,6 +91,8 @@ pnpm check
 | `pnpm test:unit`        | Run unit tests: pure logic in Node without jsdom, database or server        |
 | `pnpm test:integration` | Run database, route, component, hydration and `axe-core` WCAG tests         |
 
+Files named `*.integration.test.ts(x)` are integration tests. Any other `*.test.ts(x)` file is a unit test.
+
 While developing, use `pnpm test:unit` for logic and run a single file for anything rendered, with its path relative to `apps/web`. Run `pnpm check` before finishing.
 
 ```bash

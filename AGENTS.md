@@ -97,7 +97,7 @@
 - A test that passes a `Request` through a handler or middleware and checks the `Response` is an integration test, even with fake bindings.
 - Node is the only automatic guard for unit tests. Reviews check for database and network use.
 - Use one test file per component, page or store, next to the code. Move validation and other pure rules into a unit file.
-- Unit files share one module graph, and jsdom files share one window and module graph. Reset new module-level state in `apps/web/src/dom-test-setup.ts`. Put a test that needs `vi.mock` in a Node integration file, where each file has its own modules.
+- Unit files share one module graph, and jsdom files share one window and module graph. Reset new module-level state in `apps/web/src/dom-test-setup.ts` for jsdom files, and in the test file itself for unit files. Put a test that needs `vi.mock` in a Node integration file, where each file has its own modules.
 - While developing, run `pnpm test:unit` for logic and a single file for anything rendered: `pnpm --filter @albatross/web exec vitest run <path>`, with the path relative to `apps/web`. Watch with `pnpm --filter @albatross/web exec vitest --project unit`. Run `pnpm check` before finishing.
 
 ### Quality Gates
