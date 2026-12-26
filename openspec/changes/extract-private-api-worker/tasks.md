@@ -1,0 +1,38 @@
+# Tasks
+
+## 1. Approval and baseline
+
+- [ ] 1.1 Verify that the write protection, notification and contract changes are complete
+- [ ] 1.2 Obtain approval for the new workspace, binding changes and architecture, and record it in proposal.md
+- [ ] 1.3 Record staging status codes, headers and response times for public pages and operations, and verify the capture contains no private data
+
+## 2. API Worker
+
+- [ ] 2.1 Create `apps/api` with TypeScript, test projects and scripts, include it in root commands, and verify an empty Worker passes `pnpm check`
+- [ ] 2.2 Move server, database, auth, migration files and their tests without edits, and verify the same test count passes
+- [ ] 2.3 Implement public operations with `HttpApiBuilder`, and verify contract fixtures, media streams, HEAD, 304 and edge caching
+- [ ] 2.4 Implement auth operations, and verify sign-in, callback, session, revocation and logout with cookies intact
+- [ ] 2.5 Implement admin operations, and verify access denial and every existing admin test
+- [ ] 2.6 Move write admission and the notification schedule, and verify their existing tests through the new entry point
+- [ ] 2.7 Move cover previews, and verify valid, missing and undecodable covers
+
+## 3. Website
+
+- [ ] 3.1 Forward `/api/*` and cover previews through the binding, and verify method, body, address, cookies and client address arrive unchanged
+- [ ] 3.2 Return 503 with `no-store` when the binding fails, and verify it in an integration test
+- [ ] 3.3 Load journeys through the binding, and verify all three locales render with and without the API, including SEO metadata, hydration and axe
+- [ ] 3.4 Protect admin pages using `/api/auth/me`, and verify valid, missing, revoked and unavailable sessions
+- [ ] 3.5 Build the sitemap from the public journey operation, and verify published, draft and unavailable cases
+- [ ] 3.6 Remove server dependencies and files from `apps/web`, and verify with an import test that no database, auth or secret code remains in its build
+
+## 4. Infrastructure
+
+- [ ] 4.1 Declare the API Worker without a public address, move private bindings and the cron, and verify inferred types show no private binding on the website
+- [ ] 4.2 Update stage names, required configuration checks, README and `AGENTS.md`, and verify them against `deployment.test.ts` and the final layout
+- [ ] 4.3 Run `pnpm infra:plan` for staging, and verify that the database, bucket and auth secret are neither replaced nor deleted
+
+## 5. Integration
+
+- [ ] 5.1 Run `pnpm check`, and verify it passes without warnings and record suite times before and after
+- [ ] 5.2 Run `pnpm dev`, and verify pages, sign-in, media upload, inquiry and schedule on port 8787
+- [ ] 5.3 After approval to deploy, compare staging with the baseline, and verify that the API has no public address and data counts are unchanged
