@@ -10,7 +10,7 @@
 - [ ] **TEST-01**: A developer can run `pnpm test:unit` for pure logic in Node, without jsdom, a database or a server
 - [ ] **TEST-02**: `pnpm test:integration` runs the remaining suites, and `pnpm test` still runs everything in CI
 - [ ] **TEST-03**: Before and after timings for the unit command and the full suite are recorded, split into setup and test time
-- [ ] **TEST-04**: `HomePage.test.tsx` is split into focused suites next to the code they cover, keeping every unique regression check
+- [x] **TEST-04**: `HomePage.test.tsx` is split into focused suites next to the code they cover, keeping every unique regression check
 
 ### Database
 
@@ -92,49 +92,49 @@
 
 ## Traceability
 
-| Requirement | Phase   | Status  |
-| ----------- | ------- | ------- |
-| TEST-01     | Phase 1 | Pending |
-| TEST-02     | Phase 1 | Pending |
-| TEST-03     | Phase 1 | Pending |
-| TEST-04     | Phase 1 | Pending |
-| DATA-01     | Phase 2 | Pending |
-| DATA-02     | Phase 2 | Pending |
-| DATA-03     | Phase 2 | Pending |
-| DATA-04     | Phase 2 | Pending |
-| DATA-05     | Phase 2 | Pending |
-| DATA-06     | Phase 2 | Pending |
-| API-01      | Phase 3 | Pending |
-| API-02      | Phase 3 | Pending |
-| API-03      | Phase 3 | Pending |
-| API-04      | Phase 3 | Pending |
-| API-05      | Phase 4 | Pending |
-| API-06      | Phase 4 | Pending |
-| API-07      | Phase 4 | Pending |
-| API-08      | Phase 4 | Pending |
-| API-09      | Phase 4 | Pending |
-| PROT-01     | Phase 5 | Pending |
-| PROT-02     | Phase 5 | Pending |
-| PROT-03     | Phase 5 | Pending |
-| PROT-04     | Phase 5 | Pending |
-| PROT-05     | Phase 5 | Pending |
-| JOBS-01     | Phase 5 | Pending |
-| JOBS-02     | Phase 5 | Pending |
-| JOBS-03     | Phase 5 | Pending |
-| OBS-01      | Phase 6 | Pending |
-| OBS-02      | Phase 6 | Pending |
-| OBS-03      | Phase 6 | Pending |
-| OBS-04      | Phase 6 | Pending |
-| ADMN-01     | Phase 7 | Pending |
-| ADMN-02     | Phase 7 | Pending |
-| ADMN-03     | Phase 7 | Pending |
-| ADMN-04     | Phase 7 | Pending |
-| ADMN-05     | Phase 7 | Pending |
-| SITE-01     | Phase 7 | Pending |
-| SITE-02     | Phase 7 | Pending |
-| TYPE-01     | Phase 8 | Pending |
-| TYPE-02     | Phase 8 | Pending |
-| TYPE-03     | Phase 8 | Pending |
+| Requirement | Phase   | Status   |
+| ----------- | ------- | -------- |
+| TEST-01     | Phase 1 | Pending  |
+| TEST-02     | Phase 1 | Pending  |
+| TEST-03     | Phase 1 | Pending  |
+| TEST-04     | Phase 1 | Complete |
+| DATA-01     | Phase 2 | Pending  |
+| DATA-02     | Phase 2 | Pending  |
+| DATA-03     | Phase 2 | Pending  |
+| DATA-04     | Phase 2 | Pending  |
+| DATA-05     | Phase 2 | Pending  |
+| DATA-06     | Phase 2 | Pending  |
+| API-01      | Phase 3 | Pending  |
+| API-02      | Phase 3 | Pending  |
+| API-03      | Phase 3 | Pending  |
+| API-04      | Phase 3 | Pending  |
+| API-05      | Phase 4 | Pending  |
+| API-06      | Phase 4 | Pending  |
+| API-07      | Phase 4 | Pending  |
+| API-08      | Phase 4 | Pending  |
+| API-09      | Phase 4 | Pending  |
+| PROT-01     | Phase 5 | Pending  |
+| PROT-02     | Phase 5 | Pending  |
+| PROT-03     | Phase 5 | Pending  |
+| PROT-04     | Phase 5 | Pending  |
+| PROT-05     | Phase 5 | Pending  |
+| JOBS-01     | Phase 5 | Pending  |
+| JOBS-02     | Phase 5 | Pending  |
+| JOBS-03     | Phase 5 | Pending  |
+| OBS-01      | Phase 6 | Pending  |
+| OBS-02      | Phase 6 | Pending  |
+| OBS-03      | Phase 6 | Pending  |
+| OBS-04      | Phase 6 | Pending  |
+| ADMN-01     | Phase 7 | Pending  |
+| ADMN-02     | Phase 7 | Pending  |
+| ADMN-03     | Phase 7 | Pending  |
+| ADMN-04     | Phase 7 | Pending  |
+| ADMN-05     | Phase 7 | Pending  |
+| SITE-01     | Phase 7 | Pending  |
+| SITE-02     | Phase 7 | Pending  |
+| TYPE-01     | Phase 8 | Pending  |
+| TYPE-02     | Phase 8 | Pending  |
+| TYPE-03     | Phase 8 | Pending  |
 
 **Coverage:**
 

@@ -28,7 +28,7 @@ The work starts with fast tests, then upgrades the database layer in place. Serv
 2. `pnpm test` and CI still run every suite, and no unique regression check was lost
 3. Recorded timings compare against the 87.68 s baseline (22.04 s of it jsdom setup)
 
-**Plans**: 4/6 plans executed
+**Plans**: 5/6 plans executed
 
 Plans:
 **Wave 1**
@@ -49,7 +49,7 @@ Plans:
 
 **Wave 5** _(blocked on Wave 4 completion)_
 
-- [ ] 01-05-PLAN.md — Split the admin tests, then trim and record repeated checks
+- [x] 01-05-PLAN.md — Split the admin tests, then trim and record repeated checks
 
 **Wave 6** _(blocked on Wave 5 completion)_
 
@@ -163,7 +163,7 @@ Plans:
 
 | Phase                                     | Plans Complete | Status      | Completed |
 | ----------------------------------------- | -------------- | ----------- | --------- |
-| 1. Fast Test Baseline                     | 4/6            | In Progress | -         |
+| 1. Fast Test Baseline                     | 5/6            | In Progress | -         |
 | 2. Drizzle v1                             | 0/TBD          | Not started | -         |
 | 3. Private API for Public Content         | 0/TBD          | Not started | -         |
 | 4. Complete the API Split                 | 0/TBD          | Not started | -         |
