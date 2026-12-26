@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 01
 current_phase_name: Fast Test Baseline
 status: executing
-stopped_at: Completed 01-01-PLAN.md
-last_updated: "2026-12-26T05:32:36.148Z"
+stopped_at: Completed 01-02-PLAN.md
+last_updated: "2026-12-26T05:39:39.506Z"
 last_activity: 2026-12-26
 last_activity_desc: Phase 01 execution started
-state_head: 963abe515ccba2c4e7bdaccc0da921b5d666dc93
+state_head: 06af2a54dbd3859e283d6e4872183702e8e51c0a
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 6
-  completed_plans: 1
+  completed_plans: 2
   percent: 0
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-25)
 ## Current Position
 
 Phase: 01 (Fast Test Baseline) — EXECUTING
-Plan: 2 of 6
+Plan: 3 of 6
 Status: Ready to execute
 Last activity: 2026-12-26 — Phase 01 execution started
 
@@ -44,6 +44,7 @@ Decisions are logged in PROJECT.md Key Decisions table.
 - [Phase 2]: Convert all migrations to the Drizzle v1 layout in one commit, SQL unchanged
 - [Phase 01]: integration-node runs in vmThreads so vi.mock stays separate per file; integration-dom shares one jsdom and resets state in dom-test-setup.ts
 - [Phase 01]: pnpm check still runs one pnpm test process; no watch script was added
+- [Phase 01]: Pure rules of the six mixed suites are unit tests, including the in-memory media and site media fallback cases; database, bucket, route and rendered checks stay integration tests
 
 ### Pending Todos
 
@@ -56,8 +57,8 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-26T05:32:36.025Z
-Stopped at: Completed 01-01-PLAN.md
+Last session: 2026-12-26T05:39:39.435Z
+Stopped at: Completed 01-02-PLAN.md
 Resume file: None
 
 ## Performance Metrics
@@ -65,3 +66,4 @@ Resume file: None
 | Plan         | Duration | Tasks   | Files    |
 | ------------ | -------- | ------- | -------- |
 | Phase 01 P01 | 9 min    | 1 tasks | 24 files |
+| Phase 01 P02 | 6 min    | 2 tasks | 12 files |
