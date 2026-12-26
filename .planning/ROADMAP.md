@@ -28,7 +28,7 @@ The work starts with fast tests, then upgrades the database layer in place. Serv
 2. `pnpm test` and CI still run every suite, and no unique regression check was lost
 3. Recorded timings compare against the 87.68 s baseline (22.04 s of it jsdom setup)
 
-**Plans**: 2/6 plans executed
+**Plans**: 3/6 plans executed
 
 Plans:
 **Wave 1**
@@ -41,7 +41,7 @@ Plans:
 
 **Wave 3** _(blocked on Wave 2 completion)_
 
-- [ ] 01-03-PLAN.md — Move the component, store, router and sitemap tests out of the `HomePage` file
+- [x] 01-03-PLAN.md — Move the component, store, router and sitemap tests out of the `HomePage` file
 
 **Wave 4** _(blocked on Wave 3 completion)_
 
@@ -163,7 +163,7 @@ Plans:
 
 | Phase                                     | Plans Complete | Status      | Completed |
 | ----------------------------------------- | -------------- | ----------- | --------- |
-| 1. Fast Test Baseline                     | 2/6            | In Progress | -         |
+| 1. Fast Test Baseline                     | 3/6            | In Progress | -         |
 | 2. Drizzle v1                             | 0/TBD          | Not started | -         |
 | 3. Private API for Public Content         | 0/TBD          | Not started | -         |
 | 4. Complete the API Split                 | 0/TBD          | Not started | -         |
