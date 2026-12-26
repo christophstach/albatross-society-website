@@ -1,0 +1,32 @@
+schema: spec-driven
+
+context: |
+  Follow AGENTS.md for architecture, testing, approvals and delivery.
+  Ground public journeys in private golf and cultural travel across Iberia.
+  Give golfers and non-golfing companions equal consideration. Use concrete
+  details and the understated consulting voice described in DESIGN.md.
+  Preserve public route and dictionary parity across en, zh-Hans and zh-Hant.
+
+rules:
+  proposal:
+    - Identify the affected travelers, administrators or maintainers and the outcome they need.
+    - Flag breaking changes, public API or schema edits, new dependencies and destructive operations that need approval.
+  specs:
+    - Describe observable outcomes. For public pages, cover localized routes, SEO metadata and WCAG 2.2 AA behavior where affected.
+    - For changes to forms or protected actions, include relevant invalid input, access denial and failure scenarios.
+  design:
+    - For UI changes, follow DESIGN.md and the shared semantic tokens. Preserve SSR and hydration, reduced motion, dark mode and forced colors.
+    - For server changes, explain affected trust boundaries, Effect Schema validation and any changes to Cloudflare bindings or data migrations.
+  tasks:
+    - Pair each changed behavior with a verification step. Use unit tests for pure logic and integration tests for handlers, rendering and database access.
+    - For new public pages, include all three route variants, dictionary keys, SeoHead and axe coverage.
+    - Include pnpm check before delivery.
+
+operations:
+  apply:
+    guidance:
+      - Follow the approval rules in AGENTS.md before implementing sensitive changes. Obtain explicit confirmation before running alchemy deploy or alchemy destroy.
+      - Run focused tests during development and pnpm check before integrating into main and pushing to origin/main.
+  archive:
+    guidance:
+      - Reconcile the spec scenarios with the verified behavior and report any outstanding tasks or verification gaps.
