@@ -6,7 +6,7 @@ The work starts with fast tests, then upgrades the database layer in place. Serv
 
 ## Phases
 
-- [ ] **Phase 1: Fast Test Baseline** - Developers get quick, meaningful test feedback before the larger refactors start
+- [x] **Phase 1: Fast Test Baseline** - Developers get quick, meaningful test feedback before the larger refactors start (completed 2026-12-26)
 - [ ] **Phase 2: Drizzle v1** - The database layer runs on Drizzle v1 without re-running or losing any migration
 - [ ] **Phase 3: Private API for Public Content** - Public content is served by a private API Worker through shared contracts
 - [ ] **Phase 4: Complete the API Split** - All server logic and secrets live in `apps/api`, and `apps/web` only renders and forwards
@@ -28,7 +28,7 @@ The work starts with fast tests, then upgrades the database layer in place. Serv
 2. `pnpm test` and CI still run every suite, and no unique regression check was lost
 3. Recorded timings compare against the 87.68 s baseline (22.04 s of it jsdom setup)
 
-**Plans**: 6/6 plans executed
+**Plans**: 6/6 plans complete
 
 Plans:
 **Wave 1**
@@ -161,13 +161,13 @@ Plans:
 
 ## Progress
 
-| Phase                                     | Plans Complete | Status      | Completed |
-| ----------------------------------------- | -------------- | ----------- | --------- |
-| 1. Fast Test Baseline                     | 6/6            | In Progress | -         |
-| 2. Drizzle v1                             | 0/TBD          | Not started | -         |
-| 3. Private API for Public Content         | 0/TBD          | Not started | -         |
-| 4. Complete the API Split                 | 0/TBD          | Not started | -         |
-| 5. Protected Inquiries and Reliable Email | 0/TBD          | Not started | -         |
-| 6. Observability                          | 0/TBD          | Not started | -         |
-| 7. Admin Data and Bug Fixes               | 0/TBD          | Not started | -         |
-| 8. Full-Strength Type Safety              | 0/TBD          | Not started | -         |
+| Phase                                     | Plans Complete | Status      | Completed  |
+| ----------------------------------------- | -------------- | ----------- | ---------- |
+| 1. Fast Test Baseline                     | 6/6            | Complete    | 2026-12-26 |
+| 2. Drizzle v1                             | 0/TBD          | Not started | -          |
+| 3. Private API for Public Content         | 0/TBD          | Not started | -          |
+| 4. Complete the API Split                 | 0/TBD          | Not started | -          |
+| 5. Protected Inquiries and Reliable Email | 0/TBD          | Not started | -          |
+| 6. Observability                          | 0/TBD          | Not started | -          |
+| 7. Admin Data and Bug Fixes               | 0/TBD          | Not started | -          |
+| 8. Full-Strength Type Safety              | 0/TBD          | Not started | -          |

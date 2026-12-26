@@ -91,7 +91,7 @@ No framework install is needed.
 - [x] Feedback latency is one full `pnpm test` run or less
 - [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** validated 2026-12-26 by the GSD orchestrator (AI). The orchestrator compared the three trimmed checks with their remaining cover in the trim diff and found them equal. No person has reviewed them yet.
+**Approval:** validated 2026-12-26 by the GSD orchestrator (AI). The orchestrator compared the three trimmed checks with their remaining cover in the trim diff and found them equal. Christoph Stach confirmed them on 2026-12-26.
 
 ## Validation Audit 2026-12-26
 

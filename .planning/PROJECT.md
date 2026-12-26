@@ -18,7 +18,7 @@ Brownfield codebase mapped on 2026-12-25 in `.planning/codebase/`:
 - [ARCHITECTURE.md](./codebase/ARCHITECTURE.md) — Currently a single Cloudflare Worker (`apps/web`) handling SSR, static assets, custom regex API router, Better Auth, D1/R2/Images/Email bindings, and admin CMS.
 - [STRUCTURE.md](./codebase/STRUCTURE.md) — `apps/web`, `packages/ui`, `infra`.
 - [CONCERNS.md](./codebase/CONCERNS.md) — Cataloged tech debt, known bugs (`waitUntil` dropped by custom router, `coverImage` dropped on duplicate, draft "View" 404, 429 login error misclassification, scroll-reveal lazy chunk race, admin CSS bundled on public routes), security gaps, and scaling limits.
-- [TESTING.md](./codebase/TESTING.md) — Vitest 5 suite with `jsdom`, `node:sqlite`, and `axe-core`; single `pnpm test` command.
+- [TESTING.md](./codebase/TESTING.md) — Vitest 5 suite with `jsdom`, `node:sqlite`, and `axe-core`; `pnpm test:unit` and `pnpm test:integration`, with `pnpm test` running both.
 - [CONVENTIONS.md](./codebase/CONVENTIONS.md) & [INTEGRATIONS.md](./codebase/INTEGRATIONS.md).
 
 ## Milestone Goals (Target State)
@@ -57,7 +57,7 @@ Brownfield codebase mapped on 2026-12-25 in `.planning/codebase/`:
 7. **Admin Data Layer (`@tanstack/query-core`)**
    - Wrap `@tanstack/query-core` in a lightweight, in-memory-only Solid helper for `/admin` queries/mutations (replacing ad-hoc `fetch` + `AbortController` + `refreshToken` plumbing across admin pages).
 
-8. **Fast, Meaningful Test Pyramid**
+8. **Fast, Meaningful Test Pyramid** — ✓ Phase 1, except the browser-contract completeness tests, which come with the API split
    - Split and document a fast pure-Node unit test command (`pnpm test:unit`) separate from jsdom/DB/integration/a11y suites (`pnpm test:integration`, `pnpm test`), measuring and recording comparable before/after timings.
    - Break up monolithic `HomePage.test.tsx` (1,286 lines) into focused suites, add browser-contract completeness tests, and preserve SSR/client hydration parity (`App.hydration.test.tsx`) and `axe-core` WCAG checks.
 
@@ -90,7 +90,10 @@ Brownfield codebase mapped on 2026-12-25 in `.planning/codebase/`:
 | Run pre-roadmap technical research                                        | De-risks Drizzle v1 + Better Auth, Effect v4 `HttpApi` on Workers, Alchemy v2 service/rate-limit/observability APIs, and OTLP flusher patterns    | Adopted |
 | Include TanStack Query for admin, OTLP tracing and the adjacent bug fixes | Chosen by the user at the requirements gate on 2026-12-25                                                                                         | Adopted |
 | Standard GSD workflow profile                                             | Interactive phase checkpoints, 5–8 phases, plan checking & verification enabled                                                                   | Adopted |
+| Name integration tests `*.integration.test.ts(x)`                         | Decided for Phase 1: every other test file is a unit test in Node, and later phases add tests by this rule                                        | Adopted |
 
 ---
+
+_Last updated: 2026-12-26 after Phase 1_
 
 _Initialized: 2026-12-25 via `/gsd-new-project`_
