@@ -1,6 +1,6 @@
-import { cleanup, render, waitFor } from "@solidjs/testing-library";
+import { render, waitFor } from "@solidjs/testing-library";
 import { createSignal, flush } from "solid-js";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   DEFAULT_LOCALE,
   DICTIONARIES,
@@ -40,13 +40,6 @@ function collectLeafKeys(record: Record<string, unknown>, prefix = ""): string[]
 
   return keys.toSorted();
 }
-
-afterEach(() => {
-  cleanup();
-  flush();
-  document.documentElement.lang = "";
-  document.documentElement.dir = "";
-});
 
 describe("locale configuration & normalization", () => {
   it("defines expected supported locales, default locale, and metadata", () => {

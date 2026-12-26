@@ -1,5 +1,3 @@
-// @vitest-environment node
-
 import type { ImagesBinding, R2Bucket, R2Object, R2ObjectBody } from "@cloudflare/workers-types";
 import type { APIEvent } from "./api/types.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";

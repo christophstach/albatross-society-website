@@ -28,26 +28,28 @@
 
 ## Commands
 
-| Script              | Underlying Command                                                                                | Purpose                                                            |
-| ------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `pnpm dev`          | `pnpm --filter @albatross/infra dev`                                                              | Start local Alchemy + `workerd` dev server with live bindings      |
-| `pnpm dev:web`      | `pnpm --filter @albatross/web dev`                                                                | Start local Vite + SolidJS SSR dev server                          |
-| `pnpm build`        | `pnpm --filter @albatross/web build`                                                              | Build production client and SSR bundles (`apps/web/dist/`)         |
-| `pnpm preview`      | `pnpm --filter @albatross/web preview`                                                            | Preview the production build locally                               |
-| `pnpm infra:plan`   | `pnpm --filter @albatross/infra plan`                                                             | Preview Alchemy Cloudflare infrastructure changes                  |
-| `pnpm infra:dev`    | `pnpm --filter @albatross/infra dev`                                                              | Run Alchemy infrastructure in dev mode (`workerd`)                 |
-| `pnpm deploy`       | `pnpm --filter @albatross/infra deploy`                                                           | Deploy application and Cloudflare resources via Alchemy            |
-| `pnpm destroy`      | `pnpm --filter @albatross/infra destroy`                                                          | Tear down Alchemy-managed resources                                |
-| `pnpm db:generate`  | `pnpm --filter @albatross/web db:generate`                                                        | Generate Drizzle SQL migrations                                    |
-| `pnpm db:studio`    | `pnpm --filter @albatross/web db:studio`                                                          | Open Drizzle Studio                                                |
-| `pnpm format`       | `oxfmt`                                                                                           | Format repository files                                            |
-| `pnpm format:check` | `oxfmt --check`                                                                                   | Verify formatting without modifying files                          |
-| `pnpm lint`         | `oxlint --type-aware --deny-warnings`                                                             | Type-aware lint (including `jsx-a11y`)                             |
-| `pnpm lint:design`  | `designmd lint --format=markdown DESIGN.md`                                                       | Validate `DESIGN.md` tokens, references, and WCAG contrast         |
-| `pnpm lint:fix`     | `oxlint --type-aware --fix`                                                                       | Auto-fix safe lint issues                                          |
-| `pnpm typecheck`    | `pnpm -r typecheck`                                                                               | Run strict TypeScript 7 + `@effect/tsgo` typechecking              |
-| `pnpm test`         | `pnpm --filter @albatross/web test`                                                               | Execute Vitest unit, component, and `axe-core` WCAG tests          |
-| `pnpm check`        | `pnpm format:check && pnpm lint && pnpm lint:design && pnpm typecheck && pnpm test && pnpm build` | Run all formatting, lint, design, typecheck, test, and build gates |
+| Script                  | Underlying Command                                                                                | Purpose                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `pnpm dev`              | `pnpm --filter @albatross/infra dev`                                                              | Start local Alchemy + `workerd` dev server with live bindings        |
+| `pnpm dev:web`          | `pnpm --filter @albatross/web dev`                                                                | Start local Vite + SolidJS SSR dev server                            |
+| `pnpm build`            | `pnpm --filter @albatross/web build`                                                              | Build production client and SSR bundles (`apps/web/dist/`)           |
+| `pnpm preview`          | `pnpm --filter @albatross/web preview`                                                            | Preview the production build locally                                 |
+| `pnpm infra:plan`       | `pnpm --filter @albatross/infra plan`                                                             | Preview Alchemy Cloudflare infrastructure changes                    |
+| `pnpm infra:dev`        | `pnpm --filter @albatross/infra dev`                                                              | Run Alchemy infrastructure in dev mode (`workerd`)                   |
+| `pnpm deploy`           | `pnpm --filter @albatross/infra deploy`                                                           | Deploy application and Cloudflare resources via Alchemy              |
+| `pnpm destroy`          | `pnpm --filter @albatross/infra destroy`                                                          | Tear down Alchemy-managed resources                                  |
+| `pnpm db:generate`      | `pnpm --filter @albatross/web db:generate`                                                        | Generate Drizzle SQL migrations                                      |
+| `pnpm db:studio`        | `pnpm --filter @albatross/web db:studio`                                                          | Open Drizzle Studio                                                  |
+| `pnpm format`           | `oxfmt`                                                                                           | Format repository files                                              |
+| `pnpm format:check`     | `oxfmt --check`                                                                                   | Verify formatting without modifying files                            |
+| `pnpm lint`             | `oxlint --type-aware --deny-warnings`                                                             | Type-aware lint (including `jsx-a11y`)                               |
+| `pnpm lint:design`      | `designmd lint --format=markdown DESIGN.md`                                                       | Validate `DESIGN.md` tokens, references, and WCAG contrast           |
+| `pnpm lint:fix`         | `oxlint --type-aware --fix`                                                                       | Auto-fix safe lint issues                                            |
+| `pnpm typecheck`        | `pnpm -r typecheck`                                                                               | Run strict TypeScript 7 + `@effect/tsgo` typechecking                |
+| `pnpm test`             | `pnpm --filter @albatross/web test`                                                               | Run every unit and integration test                                  |
+| `pnpm test:unit`        | `pnpm --filter @albatross/web test:unit`                                                          | Run unit tests: pure logic in Node without jsdom, database or server |
+| `pnpm test:integration` | `pnpm --filter @albatross/web test:integration`                                                   | Run database, route, component, hydration and `axe-core` WCAG tests  |
+| `pnpm check`            | `pnpm format:check && pnpm lint && pnpm lint:design && pnpm typecheck && pnpm test && pnpm build` | Run all formatting, lint, design, typecheck, test, and build gates   |
 
 ## Coding & Architecture Rules
 
@@ -80,7 +82,7 @@
 - Enforce strict CSP (`default-src 'self'`, per-request script nonce via `event.nonce`, `object-src 'none'`, `base-uri 'none'`) and security headers in both `apps/web/src/middleware.ts` and `apps/web/public/_headers`.
 - Serve `X-Robots-Tag: noindex, nofollow` and `Disallow: /` in `/robots.txt` for all non-production stages (`staging`, `preview`, `dev`, `*.workers.dev`).
 - Every page route must render `<SeoHead>` (`apps/web/src/lib/SeoHead.tsx`, backed by `useHead`) with a unique title, description, canonical URL, `hreflang` alternates, Open Graph / Twitter cards, and Schema.org JSON-LD.
-- Maintain a single `<h1>` per page, proper landmarks (`<header>`, `<nav>`, `<main>`, `<footer>`), skip-to-content link, `:focus-visible` indicators, WCAG 2.2 AA contrast, and passing `axe-core` route checks (`apps/web/src/pages/a11y.test.tsx`).
+- Maintain a single `<h1>` per page, proper landmarks (`<header>`, `<nav>`, `<main>`, `<footer>`), skip-to-content link, `:focus-visible` indicators, WCAG 2.2 AA contrast, and passing `axe-core` route checks (`apps/web/src/pages/a11y.integration.test.tsx`).
 
 ### Internationalization (i18n) Rules
 

@@ -21,6 +21,8 @@
     "lint:fix": "oxlint --type-aware --fix",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm --filter @albatross/web test",
+    "test:unit": "pnpm --filter @albatross/web test:unit",
+    "test:integration": "pnpm --filter @albatross/web test:integration",
     "check": "pnpm format:check && pnpm lint && pnpm lint:design && pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {

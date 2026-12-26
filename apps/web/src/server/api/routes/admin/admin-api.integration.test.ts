@@ -1,5 +1,3 @@
-// @vitest-environment node
-
 import type { APIEvent } from "../../types.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ACROSS_IBERIA_JOURNEY } from "../../../../content/journeys/index.ts";

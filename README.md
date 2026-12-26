@@ -70,24 +70,26 @@ pnpm check
 
 ## Scripts
 
-| Command             | Description                                                                 |
-| ------------------- | --------------------------------------------------------------------------- |
-| `pnpm dev`          | Start local Alchemy + `workerd` dev server with live Worker bindings        |
-| `pnpm dev:web`      | Start local Vite + SolidJS SSR dev server without Worker bindings           |
-| `pnpm build`        | Build production client and SSR bundles (`apps/web/dist/`)                  |
-| `pnpm preview`      | Preview the built production app locally                                    |
-| `pnpm infra:plan`   | Preview Cloudflare infrastructure changes with Alchemy                      |
-| `pnpm infra:dev`    | Run Alchemy infrastructure in dev mode (`workerd`)                          |
-| `pnpm deploy`       | Deploy the Worker and Cloudflare resources via Alchemy                      |
-| `pnpm destroy`      | Destroy Alchemy-managed Cloudflare resources                                |
-| `pnpm check`        | Run `format:check`, `lint`, `lint:design`, `typecheck`, `test`, and `build` |
-| `pnpm format`       | Format files with `oxfmt`                                                   |
-| `pnpm format:check` | Check formatting with `oxfmt --check`                                       |
-| `pnpm lint`         | Type-aware lint with `oxlint --type-aware --deny-warnings`                  |
-| `pnpm lint:design`  | Validate `DESIGN.md` with `@google/design.md` (`designmd lint`)             |
-| `pnpm lint:fix`     | Auto-fix lint issues with `oxlint --type-aware --fix`                       |
-| `pnpm typecheck`    | Run strict TypeScript 7 + `@effect/tsgo` checks across workspaces           |
-| `pnpm test`         | Run Vitest unit, component, script, and `axe-core` WCAG tests               |
+| Command                 | Description                                                                 |
+| ----------------------- | --------------------------------------------------------------------------- |
+| `pnpm dev`              | Start local Alchemy + `workerd` dev server with live Worker bindings        |
+| `pnpm dev:web`          | Start local Vite + SolidJS SSR dev server without Worker bindings           |
+| `pnpm build`            | Build production client and SSR bundles (`apps/web/dist/`)                  |
+| `pnpm preview`          | Preview the built production app locally                                    |
+| `pnpm infra:plan`       | Preview Cloudflare infrastructure changes with Alchemy                      |
+| `pnpm infra:dev`        | Run Alchemy infrastructure in dev mode (`workerd`)                          |
+| `pnpm deploy`           | Deploy the Worker and Cloudflare resources via Alchemy                      |
+| `pnpm destroy`          | Destroy Alchemy-managed Cloudflare resources                                |
+| `pnpm check`            | Run `format:check`, `lint`, `lint:design`, `typecheck`, `test`, and `build` |
+| `pnpm format`           | Format files with `oxfmt`                                                   |
+| `pnpm format:check`     | Check formatting with `oxfmt --check`                                       |
+| `pnpm lint`             | Type-aware lint with `oxlint --type-aware --deny-warnings`                  |
+| `pnpm lint:design`      | Validate `DESIGN.md` with `@google/design.md` (`designmd lint`)             |
+| `pnpm lint:fix`         | Auto-fix lint issues with `oxlint --type-aware --fix`                       |
+| `pnpm typecheck`        | Run strict TypeScript 7 + `@effect/tsgo` checks across workspaces           |
+| `pnpm test`             | Run every unit and integration test                                         |
+| `pnpm test:unit`        | Run unit tests: pure logic in Node without jsdom, database or server        |
+| `pnpm test:integration` | Run database, route, component, hydration and `axe-core` WCAG tests         |
 
 ## CI/CD (GitHub Actions)
 

@@ -1,6 +1,6 @@
-import { cleanup, fireEvent, render, waitFor } from "@solidjs/testing-library";
+import { fireEvent, render, waitFor } from "@solidjs/testing-library";
 import { createSignal, flush } from "solid-js";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ACROSS_IBERIA_JOURNEY } from "../../content/journeys/across-iberia";
 import type { MediaImage } from "../../content/media";
 import AdminDashboardPage from "../../pages/admin/AdminDashboardPage";
@@ -57,13 +57,6 @@ function jsonResponse(body: unknown, status = 200): Response {
     headers: { "Content-Type": "application/json" },
   });
 }
-
-afterEach(() => {
-  cleanup();
-  flush();
-  vi.restoreAllMocks();
-  window.history.replaceState(null, "", "/");
-});
 
 describe("AdminShell", () => {
   it("renders navigation, user info, and children when authenticated", async () => {

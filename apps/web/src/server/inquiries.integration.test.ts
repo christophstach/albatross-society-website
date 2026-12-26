@@ -1,5 +1,3 @@
-// @vitest-environment node
-
 import type { D1Database } from "@cloudflare/workers-types";
 import type { APIEvent } from "./api/types.ts";
 import { describe, expect, it, vi } from "vitest";

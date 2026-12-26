@@ -13,8 +13,41 @@ export default defineConfig({
     },
   },
   test: {
-    environment: "jsdom",
     passWithNoTests: true,
-    include: ["src/**/*.{test,spec}.{ts,tsx}"],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "unit",
+          environment: "node",
+          isolate: false,
+          include: ["src/**/*.{test,spec}.{ts,tsx}"],
+          exclude: ["src/**/*.integration.{test,spec}.{ts,tsx}"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "integration-node",
+          environment: "node",
+          // `vmThreads` keeps `vi.mock` separate per file, which the shared jsdom project cannot do.
+          pool: "vmThreads",
+          include: ["src/**/*.integration.{test,spec}.ts"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "integration-dom",
+          environment: "jsdom",
+          isolate: false,
+          include: ["src/**/*.integration.{test,spec}.tsx"],
+          setupFiles: ["./src/dom-test-setup.ts"],
+          restoreMocks: true,
+          unstubEnvs: true,
+          unstubGlobals: true,
+        },
+      },
+    ],
   },
 });

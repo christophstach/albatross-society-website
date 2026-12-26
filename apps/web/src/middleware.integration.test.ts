@@ -1,5 +1,3 @@
-// @vitest-environment node
-
 import type { StartRequestEvent } from "@solidjs/vite-plugin";
 import { describe, expect, it } from "vitest";
 import middlewares from "./middleware.ts";

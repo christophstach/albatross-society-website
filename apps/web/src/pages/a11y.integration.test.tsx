@@ -1,7 +1,7 @@
-import { cleanup, render } from "@solidjs/testing-library";
+import { render } from "@solidjs/testing-library";
 import axe from "axe-core";
 import { flush, type Component } from "solid-js";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
 import { I18nProvider, type Locale } from "../i18n";
@@ -13,11 +13,6 @@ import NotFoundPage from "./NotFoundPage";
 import PrivacyPage from "./PrivacyPage";
 import JourneyDetailPage from "./journeys/JourneyDetailPage";
 import JourneysPage from "./journeys/JourneysPage";
-
-afterEach(() => {
-  cleanup();
-  flush();
-});
 
 async function expectNoAxeViolations(Page: Component, locale: Locale = "en") {
   const { container } = render(() => (

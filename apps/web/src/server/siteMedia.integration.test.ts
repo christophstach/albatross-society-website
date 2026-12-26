@@ -1,5 +1,3 @@
-// @vitest-environment node
-
 import type { APIEvent } from "./api/types.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {

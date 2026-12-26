@@ -17,12 +17,7 @@ import {
   useJourneys,
   usePublishedJourneys,
 } from "../lib/journeysStore";
-import {
-  resetSiteMediaStoreForTests,
-  resolveMediaAlt,
-  useSiteMedia,
-  useSiteMediaSlot,
-} from "../lib/siteMediaStore";
+import { resolveMediaAlt, useSiteMedia, useSiteMediaSlot } from "../lib/siteMediaStore";
 import NotFoundPage from "./NotFoundPage";
 import AboutPage from "./AboutPage";
 import AdminLoginPage from "./admin/AdminLoginPage";
@@ -34,17 +29,6 @@ import JourneysPage from "./journeys/JourneysPage";
 import PrivacyPage from "./PrivacyPage";
 import { createAppRouter } from "../router";
 import { GET as getSitemap } from "../server/api/sitemap.ts";
-
-afterEach(() => {
-  cleanup();
-  flush();
-  resetJourneysCacheForTests();
-  resetSiteMediaStoreForTests();
-  vi.restoreAllMocks();
-  document.documentElement.lang = "";
-  document.documentElement.dir = "";
-  window.history.replaceState(null, "", "/");
-});
 
 function readHeadAlternates(): Array<{ hreflang: string | null; href: string | null }> {
   return Array.from(document.head.querySelectorAll('link[rel="alternate"][hreflang]')).map(
