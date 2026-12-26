@@ -104,7 +104,7 @@ pnpm --filter @albatross/web exec vitest --project unit   # watch the unit tests
 
 Open **Actions → [Deploy](./.github/workflows/deploy.yml) → Run workflow**. Choose `main`, select `production` (default) or `staging` and click **Run workflow**. Manual deployments work even when automatic deployments are paused.
 
-Every run includes `pnpm check` and a production build. Pull requests targeting `main` only run checks. Pushes to `main` deploy staging unless paused. Only a manual run on `main` can deploy production.
+[CI](./.github/workflows/ci.yml) runs `pnpm check`, which includes a build, on pull requests and never deploys. Deploy runs the same check once per push to `main` and once per manual run, and deploys only if it passes. Pushes to `main` deploy staging unless paused, and the check still runs while paused. Only a manual run on `main` can deploy production.
 
 | Alchemy stage | Worker                              | D1 database                    | R2 bucket                         |
 | ------------- | ----------------------------------- | ------------------------------ | --------------------------------- |

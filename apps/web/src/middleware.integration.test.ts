@@ -1,5 +1,7 @@
 import type { StartRequestEvent } from "@solidjs/vite-plugin";
+import { commitEventResponse } from "@solidjs/web";
 import { describe, expect, it } from "vitest";
+import { SUPPORTED_LOCALES, localizePath } from "./i18n/index.ts";
 import middlewares from "./middleware.ts";
 
 const securityAndRobotsMiddleware = middlewares[0]!;
@@ -63,6 +65,57 @@ describe("security and non-production indexing middleware", () => {
     expect(robotsResponse.status).toBe(200);
     expect(robotsResponse.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
     expect(await robotsResponse.text()).toBe("User-agent: *\nDisallow: /\n");
+  });
+
+  it.each(SUPPORTED_LOCALES)("sends one policy with a fresh nonce per %s page", async (locale) => {
+    const request = async (host: string, stage: string) => {
+      const url = new URL(localizePath("/journeys", locale), host).href;
+      const event = createStartEvent(url, { ALCHEMY_STAGE: stage, VITE_DEPLOY_STAGE: stage });
+      const page = await securityAndRobotsMiddleware(
+        event,
+        async () => new Response("<!doctype html>", { headers: { "Content-Type": "text/html" } }),
+      );
+      const { headers } = commitEventResponse(page, event);
+      const policy = headers.get("Content-Security-Policy") ?? "";
+      // Several policies would arrive joined in one value, repeating every directive.
+      expect(policy.match(/default-src/g)).toHaveLength(1);
+      const nonces = [...policy.matchAll(/'nonce-([^']+)'/g)].map((match) => match[1]);
+      expect(nonces).toEqual([event.locals.cspNonce]);
+      return { nonce: nonces[0], robots: headers.get("X-Robots-Tag") };
+    };
+
+    const first = await request("https://albatross-society.com", "production");
+    const second = await request("https://albatross-society.com", "production");
+    const staging = await request("https://staging.albatross-society.com", "staging");
+    expect(new Set([first.nonce, second.nonce, staging.nonce]).size).toBe(3);
+    expect([first.robots, second.robots, staging.robots]).toEqual([
+      null,
+      null,
+      "noindex, nofollow",
+    ]);
+  });
+
+  it("keeps the single static policy of an asset forwarded by the Worker", async () => {
+    const event = createStartEvent(
+      "https://staging.albatross-society.com/images/og/covers/journeys-v1/missing.webp.jpg",
+      { ALCHEMY_STAGE: "staging" },
+    );
+    const policy = "default-src 'self'; script-src 'none'";
+    const asset = await securityAndRobotsMiddleware(
+      event,
+      async () =>
+        new Response("cover", {
+          headers: {
+            "Content-Type": "image/jpeg",
+            "Content-Security-Policy": policy,
+            "X-Robots-Tag": "noindex, nofollow",
+          },
+        }),
+    );
+
+    const { headers } = commitEventResponse(asset, event);
+    expect(headers.get("Content-Security-Policy")).toBe(policy);
+    expect(headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
   });
 
   it("allows indexing and serves sitemap directive on production /robots.txt", async () => {

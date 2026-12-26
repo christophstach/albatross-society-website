@@ -19,7 +19,7 @@ See proposal.md for motivation. `ci.yml` and the `check` job in `deploy.yml` bot
 
 ### Keep the release check in `deploy.yml`
 
-Remove the `push` trigger from `ci.yml`, leaving it as the pull request check. The `check` job in `deploy.yml` already blocks deployment and runs even when `DEPLOY_PAUSED` is set. Removing that job instead would let deployment start before a separate workflow finished.
+Remove the `push` trigger from `ci.yml`, leaving it as the pull request check. The `check` job in `deploy.yml` already blocks deployment and runs even when `DEPLOY_PAUSED` is set. Removing that job instead would let deployment start before a separate workflow finished. The job uses the same production stage and site address as the pull request check, so direct pushes also test that configuration.
 
 Branch protection may name the CI job as a required check. It still runs on pull requests, so its job name stays unchanged.
 

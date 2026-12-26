@@ -48,6 +48,10 @@ jobs:
 
       - name: Check formatting, lint, typecheck, test, and build
         run: pnpm check
+        env:
+          VITE_DEPLOY_STAGE: production
+          SITE_URL: ${{ vars.SITE_URL }}
+          VITE_SITE_URL: ${{ vars.SITE_URL }}
 
   deploy:
     name: Deploy (${{ inputs.stage || 'staging' }})
