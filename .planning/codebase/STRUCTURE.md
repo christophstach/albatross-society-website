@@ -161,7 +161,7 @@ albatross-society-website/
 
 - `apps/web/src/App.hydration.integration.test.tsx`: SSR-to-client hydration integrity tests.
 - `apps/web/src/middleware.integration.test.ts`: Security header, CSP nonce, robots, and middleware chain tests.
-- `apps/web/src/pages/a11y.integration.test.tsx`: Automated `axe-core` WCAG accessibility checks across public and admin pages.
+- `apps/web/src/pages/a11y.integration.test.tsx`: Automated `axe-core` WCAG accessibility checks across public pages.
 - `apps/web/src/server/api/routes/admin/admin-api.integration.test.ts`: Admin HTTP endpoint integration tests.
 - `apps/web/src/server/*.test.ts`: Unit tests for `deployment`, `env`, `inquiries`, `journeys`, `media`, `preview`, `siteMedia`.
 - `apps/web/src/server/*.integration.test.ts`: Database, bucket and route tests for `auth`, `inquiries`, `journeys`, `media`, `preview`, `siteMedia`.

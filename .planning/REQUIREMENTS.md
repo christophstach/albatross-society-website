@@ -7,9 +7,9 @@
 
 ### Tests
 
-- [ ] **TEST-01**: A developer can run `pnpm test:unit` for pure logic in Node, without jsdom, a database or a server
-- [ ] **TEST-02**: `pnpm test:integration` runs the remaining suites, and `pnpm test` still runs everything in CI
-- [ ] **TEST-03**: Before and after timings for the unit command and the full suite are recorded, split into setup and test time
+- [x] **TEST-01**: A developer can run `pnpm test:unit` for pure logic in Node, without jsdom, a database or a server
+- [x] **TEST-02**: `pnpm test:integration` runs the remaining suites, and `pnpm test` still runs everything in CI
+- [x] **TEST-03**: Before and after timings for the unit command and the full suite are recorded, split into setup and test time
 - [x] **TEST-04**: `HomePage.test.tsx` is split into focused suites next to the code they cover, keeping every unique regression check
 
 ### Database
@@ -94,9 +94,9 @@
 
 | Requirement | Phase   | Status   |
 | ----------- | ------- | -------- |
-| TEST-01     | Phase 1 | Pending  |
-| TEST-02     | Phase 1 | Pending  |
-| TEST-03     | Phase 1 | Pending  |
+| TEST-01     | Phase 1 | Complete |
+| TEST-02     | Phase 1 | Complete |
+| TEST-03     | Phase 1 | Complete |
 | TEST-04     | Phase 1 | Complete |
 | DATA-01     | Phase 2 | Pending  |
 | DATA-02     | Phase 2 | Pending  |
