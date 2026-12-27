@@ -25,4 +25,4 @@
 
 - [x] 4.1 Document migration generation, the folder layout and recovery in the README, and verify each command as written
 - [x] 4.2 Run `pnpm check` and `pnpm dev`, and verify that local migrations apply and the site loads
-- [ ] 4.3 After approval to deploy, record a restore point, deploy staging, and verify eight applied rows, unchanged data counts and existing sessions
+- [x] 4.3 After approval to deploy, record a restore point, deploy staging, and verify eight applied rows, unchanged data counts and existing sessions (restore point 2026-12-27T13:16:36Z; rows, data and sign-in confirmed by the maintainer on staging on 2026-12-27)

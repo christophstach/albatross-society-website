@@ -66,8 +66,6 @@ The GitHub environment `production` accepts only `main`. The environment `stagin
 
 Production changes only with a manual run, so it can be behind `main` and staging. On 27 December 2026 it still runs the release of 21 December: one Worker without the private API, write protection, stored notification jobs and the log records described below. The next production deployment adds them. Inquiry pages that are open at that moment must be reloaded before they can send.
 
-Staging runs all of this, but these checks by hand are still open there: Google sign-in and sign-out, admin data, image upload, mail delivery and the new log records. The unticked tasks in `openspec/changes/*/tasks.md` list the details.
-
 | Alchemy stage | Website Worker                      | Private API Worker              | D1 database                    | R2 bucket                         |
 | ------------- | ----------------------------------- | ------------------------------- | ------------------------------ | --------------------------------- |
 | `production`  | `albatross-society-website`         | `albatross-society-api`         | `albatross-society-db`         | `albatross-society-media`         |

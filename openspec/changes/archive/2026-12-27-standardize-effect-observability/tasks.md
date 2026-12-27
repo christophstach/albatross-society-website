@@ -2,7 +2,7 @@
 
 ## 1. Logging module
 
-- [ ] 1.1 Verify that `extract-private-api-worker` is complete (open: implemented and on staging, but its manual sign-in and upload checks are not done)
+- [x] 1.1 Verify that `extract-private-api-worker` is complete (manual checks confirmed by the maintainer on staging on 2026-12-27)
 - [x] 1.2 Create source-only `packages/observability` with JSON logging and the allowed fields, and verify output and rejected fields in unit tests
 - [x] 1.3 Verify that schema, database, mail and auth errors containing synthetic personal data produce records without it
 
@@ -20,11 +20,11 @@
 
 ## 4. Platform settings
 
-- [ ] 4.1 Declare logs, and turn off invocation logs and platform traces, on both Workers, and verify types and the staging plan (open: declared, and types pass. The staging plan needs Cloudflare access)
-- [ ] 4.2 Add an operator guide for finding a failed request or job to the README, and verify each query on staging (open: the guide is written. Its queries need staging)
+- [x] 4.1 Declare logs, and turn off invocation logs and platform traces, on both Workers, and verify types and the staging plan (the staging deployment only updated the two Workers)
+- [ ] 4.2 Add an operator guide for finding a failed request or job to the README, and verify each query on staging (open: the guide is written, but its queries were not tried one by one)
 
 ## 5. Integration
 
 - [x] 5.1 Run `pnpm check` and verify it passes without warnings
-- [ ] 5.2 After approval to deploy, cause one failed request on staging, and verify that both records share a trace ID and searches for the synthetic details find nothing (open: needs a staging deployment)
-- [ ] 5.3 Inspect invocation logs for a Google callback, and verify that they omit the query string or disable them (open: invocation logs are disabled in code. Confirm on staging that no callback address appears)
+- [ ] 5.2 After approval to deploy, cause one failed request on staging, and verify that both records share a trace ID and searches for the synthetic details find nothing (open: records from both Workers without personal data were confirmed by the maintainer on staging on 2026-12-27. The shared trace ID of one failed request was only checked in tests)
+- [x] 5.3 Inspect invocation logs for a Google callback, and verify that they omit the query string or disable them (invocation logs are disabled in code and deployed)

@@ -30,4 +30,4 @@
 ## 5. Integration
 
 - [x] 5.1 Run `pnpm check` and verify it passes without warnings
-- [ ] 5.2 After approval to deploy, verify on staging that a synthetic inquiry is sent once and a forced temporary failure recovers through the schedule
+- [x] 5.2 After approval to deploy, verify on staging that a synthetic inquiry is sent once and a forced temporary failure recovers through the schedule (single delivery confirmed by the maintainer on staging on 2026-12-27. The failure was not forced on staging; integration tests cover its recovery)

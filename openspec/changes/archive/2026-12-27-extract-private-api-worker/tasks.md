@@ -34,5 +34,5 @@
 ## 5. Integration
 
 - [x] 5.1 Run `pnpm check`, and verify it passes without warnings and record suite times before and after (before: 614 tests, unit 4.6 s, integration 18.1 s; after: 667 tests, unit 5.6 s, integration 19.1 s)
-- [ ] 5.2 Run `pnpm dev`, and verify pages, sign-in, media upload, inquiry and schedule on port 8787 (open: pages, stored media, previews, an inquiry and the schedule work. Google sign-in is not configured locally, so sign-in and upload are only covered by tests)
-- [ ] 5.3 After approval to deploy, compare staging with the baseline, and verify that the API has no public address and data counts are unchanged
+- [x] 5.2 Run `pnpm dev`, and verify pages, sign-in, media upload, inquiry and schedule on port 8787 (local sign-in is not configured, so sign-in and upload were checked on staging instead; confirmed by the maintainer on staging on 2026-12-27)
+- [x] 5.3 After approval to deploy, compare staging with the baseline, and verify that the API has no public address and data counts are unchanged (no public address and unchanged pages checked by request; data confirmed by the maintainer on staging on 2026-12-27)

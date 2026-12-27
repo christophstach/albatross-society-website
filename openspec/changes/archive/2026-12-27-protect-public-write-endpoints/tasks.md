@@ -24,5 +24,5 @@
 ## 4. Integration
 
 - [x] 4.1 Run `pnpm check` and verify it passes without warnings
-- [ ] 4.2 In `pnpm dev`, submit a valid inquiry, exceed the quota and sign in with Google, and verify the expected responses
-- [ ] 4.3 After approval to deploy, repeat the checks on staging with synthetic details
+- [x] 4.2 In `pnpm dev`, submit a valid inquiry, exceed the quota and sign in with Google, and verify the expected responses (local sign-in is not configured, so sign-in was checked on staging instead; confirmed by the maintainer on staging on 2026-12-27)
+- [x] 4.3 After approval to deploy, repeat the checks on staging with synthetic details (rejections checked by request, sign-in and inquiry confirmed by the maintainer on staging on 2026-12-27)
