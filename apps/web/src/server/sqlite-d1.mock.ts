@@ -9,10 +9,11 @@ export function createSqliteD1() {
   for (const { sql } of migrations) db.exec(sql);
 
   const DB = {
-    async batch(statements: { run: () => Promise<unknown> }[]) {
+    /** One transaction, like D1. It runs without a pause, so no other query can join it. */
+    async batch(statements: { execute: () => unknown }[]) {
       db.exec("BEGIN");
       try {
-        const results = await Promise.all(statements.map((statement) => statement.run()));
+        const results = statements.map((statement) => statement.execute());
         db.exec("COMMIT");
         return results;
       } catch (error) {
@@ -24,12 +25,14 @@ export function createSqliteD1() {
       const statement = db.prepare(sql);
       return {
         bind(...values: SQLInputValue[]) {
+          const execute = () => ({ success: true, meta: {}, results: statement.all(...values) });
           return {
+            execute,
             async raw() {
               return statement.all(...values).map((row) => Object.values(row));
             },
             async all() {
-              return { results: statement.all(...values) };
+              return execute();
             },
             async run() {
               return { success: true, meta: statement.run(...values) };

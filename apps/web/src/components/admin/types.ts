@@ -38,6 +38,12 @@ export interface AdminSiteMediaSlotDto {
 
 export type AdminInquiryStatus = "new" | "contacted" | "archived";
 
+export interface AdminNotificationDto {
+  readonly state: "pending" | "sending" | "sent" | "uncertain" | "failed";
+  readonly attempts: number;
+  readonly lastError: string | null;
+}
+
 export interface AdminInquiryDto {
   readonly id: string;
   readonly name: string;
@@ -51,4 +57,6 @@ export interface AdminInquiryDto {
   readonly adminNotes: string;
   readonly createdAt: string;
   readonly updatedAt: string;
+  /** Null for inquiries from before notifications were tracked. */
+  readonly notification: AdminNotificationDto | null;
 }

@@ -51,6 +51,7 @@ pnpm check
 │   │   ├── Document.tsx    # Root HTML shell (SSR lang, Fontsource preloads, nonce script)
 │   │   ├── App.tsx         # Root TanStack <RouterProvider />
 │   │   ├── router.tsx      # TanStack Solid Router factory
+│   │   ├── worker.ts       # Deployed Worker entry: website handler plus scheduled notifications
 │   │   ├── middleware.ts   # Nonce CSP, security/noindex headers, /robots.txt, auth, API router
 │   │   ├── routes/         # TanStack file-based routes (en, zh-hans, zh-hant, admin)
 │   │   ├── pages/          # Shared page components & axe-core WCAG tests
@@ -189,7 +190,25 @@ For local sign-in, set `ADMIN_EMAILS`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SEC
 
 Before deploying either stage, onboard the sending domain for `concierge@albatross-society.com` in Cloudflare Email Service and verify the destination defined by `inquiryRecipient` in `apps/web/src/server/approved-admins.ts`. Preserve existing inbound mail routing. Alchemy restricts the `INQUIRY_EMAIL` Worker binding to that one destination. Enable the recipient in `ADMIN_EMAILS` for dashboard access.
 
-Both stages send live notifications. Test with synthetic contact details on staging and check the inbox, Reply-To and View Inquiry link after signing in. The website confirms the D1 save independently of delivery. If an alert is missing, check the admin inquiry list and Worker logs. Failed sends are logged without customer data and are not retried.
+Both stages send live notifications. Test with synthetic contact details on staging and check the inbox, Reply-To and View Inquiry link after signing in. The website confirms the D1 save independently of delivery.
+
+Each new inquiry is saved together with one job in `inquiry_notifications`. The website makes the first attempt right after the submission. Every five minutes, the Worker's `scheduled` handler processes up to 20 due jobs, including any that were never attempted.
+
+| Result                                                                                                                                                           | Job state   | What happens next                                                  |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------ |
+| Cloudflare returns a message ID                                                                                                                                  | `sent`      | Nothing                                                            |
+| `E_RATE_LIMIT_EXCEEDED`, `E_DAILY_LIMIT_EXCEEDED`, `E_EMAIL_SENDING_NOT_READY`, `E_INTERNAL_SERVER_ERROR`, `MAIL_BINDING_MISSING` or `INQUIRY_UNREADABLE`        | `pending`   | Retry after 1 min, 5 min, 30 min, 2 h, 8 h and 24 h, then `failed` |
+| Any other Cloudflare code, or `INVALID_MESSAGE`                                                                                                                  | `failed`    | No retry                                                           |
+| No answer within 10 seconds (`TIMEOUT`), no code (`UNKNOWN_ERROR`), no message ID (`MESSAGE_ID_MISSING`), or interrupted for more than 5 minutes (`INTERRUPTED`) | `uncertain` | No retry, because the email may have arrived                       |
+
+The admin inquiry list marks these two outcomes:
+
+- **Notification unconfirmed:** Search the mailbox for the traveler's name. Whether or not the email arrived, handle the inquiry from the list and update its status.
+- **Notification failed:** No email was sent. Handle the inquiry from the list and fix the cause shown by the code.
+
+Both are also logged with only the job ID, attempt, state and code. The job ID is the inquiry ID. There is no resend button. Inquiries from before this feature have no job and are never sent again. The code `UNREADABLE_JOB` means the job row itself is damaged.
+
+`pnpm dev` simulates mail and writes each message to `infra/.alchemy/local/email/`. It also runs the schedule. To run it at once, open `http://localhost:8787/cdn-cgi/local/scheduled`.
 
 ## Write protection
 

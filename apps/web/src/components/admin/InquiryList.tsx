@@ -18,6 +18,26 @@ const STATUS_OPTIONS: readonly { readonly value: AdminInquiryStatus; readonly la
   { value: "archived", label: "Archived" },
 ];
 
+/** Only outcomes that need a person. Everything else resolves itself. */
+const NOTIFICATION_PROBLEMS = {
+  uncertain: {
+    label: "Notification unconfirmed",
+    alert: "admin-alert admin-alert--warning",
+    help: "The email about this inquiry may not have arrived, and it will not be sent again automatically. Check the mailbox, then follow up and update the status below.",
+  },
+  failed: {
+    label: "Notification failed",
+    alert: "admin-alert admin-alert--error",
+    help: "The email about this inquiry was not sent, and no further attempts will be made. Follow up from here and update the status below.",
+  },
+} as const;
+
+function findNotificationProblem({ notification }: AdminInquiryDto) {
+  if (notification?.state !== "uncertain" && notification?.state !== "failed") return undefined;
+  const { state, attempts, lastError } = notification;
+  return { ...NOTIFICATION_PROBLEMS[state], state, attempts, code: lastError ?? "none" };
+}
+
 function handleBeforeUnload(event: BeforeUnloadEvent): void {
   event.preventDefault();
 }
@@ -339,10 +359,14 @@ export function InquiryList() {
         return;
       }
 
-      const payload = (await response.json()) as { inquiry?: AdminInquiryDto };
+      const payload = (await response.json()) as {
+        inquiry?: Omit<AdminInquiryDto, "notification">;
+      };
       const updated = payload.inquiry;
       if (updated) {
-        setInquiries((prev) => prev.map((item) => (item.id === inquiryId ? updated : item)));
+        setInquiries((prev) =>
+          prev.map((item) => (item.id === inquiryId ? { ...item, ...updated } : item)),
+        );
         const activeFilter = filter();
         if (activeFilter !== "all" && updated.status !== activeFilter) {
           setSelectedId(null);
@@ -511,6 +535,7 @@ export function InquiryList() {
                 const isConfirmingDelete = () => confirmDeleteId() === inquiry.id;
                 const isSaving = () => savingId() === inquiry.id;
                 const isDeleting = () => deletingId() === inquiry.id;
+                const problem = findNotificationProblem(inquiry);
 
                 return (
                   <article
@@ -526,6 +551,7 @@ export function InquiryList() {
                       aria-label={`Toggle inquiry from ${inquiry.name}`}
                       aria-expanded={isExpanded() ? "true" : "false"}
                       aria-controls={`inquiry-detail-${inquiry.id}`}
+                      aria-describedby={problem ? `inquiry-notification-${inquiry.id}` : undefined}
                       onClick={() => handleToggleSelect(inquiry)}
                     >
                       <div class="admin-inquiry-card__summary">
@@ -538,6 +564,16 @@ export function InquiryList() {
                       </div>
 
                       <div class="admin-inquiry-card__right">
+                        <Show when={problem}>
+                          {(item) => (
+                            <span
+                              id={`inquiry-notification-${inquiry.id}`}
+                              class={`admin-badge admin-badge--notification-${item().state}`}
+                            >
+                              {item().label}
+                            </span>
+                          )}
+                        </Show>
                         <span class={`admin-badge admin-badge--${inquiry.status}`}>
                           {inquiry.status}
                         </span>
@@ -546,6 +582,16 @@ export function InquiryList() {
 
                     <Show when={isExpanded()}>
                       <div id={`inquiry-detail-${inquiry.id}`} class="admin-inquiry-card__detail">
+                        <Show when={problem}>
+                          {(item) => (
+                            <div class={item().alert}>
+                              <span>
+                                <strong>{item().label}.</strong> {item().help} Attempts:{" "}
+                                {item().attempts}. Code: {item().code}.
+                              </span>
+                            </div>
+                          )}
+                        </Show>
                         <dl class="admin-inquiry-card__facts">
                           <div class="admin-inquiry-card__fact">
                             <dt>Email</dt>

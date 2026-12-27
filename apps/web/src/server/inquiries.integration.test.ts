@@ -1,4 +1,3 @@
-import type { D1Database } from "@cloudflare/workers-types";
 import type { APIEvent } from "./api/types.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "./api/routes/inquiries.ts";
@@ -36,8 +35,12 @@ describe("src/server/inquiries", () => {
       const { db } = database;
       const created = await createInquiry(db, input);
       expect(created).toMatchObject({ ...input, status: "new", adminNotes: "" });
-      expect(await listInquiries(db)).toEqual([created]);
-      expect(await listInquiries(db, "new")).toEqual([created]);
+      const listed = {
+        ...created,
+        notification: { state: "pending", attempts: 0, lastError: null },
+      };
+      expect(await listInquiries(db)).toEqual([listed]);
+      expect(await listInquiries(db, "new")).toEqual([listed]);
       expect(await listInquiries(db, "archived")).toEqual([]);
 
       const changes = { status: "contacted", adminNotes: "Followed up" } as const;
@@ -46,6 +49,19 @@ describe("src/server/inquiries", () => {
 
       expect(await deleteInquiry(db, created.id)).toBe(true);
       expect(await deleteInquiry(db, created.id)).toBe(false);
+    });
+
+    it("lists an inquiry with an unreadable job as unconfirmed", async () => {
+      const { db, sqlite } = database;
+      const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const { id } = await createInquiry(db, input);
+      sqlite.exec("UPDATE inquiry_notifications SET state = 'lost'");
+      expect(await listInquiries(db)).toMatchObject([
+        { id, notification: { state: "uncertain", attempts: 0, lastError: "UNREADABLE_JOB" } },
+      ]);
+      expect(log.mock.calls).toEqual([
+        ["Stored row could not be read.", { table: "inquiry_notifications", id }],
+      ]);
     });
 
     it("falls back to the default locale and reports an unreadable row without its contents", async () => {
@@ -113,89 +129,80 @@ describe("src/server/inquiries", () => {
       expect(body).toEqual({ error: "Database unavailable" });
     });
 
-    it.each(["success", "failed delivery", "failed insert"])(
-      "handles %s with the notification binding",
-      async (scenario) => {
-        const send = vi.fn(async () => {
-          if (scenario === "failed delivery") throw new Error("private provider details");
-        });
-        const waitUntil = vi.fn<(task: Promise<void>) => void>();
-        const message = "高爾夫旅行 <script>請聯絡我</script>";
-
-        const fakeD1 = {
-          prepare: vi.fn(() => {
-            if (scenario === "failed insert") throw new Error("insert failed");
-            const stmt = {
-              bind: vi.fn(() => stmt),
-              raw: vi.fn(async () => [
-                [
-                  "persisted-inq-id",
-                  "Jane Golfer",
-                  "jane@example.com",
-                  "across-iberia",
-                  "4 golfers",
-                  "Autumn 2026",
-                  message,
-                  "zh-Hant",
-                  "new",
-                  "",
-                  Date.parse("2026-06-01T12:00:00.000Z"),
-                  Date.parse("2026-06-01T12:00:00.000Z"),
-                ],
-              ]),
-              all: vi.fn(async () => ({ results: [], success: true, meta: {} })),
-              run: vi.fn(async () => ({ results: [], success: true, meta: {} })),
-              first: vi.fn(async () => null),
-            };
-            return stmt;
+    describe("with a database", () => {
+      let database: ReturnType<typeof createTestDb>;
+      const send = vi.fn<() => Promise<unknown>>();
+      const waitUntil = vi.fn<(task: Promise<void>) => void>();
+      const submit = async () => {
+        const request = new Request("https://albatross-society.com/api/inquiries", {
+          method: "POST",
+          body: JSON.stringify({
+            name: "Jane Golfer",
+            email: "jane@example.com",
+            website: "",
+            elapsedMs: 3000,
           }),
-        } as unknown as D1Database;
-
-        const event: APIEvent = {
-          request: new Request("https://albatross-society.com/api/inquiries", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              name: "Jane Golfer",
-              email: "jane@example.com",
-              journeySlug: "across-iberia",
-              groupSize: "4 golfers",
-              preferredSeason: "Autumn 2026",
-              message: message,
-              locale: "zh-Hant",
-              website: "",
-              elapsedMs: 3000,
-            }),
-          }),
-          env: { DB: fakeD1, INQUIRY_EMAIL: { send }, SITE_URL: "https://example.com" },
-        };
-
-        Object.assign(event.request, { waitUntil });
-        if (scenario === "failed insert") {
-          await expect(POST(event)).rejects.toThrow();
-          expect(send).not.toHaveBeenCalled();
-          return;
-        }
-        const response = (await POST(event)) as Response;
-        expect(waitUntil).toHaveBeenCalledOnce();
-        await waitUntil.mock.calls[0]![0];
-        expect(send).toHaveBeenCalledExactlyOnceWith({
-          from: { name: "Albatross Society", email: "concierge@albatross-society.com" },
-          to: "salomelee128@gmail.com",
-          replyTo: "jane@example.com",
-          subject: "New inquiry — Jane Golfer",
-          text: expect.stringContaining(message),
-          html: expect.stringContaining(
-            'href="https://example.com/admin/inquiries?inquiry=persisted-inq-id"',
-          ),
         });
-        expect(send).toHaveBeenCalledWith(
-          expect.objectContaining({ html: expect.stringContaining("&lt;script&gt;") }),
-        );
+        return POST({
+          request: Object.assign(request, { waitUntil }),
+          env: { DB: database.DB, INQUIRY_EMAIL: { send } },
+        });
+      };
+      const count = (table: string) =>
+        database.sqlite.prepare(`SELECT * FROM ${table}`).all().length;
+
+      beforeEach(() => {
+        database = createTestDb();
+        send.mockReset();
+        waitUntil.mockReset();
+        vi.spyOn(console, "log").mockImplementation(() => undefined);
+        vi.spyOn(console, "error").mockImplementation(() => undefined);
+      });
+      afterEach(() => {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+        database.sqlite.close();
+      });
+
+      it.each([
+        ["is sent", async () => ({ messageId: "m" }), "sent"],
+        [
+          "fails",
+          async () => {
+            throw new Error("private provider details");
+          },
+          "uncertain",
+        ],
+        ["never answers", () => new Promise(() => {}), "uncertain"],
+      ])("answers 201 before the mail %s", async (_name, answer, state) => {
+        vi.useFakeTimers();
+        send.mockImplementation(answer);
+        const response = await submit();
         expect(response.status).toBe(201);
-        const body = (await response.json()) as { ok: boolean; id: string };
-        expect(body).toEqual({ ok: true, id: "persisted-inq-id" });
-      },
-    );
+        const id = database.sqlite.prepare("SELECT id FROM inquiries").get()?.id;
+        expect(await response.json()).toEqual({ ok: true, id });
+
+        expect(waitUntil).toHaveBeenCalledOnce();
+        await vi.advanceTimersByTimeAsync(10_000);
+        await waitUntil.mock.calls[0]?.[0];
+        expect(send).toHaveBeenCalledOnce();
+        expect(database.sqlite.prepare("SELECT state FROM inquiry_notifications").all()).toEqual([
+          { state },
+        ]);
+      });
+
+      it.each(["inquiries", "inquiry_notifications"])(
+        "keeps neither row and sends nothing when the %s insert fails",
+        async (table) => {
+          database.sqlite.exec(
+            `CREATE TRIGGER reject BEFORE INSERT ON ${table} BEGIN SELECT RAISE(ABORT, 'full'); END`,
+          );
+          await expect(submit()).rejects.toThrow();
+          expect([count("inquiries"), count("inquiry_notifications")]).toEqual([0, 0]);
+          expect(send).not.toHaveBeenCalled();
+          expect(waitUntil).not.toHaveBeenCalled();
+        },
+      );
+    });
   });
 });

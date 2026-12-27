@@ -13,7 +13,12 @@ import {
   MIN_FORM_ELAPSED_MS,
 } from "../content/inquiry.ts";
 import type { AppDb } from "../db/client.ts";
-import { inquiries, type InquiryStatus } from "../db/schema.ts";
+import {
+  inquiries,
+  inquiryNotifications,
+  type InquiryStatus,
+  type NotificationState,
+} from "../db/schema.ts";
 import { DEFAULT_LOCALE, isLocale, normalizeLocale, type Locale } from "../i18n/config.ts";
 import {
   NotFoundError,
@@ -38,6 +43,17 @@ export interface InquiryRecord {
   readonly adminNotes: string;
   readonly createdAt: string;
   readonly updatedAt: string;
+}
+
+export interface NotificationStatus {
+  readonly state: NotificationState;
+  readonly attempts: number;
+  readonly lastError: string | null;
+}
+
+export interface InquiryListItem extends InquiryRecord {
+  /** Null for inquiries from before notification jobs existed. */
+  readonly notification: NotificationStatus | null;
 }
 
 export interface CreateInquiryInput {
@@ -222,62 +238,64 @@ function readInquiryRecord(stored: Record<string, unknown>): InquiryRecord {
   };
 }
 
+export const NotificationRecordSchema = createSelectSchema(inquiryNotifications, {
+  nextAttemptAt: StoredDateSchema,
+  claimedAt: Schema.NullOr(StoredDateSchema),
+  sentAt: Schema.NullOr(StoredDateSchema),
+});
+
+export const notificationColumns = recordColumns(inquiryNotifications);
+export const decodeNotificationRow = recordDecoder(
+  inquiryNotifications,
+  "inquiryId",
+  NotificationRecordSchema,
+);
+
+/** An unreadable job must not hide the inquiry, so staff see it as unconfirmed. */
+function readNotificationStatus(stored: Record<string, unknown>): NotificationStatus {
+  return Result.match(decodeNotificationRow(stored), {
+    onSuccess: ({ state, attempts, lastError }) => ({ state, attempts, lastError }),
+    onFailure: () => ({ state: "uncertain", attempts: 0, lastError: "UNREADABLE_JOB" }),
+  });
+}
+
+/** Stores the inquiry and its notification job in one transaction. */
 export async function createInquiry(db: AppDb, input: CreateInquiryInput): Promise<InquiryRecord> {
   const now = new Date();
-  const id = crypto.randomUUID();
+  const record = { ...input, id: crypto.randomUUID(), status: "new", adminNotes: "" } as const;
 
-  const [inserted] = await db
-    .insert(inquiries)
-    .values({
-      id,
-      name: input.name,
-      email: input.email,
-      journeySlug: input.journeySlug,
-      groupSize: input.groupSize,
-      preferredSeason: input.preferredSeason,
-      message: input.message,
-      locale: input.locale,
-      status: "new",
-      adminNotes: "",
-      createdAt: now,
-      updatedAt: now,
-    })
-    .returning(inquiryColumns);
-
-  if (inserted) {
-    return readInquiryRecord(inserted);
-  }
+  await db.batch([
+    db.insert(inquiries).values({ ...record, createdAt: now, updatedAt: now }),
+    db
+      .insert(inquiryNotifications)
+      .values({ inquiryId: record.id, state: "pending", nextAttemptAt: now }),
+  ]);
 
   const timestamp = now.toISOString();
-  return {
-    id,
-    name: input.name,
-    email: input.email,
-    journeySlug: input.journeySlug,
-    groupSize: input.groupSize,
-    preferredSeason: input.preferredSeason,
-    message: input.message,
-    locale: input.locale,
-    status: "new",
-    adminNotes: "",
-    createdAt: timestamp,
-    updatedAt: timestamp,
-  };
+  return { ...record, createdAt: timestamp, updatedAt: timestamp };
+}
+
+export async function findInquiry(db: AppDb, id: string): Promise<InquiryRecord | undefined> {
+  const [row] = await db.select(inquiryColumns).from(inquiries).where(eq(inquiries.id, id));
+  return row ? readInquiryRecord(row) : undefined;
 }
 
 export async function listInquiries(
   db: AppDb,
   status?: InquiryStatus,
-): Promise<readonly InquiryRecord[]> {
-  const rows = status
-    ? await db
-        .select(inquiryColumns)
-        .from(inquiries)
-        .where(eq(inquiries.status, status))
-        .orderBy(desc(inquiries.createdAt))
-    : await db.select(inquiryColumns).from(inquiries).orderBy(desc(inquiries.createdAt));
+): Promise<readonly InquiryListItem[]> {
+  const rows = await db
+    .select({ inquiry: inquiryColumns, notification: notificationColumns })
+    .from(inquiries)
+    .leftJoin(inquiryNotifications, eq(inquiryNotifications.inquiryId, inquiries.id))
+    .where(status ? eq(inquiries.status, status) : undefined)
+    .orderBy(desc(inquiries.createdAt));
 
-  return rows.map(readInquiryRecord);
+  return rows.map(({ inquiry, notification }) =>
+    Object.assign(readInquiryRecord(inquiry ?? {}), {
+      notification: notification ? readNotificationStatus(notification) : null,
+    }),
+  );
 }
 
 export async function updateInquiry(
@@ -325,7 +343,7 @@ export interface InquiryRepositoryShape {
   ) => Effect.Effect<InquiryRecord, StorageUnavailableError>;
   readonly list: (
     status?: InquiryStatus,
-  ) => Effect.Effect<readonly InquiryRecord[], StorageUnavailableError>;
+  ) => Effect.Effect<readonly InquiryListItem[], StorageUnavailableError>;
   readonly update: (
     id: string,
     input: UpdateInquiryInput,

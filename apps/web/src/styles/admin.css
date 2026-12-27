@@ -477,10 +477,17 @@
     background-color: color-mix(in srgb, var(--color-success) 10%, var(--color-surface));
   }
 
-  .admin-badge--coming-soon {
+  .admin-badge--coming-soon,
+  .admin-badge--notification-uncertain {
     color: var(--color-warning);
     border-color: var(--color-warning);
     background-color: color-mix(in srgb, var(--color-warning) 10%, var(--color-surface));
+  }
+
+  .admin-badge--notification-failed {
+    color: var(--color-danger);
+    border-color: var(--color-danger);
+    background-color: color-mix(in srgb, var(--color-danger) 8%, var(--color-surface));
   }
 
   .admin-badge--new {
@@ -955,6 +962,7 @@
 
   .admin-inquiry-card__right {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
   }
@@ -966,6 +974,10 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
+  }
+
+  .admin-inquiry-card__detail > .admin-alert {
+    margin-block-end: var(--space-0);
   }
 
   .admin-inquiry-card__facts {

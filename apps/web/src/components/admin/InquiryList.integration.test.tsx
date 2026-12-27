@@ -1,4 +1,5 @@
 import { fireEvent, render, waitFor } from "@solidjs/testing-library";
+import axe from "axe-core";
 import { flush } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
 import { jsonResponse, SAMPLE_INQUIRIES } from "./admin-test-fixtures";
@@ -90,6 +91,7 @@ describe("InquiryList", () => {
         adminNotes: "Followed up by email.",
         createdAt: "2026-12-02T11:00:00.000Z",
         updatedAt: "2026-12-02T11:30:00.000Z",
+        notification: null,
       },
       {
         id: "inq-3",
@@ -104,6 +106,7 @@ describe("InquiryList", () => {
         adminNotes: "Completed.",
         createdAt: "2026-12-01T08:00:00.000Z",
         updatedAt: "2026-12-01T10:00:00.000Z",
+        notification: null,
       },
     ];
 
@@ -165,5 +168,61 @@ describe("InquiryList", () => {
     expect(getByText("Claire Lin")).toBeTruthy();
     expect(getByText("Marcus Weber")).toBeTruthy();
     expect(getByText("Mei-Ling Chen")).toBeTruthy();
+  });
+
+  it.each([
+    ["uncertain", "Notification unconfirmed", "Check the mailbox", "TIMEOUT"],
+    ["failed", "Notification failed", "no further attempts", "E_SENDER_NOT_VERIFIED"],
+  ] as const)(
+    "labels an %s notification in words and keeps the label after saving",
+    async (state, label, help, lastError) => {
+      const [inquiry] = SAMPLE_INQUIRIES;
+      vi.spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(
+          jsonResponse({
+            inquiries: [{ ...inquiry, notification: { state, attempts: 3, lastError } }],
+          }),
+        )
+        .mockResolvedValueOnce(
+          jsonResponse({ inquiry: { ...inquiry, status: "contacted", notification: undefined } }),
+        );
+      const { container, getByRole, getAllByText, getByText } = render(() => <InquiryList />);
+      await waitFor(() => expect(getByText(label)).toBeTruthy());
+
+      const trigger = getByRole("button", { name: /Claire Lin/ });
+      const description = trigger.getAttribute("aria-describedby") ?? "";
+      expect(document.getElementById(description)?.textContent).toBe(label);
+
+      fireEvent.click(trigger);
+      flush();
+      const alert = container.querySelector(".admin-alert")?.textContent;
+      expect(alert).toContain(help);
+      expect(alert).toContain(`Attempts: 3. Code: ${lastError}.`);
+      const { violations } = await axe.run(container, {
+        rules: { "color-contrast": { enabled: false } },
+      });
+      expect(violations.map(({ id }) => id)).toEqual([]);
+
+      fireEvent.click(getByRole("button", { name: "Save Changes" }));
+      await waitFor(() => expect(getByText("Inquiry updated.")).toBeTruthy());
+      expect(getAllByText(new RegExp(label)).length).toBeGreaterThan(0);
+    },
+  );
+
+  it.each([
+    null,
+    { state: "pending", attempts: 1, lastError: "E_RATE_LIMIT_EXCEEDED" },
+    { state: "sending", attempts: 1, lastError: null },
+    { state: "sent", attempts: 1, lastError: null },
+  ] as const)("adds no label for %o", async (notification) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse({ inquiries: [{ ...SAMPLE_INQUIRIES[0], notification }] }),
+    );
+    const { getByRole, queryByText } = render(() => <InquiryList />);
+    await waitFor(() => expect(getByRole("button", { name: /Claire Lin/ })).toBeTruthy());
+    expect(queryByText(/^Notification/)).toBeNull();
+    expect(getByRole("button", { name: /Claire Lin/ }).hasAttribute("aria-describedby")).toBe(
+      false,
+    );
   });
 });

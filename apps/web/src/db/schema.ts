@@ -1,4 +1,4 @@
-import { integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import type {
   JourneyInclusion,
   JourneyMapConfig,
@@ -58,6 +58,24 @@ export const inquiries = sqliteTable("inquiries", {
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });
 
+/** One job per inquiry. Holds no customer details, because the email is built from the inquiry. */
+export const inquiryNotifications = sqliteTable(
+  "inquiry_notifications",
+  {
+    inquiryId: text("inquiry_id")
+      .primaryKey()
+      .references(() => inquiries.id, { onDelete: "cascade" }),
+    state: text("state", { enum: ["pending", "sending", "sent", "uncertain", "failed"] }).notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: integer("next_attempt_at", { mode: "timestamp_ms" }).notNull(),
+    claimedAt: integer("claimed_at", { mode: "timestamp_ms" }),
+    lastError: text("last_error"),
+    messageId: text("message_id"),
+    sentAt: integer("sent_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [index("inquiry_notifications_state_next_attempt_at_idx").on(t.state, t.nextAttemptAt)],
+);
+
 export const siteMedia = sqliteTable("site_media", {
   slot: text("slot").primaryKey(),
   imageUrl: text("image_url").notNull(),
@@ -70,6 +88,7 @@ export type NewJourneyRow = typeof journeys.$inferInsert;
 export type InquiryRow = typeof inquiries.$inferSelect;
 export type NewInquiryRow = typeof inquiries.$inferInsert;
 export type InquiryStatus = InquiryRow["status"];
+export type NotificationState = (typeof inquiryNotifications.$inferSelect)["state"];
 export type NewSiteMediaRow = typeof siteMedia.$inferInsert;
 
 export { user, session, account, verification, rateLimit } from "./auth.ts";

@@ -1,8 +1,10 @@
-import { Effect } from "effect";
+import type { EmailMessageBuilder } from "@cloudflare/workers-types";
+import { Effect, Option } from "effect";
 import { en } from "../i18n/dictionaries/en.ts";
 import { inquiryRecipient } from "./approved-admins.ts";
 import { extractEmailBinding, getSiteUrl, type RuntimeEnvInput } from "./env.ts";
 import type { InquiryRecord } from "./inquiries.ts";
+import { classifySendError, SEND_TIMEOUT_MS, type SendResult } from "./notification-policy.ts";
 
 const groups = new Map([
   ["couple", en.inquiry.partyCouple],
@@ -23,38 +25,61 @@ function escapeHtml(value: string) {
     .replaceAll('"', "&quot;");
 }
 
-export function notifyInquiry(env: RuntimeEnvInput | undefined, record: InquiryRecord) {
-  return Effect.runPromise(
-    Effect.tryPromise(async () => {
-      const mail = extractEmailBinding(env);
-      if (!mail) throw new Error("Missing email binding");
-      const link = new URL("/admin/inquiries", getSiteUrl(env));
-      link.searchParams.set("inquiry", record.id);
-      const details = [
-        "Name: " + record.name,
-        "Email: " + record.email,
-        "Journey: " + (record.journeySlug || en.inquiry.journeyBespokeOption),
-        "Group size: " + (groups.get(record.groupSize) || record.groupSize || "Unspecified"),
-        "Preferred season: " +
-          (seasons.get(record.preferredSeason) || record.preferredSeason || "Unspecified"),
-        "Submitted: " + record.createdAt,
-        "",
-        "Message:",
-        record.message,
-      ].join("\n");
-      await mail.send({
-        from: { name: "Albatross Society", email: "concierge@albatross-society.com" },
-        to: inquiryRecipient,
-        replyTo: record.email,
-        subject: "New inquiry — " + record.name.replaceAll(/\s+/gu, " "),
-        text: details + "\n\nView Inquiry: " + link.href,
-        html:
-          "<p>" +
-          escapeHtml(details).replaceAll("\n", "<br>") +
-          '</p><p><a href="' +
-          escapeHtml(link.href) +
-          '">View Inquiry</a></p>',
-      });
-    }).pipe(Effect.catch(() => Effect.logError("Inquiry saved but email notification failed."))),
+function buildMessage(env: RuntimeEnvInput, record: InquiryRecord): EmailMessageBuilder {
+  const link = new URL("/admin/inquiries", getSiteUrl(env));
+  link.searchParams.set("inquiry", record.id);
+  const details = [
+    "Name: " + record.name,
+    "Email: " + record.email,
+    "Journey: " + (record.journeySlug || en.inquiry.journeyBespokeOption),
+    "Group size: " + (groups.get(record.groupSize) || record.groupSize || "Unspecified"),
+    "Preferred season: " +
+      (seasons.get(record.preferredSeason) || record.preferredSeason || "Unspecified"),
+    "Submitted: " + record.createdAt,
+    "",
+    "Message:",
+    record.message,
+  ].join("\n");
+  return {
+    from: { name: "Albatross Society", email: "concierge@albatross-society.com" },
+    to: inquiryRecipient,
+    replyTo: record.email,
+    subject: "New inquiry — " + record.name.replaceAll(/\s+/gu, " "),
+    text: details + "\n\nView Inquiry: " + link.href,
+    html:
+      "<p>" +
+      escapeHtml(details).replaceAll("\n", "<br>") +
+      '</p><p><a href="' +
+      escapeHtml(link.href) +
+      '">View Inquiry</a></p>',
+  };
+}
+
+function readSendResponse(response: unknown): SendResult {
+  return typeof response === "object" &&
+    response !== null &&
+    "messageId" in response &&
+    typeof response.messageId === "string" &&
+    response.messageId !== ""
+    ? { type: "sent", messageId: response.messageId }
+    : { type: "unknown", code: "MESSAGE_ID_MISSING" };
+}
+
+/** Tries once and never fails: the result says what is known about the delivery. */
+export function sendInquiryEmail(
+  env: RuntimeEnvInput,
+  record: InquiryRecord,
+): Effect.Effect<SendResult> {
+  const mail = extractEmailBinding(env);
+  // Nothing was sent, and a corrected deployment can still deliver the message.
+  if (!mail) return Effect.succeed({ type: "retryable", code: "MAIL_BINDING_MISSING" });
+  return Effect.tryPromise({
+    try: async () => mail.send(buildMessage(env, record)),
+    catch: classifySendError,
+  }).pipe(
+    Effect.map(readSendResponse),
+    Effect.catch((result) => Effect.succeed(result)),
+    Effect.timeoutOption(SEND_TIMEOUT_MS),
+    Effect.map(Option.getOrElse((): SendResult => ({ type: "unknown", code: "TIMEOUT" }))),
   );
 }

@@ -1,8 +1,8 @@
-import { notifyInquiry } from "../../inquiry-email.ts";
 import type { APIHandler } from "../types.ts";
 import { createDb } from "../../../db/client.ts";
 import { extractD1Binding, extractRuntimeEnv } from "../../env.ts";
 import { createInquiry, validateCreateInquiryInput } from "../../inquiries.ts";
+import { deliverNotification } from "../../notifications.ts";
 
 export const POST: APIHandler = async (event) => {
   let body: unknown;
@@ -19,14 +19,14 @@ export const POST: APIHandler = async (event) => {
 
   const env = extractRuntimeEnv(event);
   const d1 = extractD1Binding(env);
-  if (!d1) {
+  if (!env || !d1) {
     return Response.json({ error: "Database unavailable" }, { status: 503 });
   }
 
   const db = createDb(d1);
   const record = await createInquiry(db, validation.data);
 
-  const delivery = notifyInquiry(env, record);
+  const delivery = deliverNotification(db, env, record.id);
   const request = event.request as Request & { waitUntil?: (task: Promise<void>) => void };
   const ctx = (
     event.context as { cloudflare?: { context?: Pick<typeof request, "waitUntil"> } } | undefined

@@ -68,6 +68,8 @@ export const Website = Cloudflare.Website.Vite(
     return {
       name: workerName,
       rootDir: "../apps/web",
+      main: "src/worker.ts",
+      crons: ["*/5 * * * *"],
       memo: {
         include: ["**/*", "../../packages/ui/src/**"],
         lockfile: true,

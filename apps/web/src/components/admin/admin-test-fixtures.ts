@@ -36,6 +36,7 @@ export const SAMPLE_INQUIRIES: AdminInquiryDto[] = [
     adminNotes: "",
     createdAt: "2026-12-02T09:30:00.000Z",
     updatedAt: "2026-12-02T09:30:00.000Z",
+    notification: { state: "sent", attempts: 1, lastError: null },
   },
 ];
 

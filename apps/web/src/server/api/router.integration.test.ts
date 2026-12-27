@@ -20,7 +20,7 @@ const inquiry = {
 let sqlite: ReturnType<typeof createSqliteD1>;
 let env: Record<string, unknown>;
 let cookie: string;
-const send = vi.fn(async () => {});
+const send = vi.fn(async () => ({ messageId: "message-1" }));
 const limit = vi.fn(async (_options: { key: string }) => ({ success: true }));
 const bucket = {
   get: vi.fn(async () => null),
@@ -249,6 +249,28 @@ describe("admitted requests", () => {
     expect(snapshot()).toEqual(before);
     expect((await call(path, update)).status).toBe(200);
     expect((await call(path, { method: "DELETE" })).status).toBe(200);
+  });
+
+  it("shows staff each notification state, and null for an inquiry without a job", async () => {
+    const list = async () => {
+      const response = await call("/api/admin/inquiries");
+      const { inquiries } = await response.json();
+      return inquiries.map((item: { notification: unknown }) => item.notification);
+    };
+    expect(await list()).toEqual([{ state: "sent", attempts: 1, lastError: null }]);
+    for (const state of ["pending", "sending", "uncertain", "failed"]) {
+      sqlite.db
+        .prepare("UPDATE inquiry_notifications SET state = ?, attempts = 2, last_error = 'E_X'")
+        .run(state);
+      // oxlint-disable-next-line no-await-in-loop
+      expect(await list()).toEqual([{ state, attempts: 2, lastError: "E_X" }]);
+    }
+    sqlite.db.exec("DELETE FROM inquiry_notifications");
+    expect(await list()).toEqual([null]);
+
+    const denied = await call("/api/admin/inquiries", { headers: { cookie: "" } });
+    expect(denied.status).toBe(401);
+    expect(await denied.text()).not.toContain("notification");
   });
 
   it("accepts an upload of exactly 10 MiB", async () => {
