@@ -136,7 +136,7 @@ describe("src/server/inquiries", () => {
         request: new Request("https://albatross-society.com/api/inquiries", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: "Jane", email: "not-valid" }),
+          body: JSON.stringify({ name: "Jane", email: "not-valid", website: "", elapsedMs: 3000 }),
         }),
       };
 
@@ -154,6 +154,8 @@ describe("src/server/inquiries", () => {
           body: JSON.stringify({
             name: "Jane Golfer",
             email: "jane@example.com",
+            website: "",
+            elapsedMs: 3000,
           }),
         }),
       };
@@ -214,6 +216,8 @@ describe("src/server/inquiries", () => {
               preferredSeason: "Autumn 2026",
               message: message,
               locale: "zh-Hant",
+              website: "",
+              elapsedMs: 3000,
             }),
           }),
           env: { DB: fakeD1, INQUIRY_EMAIL: { send }, SITE_URL: "https://example.com" },

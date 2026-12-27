@@ -165,6 +165,28 @@ Before deploying either stage, onboard the sending domain for `concierge@albatro
 
 Both stages send live notifications. Test with synthetic contact details on staging and check the inbox, Reply-To and View Inquiry link after signing in. The website confirms the D1 save independently of delivery. If an alert is missing, check the admin inquiry list and Worker logs. Failed sends are logged without customer data and are not retried.
 
+## Write protection
+
+Before running a POST, PUT, PATCH or DELETE handler, the API router checks its origin, size and rate limit. Rejected requests change nothing and return `{ "error": "…" }`.
+
+| Status | Reason                                                                                  |
+| ------ | --------------------------------------------------------------------------------------- |
+| 403    | `Origin` is missing or differs from `BETTER_AUTH_URL`                                   |
+| 413    | The body exceeds the size limit, whether or not its length was declared                 |
+| 429    | The quota is used up. `Retry-After` is 60 seconds                                       |
+| 503    | The rate limiter is unavailable or, outside local development, the client IP is missing |
+
+| Group     | Operations                 | Requests per minute and IP | Size limit      |
+| --------- | -------------------------- | -------------------------: | --------------- |
+| `inquiry` | Create inquiry             |                          5 | 32 KiB          |
+| `auth`    | Sign-in, logout            |                         10 | 4 KiB           |
+| `admin`   | JSON updates and deletions |                         60 | 512 KiB         |
+| `upload`  | Media upload               |                         20 | 10 MiB + 64 KiB |
+
+Quotas live in `apps/web/src/server/rate-limits.ts` and size limits in `apps/web/src/server/api/admission.ts`. Cloudflare counts approximately and separately in each location. Better Auth also limits sign-in to 5 attempts per minute. Rate-limit namespace IDs are shared across the Cloudflare account, so each stage and group has its own ID in `apps/web/src/server/deployment.ts`.
+
+An inquiry also needs an empty `website` field and `elapsedMs` of at least 3000, otherwise it returns 400. Inquiry pages left open from before this change must be reloaded before they can send.
+
 ## Contributor & Agent Guidelines
 
 See [AGENTS.md](./AGENTS.md) for architecture conventions, accessibility/SEO requirements, and workflow governance. Claude Code users automatically inherit these rules via [CLAUDE.md](./CLAUDE.md).

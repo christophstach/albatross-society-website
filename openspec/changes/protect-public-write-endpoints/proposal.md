@@ -23,3 +23,12 @@ None.
 ## Impact
 
 Change InquiryForm, dictionaries, server/api, auth and Alchemy bindings. Obtain approval for the public request and rejection contract, including stale clients, before implementation. No database changes.
+
+## Approval
+
+On 2026-12-27 the user approved the following for local implementation, and later that day for deployment to staging. Production needs separate approval.
+
+- Two new required inquiry fields: an empty honeypot and an elapsed time of at least 3000 ms.
+- Quotas per IP and minute: inquiry 5, auth 10, admin 60, upload 20.
+- New 403, 413, 429 and 503 rejections, including blocking inquiries while the limiter is down.
+- Inquiry forms that are already open need a reload.

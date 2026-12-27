@@ -40,6 +40,20 @@ export interface InquiryFormProps {
   readonly initialJourney?: string;
 }
 
+function submitErrorKey(status: number) {
+  switch (status) {
+    case 400:
+      // The form already checks every visible field, so a spam check failed, usually timing.
+      return "inquiry.errorTooSoon";
+    case 413:
+      return "inquiry.errorTooLarge";
+    case 429:
+      return "inquiry.errorTooMany";
+    default:
+      return "inquiry.errorSubmitFailed";
+  }
+}
+
 function resolveJourneySelection(
   candidate: string | undefined,
   validSlugs: readonly string[],
@@ -107,6 +121,8 @@ export function InquiryForm(props: InquiryFormProps) {
   let nameInputRef: HTMLInputElement | undefined;
   let emailInputRef: HTMLInputElement | undefined;
   let messageInputRef: HTMLTextAreaElement | undefined;
+  let honeypotRef: HTMLInputElement | undefined;
+  let formShownAt = 0;
   let successRef: HTMLHeadingElement | undefined;
   createEffect(
     () => submitted(),
@@ -197,11 +213,13 @@ export function InquiryForm(props: InquiryFormProps) {
           preferredSeason: season(),
           message: submittedMessage,
           locale: locale(),
+          website: honeypotRef?.value ?? "",
+          elapsedMs: Math.floor(performance.now() - formShownAt),
         }),
       });
 
       if (!response.ok) {
-        setSubmitError(t("inquiry.errorSubmitFailed"));
+        setSubmitError(t(submitErrorKey(response.status)));
         return;
       }
 
@@ -250,11 +268,26 @@ export function InquiryForm(props: InquiryFormProps) {
       }
     >
       <form
+        // Runs in the browser each time the form appears, including after "send another".
+        ref={() => {
+          formShownAt = performance.now();
+        }}
         class="inquiry-form"
         novalidate
         onInput={() => setSubmitError(null)}
         onSubmit={(event) => void handleSubmit(event)}
       >
+        <div class="sr-only" aria-hidden="true">
+          <input
+            ref={(el) => {
+              honeypotRef = el;
+            }}
+            name="website"
+            type="text"
+            tabindex={-1}
+            autocomplete="off"
+          />
+        </div>
         <div class="inquiry-form__grid">
           <div class="form-field">
             <label class="form-label" for={fieldId("name")}>

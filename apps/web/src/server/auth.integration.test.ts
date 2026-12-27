@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-
 import { afterEach, vi, beforeEach, describe, expect, it } from "vitest";
 import { GET as callback } from "./api/routes/auth/callback/google.ts";
 import { POST as logout } from "./api/routes/auth/logout.ts";
@@ -8,47 +5,16 @@ import { GET as me } from "./api/routes/auth/me.ts";
 import { POST as signIn } from "./api/routes/auth/sign-in/google.ts";
 import { approvedAdminEmails } from "./approved-admins.ts";
 import { protectAdminPages, requireAdmin } from "./auth.ts";
+import { createSqliteD1 } from "./sqlite-d1.mock.ts";
 
 const origin = "https://example.com";
 const email = approvedAdminEmails[0]!;
 
 const secret = crypto.randomUUID();
-let db: DatabaseSync;
+let db: ReturnType<typeof createSqliteD1>["db"];
 
-// Execute the actual Drizzle queries against the migrated SQLite schema, through D1's statement API.
-const DB = {
-  async batch(statements: { run: () => Promise<unknown> }[]) {
-    db.exec("BEGIN");
-    try {
-      const results = await Promise.all(statements.map((statement) => statement.run()));
-      db.exec("COMMIT");
-      return results;
-    } catch (error) {
-      db.exec("ROLLBACK");
-      throw error;
-    }
-  },
-  prepare(sql: string) {
-    const statement = db.prepare(sql);
-    return {
-      bind(...values: SQLInputValue[]) {
-        return {
-          async raw() {
-            return statement.all(...values).map((row) => Object.values(row));
-          },
-          async all() {
-            return { results: statement.all(...values) };
-          },
-          async run() {
-            return { success: true, meta: statement.run(...values) };
-          },
-        };
-      },
-    };
-  },
-};
 const env = {
-  DB,
+  DB: {},
   BETTER_AUTH_URL: origin,
   BETTER_AUTH_SECRET: secret,
   ADMIN_EMAILS: approvedAdminEmails.join(","),
@@ -71,10 +37,7 @@ function page(path: string, cookie = "") {
 }
 
 beforeEach(() => {
-  db = new DatabaseSync(":memory:");
-  for (const name of ["0003_better_auth", "0004_first_login", "0005_google_only_auth"]) {
-    db.exec(readFileSync(new URL("../../drizzle/" + name + ".sql", import.meta.url), "utf8"));
-  }
+  ({ db, DB: env.DB } = createSqliteD1());
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -195,7 +158,7 @@ describe("Google admin authentication", () => {
   it("denies missing bindings, unconfigured localhost and unexpected origins", async () => {
     const missingDb = await requireAdmin(event("/api/auth/me", {}, {}));
     expect(missingDb).toMatchObject({ ok: false, response: { status: 503 } });
-    const local = { request: new Request("http://localhost/admin"), env: { DB } };
+    const local = { request: new Request("http://localhost/admin"), env: { DB: env.DB } };
     expect(await requireAdmin(local)).toMatchObject({ ok: false, response: { status: 503 } });
   });
 

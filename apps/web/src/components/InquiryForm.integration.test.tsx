@@ -1,8 +1,10 @@
 import { fireEvent, render, waitFor } from "@solidjs/testing-library";
+import axe from "axe-core";
 import { flush } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
 import { ACROSS_IBERIA_JOURNEY } from "../content/journeys";
-import { I18nProvider } from "../i18n";
+import { I18nProvider, SUPPORTED_LOCALES } from "../i18n";
+import { DICTIONARIES } from "../i18n/dictionaries";
 import { InquiryForm } from "./InquiryForm";
 
 describe("InquiryForm", () => {
@@ -175,4 +177,100 @@ describe("InquiryForm", () => {
         "[Emphasis: Golf + Dedicated Companion Program]\n\nTraveling with my non-golfing spouse.",
     });
   });
+
+  it("sends an empty trap and the time since the form appeared, restarting for another note", async () => {
+    const now = vi.spyOn(performance, "now").mockReturnValue(1000);
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (input) =>
+        String(input) === "/api/inquiries"
+          ? Response.json({ ok: true, id: "inq-1" }, { status: 201 })
+          : Response.json({ journeys: [ACROSS_IBERIA_JOURNEY] }),
+      );
+    const { container, getByLabelText, getByRole, queryByRole } = render(() => <InquiryForm />);
+
+    const trap = container.querySelector<HTMLInputElement>('input[name="website"]');
+    expect(trap?.tabIndex).toBe(-1);
+    expect(trap?.autocomplete).toBe("off");
+    expect(trap?.closest('[aria-hidden="true"]')).toBeTruthy();
+    expect(queryByRole("textbox", { name: "" })).toBeNull();
+    // Without the trap, the name field is still the first keyboard stop.
+    const stops = [...container.querySelectorAll<HTMLElement>("input, select, textarea, button")];
+    expect(stops.find((element) => element.tabIndex >= 0)).toBe(getByLabelText("Your Name"));
+
+    const submitAt = async (time: number) => {
+      fireEvent.input(getByLabelText("Your Name"), { target: { value: "Claire" } });
+      fireEvent.input(getByLabelText("Email Address"), { target: { value: "claire@example.com" } });
+      flush();
+      now.mockReturnValue(time);
+      fireEvent.click(getByRole("button", { name: "Send Inquiry" }));
+      await waitFor(() => {
+        expect(getByRole("button", { name: "Send Another Note" })).toBeTruthy();
+      });
+      const calls = fetchMock.mock.calls.filter(([url]) => String(url) === "/api/inquiries");
+      return JSON.parse(String(calls.at(-1)?.[1]?.body));
+    };
+
+    expect(await submitAt(6000.9)).toMatchObject({ website: "", elapsedMs: 5000 });
+    now.mockReturnValue(10_000);
+    fireEvent.click(getByRole("button", { name: "Send Another Note" }));
+    flush();
+    expect(await submitAt(14_000)).toMatchObject({ website: "", elapsedMs: 4000 });
+  });
+
+  it.each(SUPPORTED_LOCALES)(
+    "explains each rejection and keeps the entered values in %s",
+    async (locale) => {
+      const copy = DICTIONARIES[locale].inquiry;
+      let status = 0;
+      vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+        if (String(input) !== "/api/inquiries") {
+          return Response.json({ journeys: [ACROSS_IBERIA_JOURNEY] });
+        }
+        if (status === 0) throw new TypeError("offline");
+        return Response.json({ error: "server text" }, { status });
+      });
+      const { container, getByLabelText, getByRole, queryByRole } = render(() => (
+        <I18nProvider locale={locale}>
+          <InquiryForm />
+        </I18nProvider>
+      ));
+      const values = [
+        [copy.nameLabel, "林小姐"],
+        [copy.emailLabel, "claire@example.com"],
+        [copy.messageLabel, "Oitavos Dunes"],
+      ] as const;
+      for (const [label, value] of values) {
+        fireEvent.input(getByLabelText(label), { target: { value } });
+      }
+      flush();
+
+      for (const [code, message] of [
+        [400, copy.errorTooSoon],
+        [413, copy.errorTooLarge],
+        [429, copy.errorTooMany],
+        [503, copy.errorSubmitFailed],
+        [403, copy.errorSubmitFailed],
+        [0, copy.errorSubmitFailed],
+      ] as const) {
+        status = code;
+        fireEvent.click(getByRole("button", { name: copy.submitCta }));
+        flush();
+        expect(queryByRole("alert")).toBeNull();
+        // Each attempt depends on the form state left by the previous one.
+        // oxlint-disable-next-line no-await-in-loop
+        await waitFor(() => {
+          expect(getByRole("alert").textContent).toBe(message);
+        });
+        for (const [label, value] of values) {
+          expect(getByLabelText(label)).toHaveProperty("value", value);
+        }
+      }
+
+      const results = await axe.run(container, {
+        rules: { "color-contrast": { enabled: false } },
+      });
+      expect(results.violations).toEqual([]);
+    },
+  );
 });

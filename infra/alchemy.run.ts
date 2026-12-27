@@ -6,6 +6,11 @@ import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 import { approvedAdminEmails, inquiryRecipient } from "../apps/web/src/server/approved-admins.ts";
 import { resolveDeployment } from "../apps/web/src/server/deployment.ts";
+import {
+  RATE_LIMIT_PERIOD_SECONDS,
+  RATE_LIMITS,
+  type QuotaGroup,
+} from "../apps/web/src/server/rate-limits.ts";
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim() || "";
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim() || "";
@@ -53,7 +58,12 @@ export const Website = Cloudflare.Website.Vite(
   "Website",
   Effect.gen(function* () {
     const context = yield* Alchemy.AlchemyContext;
-    const { stage, workerName, customDomain, siteUrl } = yield* deployment;
+    const { stage, workerName, customDomain, siteUrl, rateLimitNamespaces } = yield* deployment;
+    const rateLimit = (group: QuotaGroup) =>
+      Cloudflare.RateLimit(RATE_LIMITS[group].binding, {
+        namespaceId: rateLimitNamespaces[group],
+        simple: { limit: RATE_LIMITS[group].limit, period: RATE_LIMIT_PERIOD_SECONDS },
+      });
     const authSecret = yield* Alchemy.makeRandom("BetterAuthSecret");
     return {
       name: workerName,
@@ -84,6 +94,10 @@ export const Website = Cloudflare.Website.Vite(
         }),
         MEDIA: MediaBucket,
         IMAGES: Cloudflare.Images.Images("IMAGES"),
+        [RATE_LIMITS.inquiry.binding]: rateLimit("inquiry"),
+        [RATE_LIMITS.auth.binding]: rateLimit("auth"),
+        [RATE_LIMITS.admin.binding]: rateLimit("admin"),
+        [RATE_LIMITS.upload.binding]: rateLimit("upload"),
         VITE_DEPLOY_STAGE: stage,
         SITE_URL: siteUrl,
         VITE_SITE_URL: siteUrl,

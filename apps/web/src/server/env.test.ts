@@ -1,4 +1,4 @@
-import type { D1Database, R2Bucket } from "@cloudflare/workers-types";
+import type { D1Database, R2Bucket, RateLimit } from "@cloudflare/workers-types";
 import { ConfigProvider, Effect } from "effect";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { WebsiteEnv } from "../../../../infra/alchemy.run.ts";
@@ -9,6 +9,7 @@ import {
   SiteConfigLive,
   extractD1Binding,
   extractR2Binding,
+  extractRateLimitBinding,
   extractRuntimeEnv,
   getAuthConfig,
   getSiteConfigEffect,
@@ -203,6 +204,15 @@ describe("src/server/env", () => {
     "https://user@example.org",
   ])("rejects an invalid Better Auth origin %s", (url) => {
     expect(getAuthConfig({ BETTER_AUTH_URL: url }).betterAuthUrl).toBe("");
+  });
+
+  it("extracts rate-limit bindings by name and ignores anything else", () => {
+    const limiter = { limit: async () => ({ success: true }) };
+    expect(extractRateLimitBinding({ AUTH_RATE_LIMIT: limiter }, "AUTH_RATE_LIMIT")).toBe(limiter);
+    expect(extractRateLimitBinding({ AUTH_RATE_LIMIT: {} }, "AUTH_RATE_LIMIT")).toBeUndefined();
+    expect(extractRateLimitBinding(undefined, "AUTH_RATE_LIMIT")).toBeUndefined();
+    expectTypeOf<WebsiteEnv["INQUIRY_RATE_LIMIT"]>().toEqualTypeOf<RateLimit>();
+    expectTypeOf<WebsiteEnv["UPLOAD_RATE_LIMIT"]>().toEqualTypeOf<RateLimit>();
   });
 
   it("infers typed site and Better Auth bindings from WebsiteEnv", () => {

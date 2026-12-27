@@ -2,7 +2,7 @@
 
 ## 1. Release checks
 
-- [ ] 1.1 Remove the `push` trigger from `ci.yml`, keep its job name, and verify with a workflow linter or `gh workflow view` that pull requests still trigger it
+- [x] 1.1 Remove the `push` trigger from `ci.yml`, keep its job name, and verify with a workflow linter or `gh workflow view` that pull requests still trigger it
 - [x] 1.2 Update the README's CI/CD section to describe one check per commit, and verify each statement against both workflow files
 - [x] 1.3 Check the branch protection settings with `gh api`, and verify no required check depends on a push run of CI
 
@@ -19,5 +19,5 @@
 ## 4. Integration
 
 - [x] 4.1 Run `pnpm check` and verify it passes without warnings
-- [ ] 4.2 After the change reaches staging, verify with `curl -I` that an icon, a script, an image and a page each carry one content policy and `noindex`
-- [ ] 4.3 Verify in the Actions history that the push to `main` ran the full check once
+- [x] 4.2 After the change reaches staging, verify with `curl -I` that an icon, a script, an image and a page each carry one content policy and `noindex`
+- [x] 4.3 Verify in the Actions history that the push to `main` ran the full check once

@@ -21,7 +21,7 @@ See proposal.md for motivation. All API requests pass through `apiRouterMiddlewa
 
 Each mutation in the route table declares a quota group and a byte budget. A type requires both, so a new mutation cannot be registered without them. The router then runs these steps:
 
-1. Compare `Origin` with the configured site origin. Missing or different values return 403.
+1. Compare `Origin` with `BETTER_AUTH_URL`. Missing or different values return 403. It equals `SITE_URL` on staging and production, but in local development only `BETTER_AUTH_URL` names the running site.
 2. Reject a declared `Content-Length` above the budget with 413.
 3. Check the rate limit. Exceeded quotas return 429 with `Retry-After: 60`, and a missing or failing binding returns 503.
 4. Read the body through a counting stream that stops at the budget and returns 413.
@@ -40,7 +40,7 @@ Checks inside each handler would be easier to forget. The origin check in `authC
 
 The inquiry budget fits the longest valid message with every character escaped. Each group is a `Cloudflare.RateLimit` binding in Alchemy. Namespace IDs are shared across the account, so staging and production need different values.
 
-The key is `cf-connecting-ip`. Cloudflare advises against IP keys because several people can share one address, but anonymous callers have no better identifier. The quotas leave room for shared networks. A request without that header is allowed only in local development, where it uses a fixed key.
+The key is `cf-connecting-ip`. Cloudflare advises against IP keys because several people can share one address, but anonymous callers have no better identifier. The quotas leave room for shared networks. A request without that header is allowed only in local development (`VITE_DEPLOY_STAGE` is `dev`), where it uses a fixed key. Elsewhere it returns 503.
 
 ### Send elapsed time from the form
 

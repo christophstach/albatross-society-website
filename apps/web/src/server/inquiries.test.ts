@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { validateCreateInquiryInput, validateUpdateInquiryInput } from "./inquiries.ts";
 
+const checks = { website: "", elapsedMs: 3000 };
+
 describe("src/server/inquiries", () => {
   describe("validateCreateInquiryInput", () => {
     it("accepts a full valid inquiry payload", () => {
       const result = validateCreateInquiryInput({
+        ...checks,
         name: "  Jane Golfer  ",
         email: "  jane@example.com ",
         journeySlug: "across-iberia",
@@ -30,6 +33,7 @@ describe("src/server/inquiries", () => {
 
     it("applies defaults for optional fields and unsupported locales", () => {
       const result = validateCreateInquiryInput({
+        ...checks,
         name: "Alex",
         email: "alex@example.com",
         locale: "fr-FR",
@@ -56,19 +60,25 @@ describe("src/server/inquiries", () => {
     });
 
     it("rejects invalid name and email values", () => {
-      expect(validateCreateInquiryInput({ name: "   ", email: "a@b.com" }).ok).toBe(false);
-      expect(validateCreateInquiryInput({ name: "a".repeat(121), email: "a@b.com" }).ok).toBe(
+      expect(validateCreateInquiryInput({ ...checks, name: "   ", email: "a@b.com" }).ok).toBe(
         false,
       );
-      expect(validateCreateInquiryInput({ name: "Jane", email: "not-an-email" }).ok).toBe(false);
       expect(
-        validateCreateInquiryInput({ name: "Jane", email: `${"a".repeat(195)}@b.com` }).ok,
+        validateCreateInquiryInput({ ...checks, name: "a".repeat(121), email: "a@b.com" }).ok,
+      ).toBe(false);
+      expect(
+        validateCreateInquiryInput({ ...checks, name: "Jane", email: "not-an-email" }).ok,
+      ).toBe(false);
+      expect(
+        validateCreateInquiryInput({ ...checks, name: "Jane", email: `${"a".repeat(195)}@b.com` })
+          .ok,
       ).toBe(false);
     });
 
     it("rejects invalid optional field formats and lengths", () => {
       expect(
         validateCreateInquiryInput({
+          ...checks,
           name: "Jane",
           email: "jane@example.com",
           journeySlug: "INVALID SLUG",
@@ -77,6 +87,7 @@ describe("src/server/inquiries", () => {
 
       expect(
         validateCreateInquiryInput({
+          ...checks,
           name: "Jane",
           email: "jane@example.com",
           groupSize: "x".repeat(81),
@@ -85,6 +96,7 @@ describe("src/server/inquiries", () => {
 
       expect(
         validateCreateInquiryInput({
+          ...checks,
           name: "Jane",
           email: "jane@example.com",
           preferredSeason: "x".repeat(121),
@@ -93,6 +105,7 @@ describe("src/server/inquiries", () => {
 
       expect(
         validateCreateInquiryInput({
+          ...checks,
           name: "Jane",
           email: "jane@example.com",
           message: "x".repeat(4001),
@@ -101,11 +114,26 @@ describe("src/server/inquiries", () => {
 
       expect(
         validateCreateInquiryInput({
+          ...checks,
           name: "Jane",
           email: "jane@example.com",
           locale: 123,
         }).ok,
       ).toBe(false);
+    });
+
+    it.each([
+      ["missing honeypot", { website: undefined }],
+      ["malformed honeypot", { website: null }],
+      ["filled honeypot", { website: "https://spam.example" }],
+      ["missing elapsed time", { elapsedMs: undefined }],
+      ["elapsed time as text", { elapsedMs: "5000" }],
+      ["fractional elapsed time", { elapsedMs: 3000.5 }],
+      ["elapsed time one millisecond short", { elapsedMs: 2999 }],
+    ])("rejects a %s", (_name, override) => {
+      const input = { name: "Jane", email: "jane@example.com", ...checks };
+      expect(validateCreateInquiryInput(input).ok).toBe(true);
+      expect(validateCreateInquiryInput({ ...input, ...override }).ok).toBe(false);
     });
   });
 

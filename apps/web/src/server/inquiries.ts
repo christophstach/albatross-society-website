@@ -9,6 +9,7 @@ import {
   MAX_NAME_LENGTH,
   MAX_EMAIL_LENGTH,
   MAX_MESSAGE_LENGTH,
+  MIN_FORM_ELAPSED_MS,
 } from "../content/inquiry.ts";
 import type { AppDb } from "../db/client.ts";
 import { inquiries, type InquiryRow, type InquiryStatus } from "../db/schema.ts";
@@ -106,6 +107,14 @@ export const CreateInquiryPayloadSchema = Schema.Struct({
   preferredSeason: optionalTrimmedString("preferredSeason", MAX_PREFERRED_SEASON_LENGTH),
   message: optionalTrimmedString("message", MAX_MESSAGE_LENGTH),
   locale: Schema.optional(Schema.NullOr(TrimmedString)),
+  // Spam checks only, never stored. People cannot see `website`, so only bots fill it in.
+  website: Schema.String.check(Schema.isMaxLength(0, { message: "website must be empty." })),
+  elapsedMs: Schema.Number.check(
+    Schema.isInt({ message: "elapsedMs must be an integer." }),
+    Schema.isGreaterThanOrEqualTo(MIN_FORM_ELAPSED_MS, {
+      message: `elapsedMs must be at least ${MIN_FORM_ELAPSED_MS}.`,
+    }),
+  ),
 });
 
 export const UpdateInquiryPayloadSchema = Schema.Struct({

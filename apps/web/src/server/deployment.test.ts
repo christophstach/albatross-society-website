@@ -26,6 +26,12 @@ describe("Cloudflare deployment settings", () => {
       bucketName: "albatross-society-media-staging",
       siteUrl: stagingUrl,
       customDomain: undefined,
+      rateLimitNamespaces: {
+        inquiry: 748210201,
+        auth: 748210202,
+        admin: 748210203,
+        upload: 748210204,
+      },
     });
   });
 
@@ -35,6 +41,17 @@ describe("Cloudflare deployment settings", () => {
       customDomain: domain,
       siteUrl: `https://${domain}`,
     });
+  });
+
+  it("gives every stage and quota group its own rate-limit namespace", () => {
+    const ids = [
+      resolveDeployment("production", false, production),
+      resolveDeployment("staging", false, { SITE_URL: stagingUrl }),
+      resolveDeployment("developer", true, {}),
+    ].flatMap(({ rateLimitNamespaces }) => Object.values(rateLimitNamespaces));
+    expect(new Set(ids).size).toBe(12);
+    // Low numbers such as 1001 are taken by other projects in the same Cloudflare account.
+    expect(ids.every((id) => String(id).startsWith("748210"))).toBe(true);
   });
 
   it.each(["prod", "preview", "dev", "local", ""])("blocks a cloud deploy to %s", (stage) => {

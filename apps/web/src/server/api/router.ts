@@ -1,4 +1,5 @@
 import type { StartMiddleware } from "@solidjs/vite-plugin";
+import { handleWrite, WRITE_POLICIES, type WriteRoute } from "./admission.ts";
 import * as adminInquiryById from "./routes/admin/inquiries/[id].ts";
 import * as adminInquiries from "./routes/admin/inquiries/index.ts";
 import * as adminJourneyBySlug from "./routes/admin/journeys/[slug].ts";
@@ -21,10 +22,10 @@ import type { APIEvent, APIHandler } from "./types.ts";
 interface RouteHandlers {
   readonly GET?: APIHandler;
   readonly HEAD?: APIHandler;
-  readonly POST?: APIHandler;
-  readonly PUT?: APIHandler;
-  readonly PATCH?: APIHandler;
-  readonly DELETE?: APIHandler;
+  readonly POST?: WriteRoute;
+  readonly PUT?: WriteRoute;
+  readonly PATCH?: WriteRoute;
+  readonly DELETE?: WriteRoute;
 }
 
 interface RouteDefinition {
@@ -53,24 +54,50 @@ function compileRoute(path: string, handlers: RouteHandlers): RouteDefinition {
   };
 }
 
+const { inquiry, auth, admin, upload } = WRITE_POLICIES;
+
 const API_ROUTES: readonly RouteDefinition[] = [
   compileRoute("/sitemap.xml", sitemap),
-  compileRoute("/api/inquiries", publicInquiries),
+  compileRoute("/api/inquiries", {
+    POST: { handler: publicInquiries.POST, policy: inquiry },
+  }),
   compileRoute("/api/journeys", publicJourneys),
   compileRoute("/api/site-media", publicSiteMedia),
   compileRoute("/api/media/:key", publicMediaByKey),
   compileRoute("/api/auth/me", authMe),
-  compileRoute("/api/auth/logout", authLogout),
-  compileRoute("/api/auth/sign-in/google", authGoogleSignIn),
+  compileRoute("/api/auth/logout", {
+    POST: { handler: authLogout.POST, policy: auth },
+  }),
+  compileRoute("/api/auth/sign-in/google", {
+    POST: { handler: authGoogleSignIn.POST, policy: auth },
+  }),
   compileRoute("/api/auth/callback/google", authGoogleCallback),
   compileRoute("/api/admin/inquiries", adminInquiries),
-  compileRoute("/api/admin/inquiries/:id", adminInquiryById),
-  compileRoute("/api/admin/journeys", adminJourneys),
-  compileRoute("/api/admin/journeys/:slug", adminJourneyBySlug),
-  compileRoute("/api/admin/media", adminMedia),
-  compileRoute("/api/admin/media/:key", adminMediaByKey),
+  compileRoute("/api/admin/inquiries/:id", {
+    PATCH: { handler: adminInquiryById.PATCH, policy: admin },
+    DELETE: { handler: adminInquiryById.DELETE, policy: admin },
+  }),
+  compileRoute("/api/admin/journeys", {
+    GET: adminJourneys.GET,
+    POST: { handler: adminJourneys.POST, policy: admin },
+  }),
+  compileRoute("/api/admin/journeys/:slug", {
+    GET: adminJourneyBySlug.GET,
+    PUT: { handler: adminJourneyBySlug.PUT, policy: admin },
+    DELETE: { handler: adminJourneyBySlug.DELETE, policy: admin },
+  }),
+  compileRoute("/api/admin/media", {
+    GET: adminMedia.GET,
+    POST: { handler: adminMedia.POST, policy: upload },
+  }),
+  compileRoute("/api/admin/media/:key", {
+    DELETE: { handler: adminMediaByKey.DELETE, policy: admin },
+  }),
   compileRoute("/api/admin/site-media", adminSiteMedia),
-  compileRoute("/api/admin/site-media/:slot", adminSiteMediaBySlot),
+  compileRoute("/api/admin/site-media/:slot", {
+    PUT: { handler: adminSiteMediaBySlot.PUT, policy: admin },
+    DELETE: { handler: adminSiteMediaBySlot.DELETE, policy: admin },
+  }),
 ];
 
 function matchRoute(
@@ -110,30 +137,28 @@ export const apiRouterMiddleware: StartMiddleware = async (event, next) => {
   }
 
   const method = event.request.method.toUpperCase();
-  const handler =
-    method === "GET"
-      ? matched.handlers.GET
-      : method === "HEAD"
-        ? (matched.handlers.HEAD ?? matched.handlers.GET)
-        : method === "POST"
-          ? matched.handlers.POST
-          : method === "PUT"
-            ? matched.handlers.PUT
-            : method === "PATCH"
-              ? matched.handlers.PATCH
-              : method === "DELETE"
-                ? matched.handlers.DELETE
-                : undefined;
-
-  if (!handler) {
-    return Response.json({ error: "Method not allowed" }, { status: 405 });
-  }
-
   const apiEvent: APIEvent = {
     request: event.request,
     params: matched.params,
     locals: event.locals,
   };
+
+  if (method === "POST" || method === "PUT" || method === "PATCH" || method === "DELETE") {
+    const route = matched.handlers[method];
+    return route
+      ? handleWrite(apiEvent, route)
+      : Response.json({ error: "Method not allowed" }, { status: 405 });
+  }
+
+  const handler =
+    method === "GET"
+      ? matched.handlers.GET
+      : method === "HEAD"
+        ? (matched.handlers.HEAD ?? matched.handlers.GET)
+        : undefined;
+  if (!handler) {
+    return Response.json({ error: "Method not allowed" }, { status: 405 });
+  }
 
   const response = await handler(apiEvent);
   if (method === "HEAD" && !matched.handlers.HEAD) {

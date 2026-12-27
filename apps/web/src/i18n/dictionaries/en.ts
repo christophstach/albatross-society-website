@@ -296,6 +296,10 @@ export const en = {
     errorNameRequired: "Please enter your name so we know how to address you.",
     errorEmailInvalid: "Please enter a valid email address so we can reply.",
     errorSubmitFailed: "We could not send your inquiry right now. Please try again in a moment.",
+    errorTooSoon: "Please wait a few seconds, then send your inquiry again.",
+    errorTooLarge: "Your inquiry is too long to send. Please shorten your notes and try again.",
+    errorTooMany:
+      "We have just received several inquiries from your network. Please wait a minute, then send yours again.",
     successTitle: "Thank You — Your Note Is In",
     successBody: "Our travel desk will reply personally within 48 hours to arrange a call.",
     successReset: "Send Another Note",
