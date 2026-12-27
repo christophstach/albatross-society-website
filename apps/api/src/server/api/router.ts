@@ -99,8 +99,8 @@ function routableUrl(url: URL): string {
     .split("/")
     .map((segment) => {
       try {
-        decodeURIComponent(segment);
-        return segment;
+        // The bundler removes this check unless its result is used.
+        return decodeURIComponent(segment) === "" ? "" : segment;
       } catch {
         return encodeURIComponent(segment);
       }
