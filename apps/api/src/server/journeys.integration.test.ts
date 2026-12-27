@@ -1,9 +1,7 @@
-import type { APIEvent } from "./api/types.ts";
 import * as Effect from "effect/Effect";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ACROSS_IBERIA_JOURNEY } from "../content/journeys/index.ts";
-import { apiRouterMiddleware } from "./api/router.ts";
-import { GET } from "./api/routes/journeys.ts";
+import { ACROSS_IBERIA_JOURNEY } from "@albatross/web/content/journeys";
+import { handleApi } from "./api/router.ts";
 import { StorageUnavailableError } from "./errors.ts";
 import {
   createJourney,
@@ -96,23 +94,17 @@ describe("src/server/journeys", () => {
       expect(log).toHaveBeenCalledWith("Stored row could not be read.", { table: "journeys", id });
       expect(JSON.stringify(log.mock.calls)).not.toContain("private");
 
-      const request = Object.assign(new Request("https://example.com/api/journeys"), {
-        runtime: { cloudflare: { env: { DB } } },
-      });
-      const response = await apiRouterMiddleware(
-        { request, locals: {}, response: { headers: new Headers() } },
-        async () => new Response("page"),
-      );
+      const response = await handleApi(new Request("https://example.com/api/journeys"), { DB });
       expect(response.status).toBe(200);
     });
   });
 
   describe("GET /api/journeys", () => {
     it("returns 200 with static journeys when no D1 binding is present", async () => {
-      const event: APIEvent = {
-        request: new Request("https://albatross-society.com/api/journeys"),
-      };
-      const response = (await GET(event)) as Response;
+      const response = await handleApi(
+        new Request("https://albatross-society.com/api/journeys"),
+        {},
+      );
       expect(response.status).toBe(200);
 
       const body = (await response.json()) as { journeys: readonly { slug: string }[] };

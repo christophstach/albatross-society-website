@@ -1,6 +1,5 @@
-import type { APIEvent } from "./api/types.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { POST } from "./api/routes/inquiries.ts";
+import { handleApi } from "./api/router.ts";
 import { StorageUnavailableError } from "./errors.ts";
 import {
   createInquiry,
@@ -9,6 +8,7 @@ import {
   updateInquiry,
   type CreateInquiryInput,
 } from "./inquiries.ts";
+import { RATE_LIMITS } from "./rate-limits.ts";
 import { createTestDb } from "./sqlite-d1.mock.ts";
 
 describe("src/server/inquiries", () => {
@@ -81,49 +81,48 @@ describe("src/server/inquiries", () => {
   });
 
   describe("POST /api/inquiries", () => {
-    it("returns 400 on invalid JSON body", async () => {
-      const event: APIEvent = {
-        request: new Request("https://albatross-society.com/api/inquiries", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: "{bad-json",
-        }),
-      };
+    const origin = "https://albatross-society.com";
+    const admitted = {
+      BETTER_AUTH_URL: origin,
+      VITE_DEPLOY_STAGE: "dev",
+      [RATE_LIMITS.inquiry.binding]: { limit: async () => ({ success: true }) },
+    };
+    const inquiryRequest = (body: string) =>
+      new Request(origin + "/api/inquiries", {
+        method: "POST",
+        headers: { Origin: origin, "Content-Type": "application/json" },
+        body,
+      });
 
-      const response = (await POST(event)) as Response;
+    it("returns 400 on invalid JSON body", async () => {
+      const response = await handleApi(inquiryRequest("{bad-json"), admitted);
       expect(response.status).toBe(400);
     });
 
     it("returns 400 on validation errors", async () => {
-      const event: APIEvent = {
-        request: new Request("https://albatross-society.com/api/inquiries", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: "Jane", email: "not-valid", website: "", elapsedMs: 3000 }),
-        }),
-      };
-
-      const response = (await POST(event)) as Response;
+      const response = await handleApi(
+        inquiryRequest(
+          JSON.stringify({ name: "Jane", email: "not-valid", website: "", elapsedMs: 3000 }),
+        ),
+        admitted,
+      );
       expect(response.status).toBe(400);
       const body = (await response.json()) as { error: string };
       expect(body.error).toContain("email");
     });
 
     it("returns 503 when D1 binding is unavailable", async () => {
-      const event: APIEvent = {
-        request: new Request("https://albatross-society.com/api/inquiries", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+      const response = await handleApi(
+        inquiryRequest(
+          JSON.stringify({
             name: "Jane Golfer",
             email: "jane@example.com",
             website: "",
             elapsedMs: 3000,
           }),
-        }),
-      };
-
-      const response = (await POST(event)) as Response;
+        ),
+        admitted,
+      );
       expect(response.status).toBe(503);
       const body = (await response.json()) as { error: string };
       expect(body).toEqual({ error: "Database unavailable" });
@@ -132,22 +131,20 @@ describe("src/server/inquiries", () => {
     describe("with a database", () => {
       let database: ReturnType<typeof createTestDb>;
       const send = vi.fn<() => Promise<unknown>>();
-      const waitUntil = vi.fn<(task: Promise<void>) => void>();
-      const submit = async () => {
-        const request = new Request("https://albatross-society.com/api/inquiries", {
-          method: "POST",
-          body: JSON.stringify({
-            name: "Jane Golfer",
-            email: "jane@example.com",
-            website: "",
-            elapsedMs: 3000,
-          }),
-        });
-        return POST({
-          request: Object.assign(request, { waitUntil }),
-          env: { DB: database.DB, INQUIRY_EMAIL: { send } },
-        });
-      };
+      const waitUntil = vi.fn<(task: Promise<unknown>) => void>();
+      const submit = () =>
+        handleApi(
+          inquiryRequest(
+            JSON.stringify({
+              name: "Jane Golfer",
+              email: "jane@example.com",
+              website: "",
+              elapsedMs: 3000,
+            }),
+          ),
+          { ...admitted, DB: database.DB, INQUIRY_EMAIL: { send } },
+          waitUntil,
+        );
       const count = (table: string) =>
         database.sqlite.prepare(`SELECT * FROM ${table}`).all().length;
 
@@ -197,7 +194,10 @@ describe("src/server/inquiries", () => {
           database.sqlite.exec(
             `CREATE TRIGGER reject BEFORE INSERT ON ${table} BEGIN SELECT RAISE(ABORT, 'full'); END`,
           );
-          await expect(submit()).rejects.toThrow();
+          const response = await submit();
+          expect(response.status).toBe(500);
+          expect(await response.text()).toBe("");
+          expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("jane@");
           expect([count("inquiries"), count("inquiry_notifications")]).toEqual([0, 0]);
           expect(send).not.toHaveBeenCalled();
           expect(waitUntil).not.toHaveBeenCalled();

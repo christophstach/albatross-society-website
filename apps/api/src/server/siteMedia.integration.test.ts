@@ -1,7 +1,6 @@
-import type { APIEvent } from "./api/types.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_SITE_MEDIA } from "../content/media.ts";
-import { GET as getPublicSiteMedia } from "./api/routes/site-media.ts";
+import { DEFAULT_SITE_MEDIA } from "@albatross/web/content/media";
+import { handleApi } from "./api/router.ts";
 import { StorageUnavailableError } from "./errors.ts";
 import {
   getSiteMediaMap,
@@ -67,9 +66,10 @@ describe("src/server/siteMedia", () => {
 
   describe("GET /api/site-media", () => {
     it("returns 200 with merged site media slots and public cache header", async () => {
-      const response = (await getPublicSiteMedia({
-        request: new Request("https://albatross-society.com/api/site-media"),
-      } as APIEvent)) as Response;
+      const response = await handleApi(
+        new Request("https://albatross-society.com/api/site-media"),
+        {},
+      );
 
       expect(response.status).toBe(200);
       expect(response.headers.get("Cache-Control")).toBe("public, max-age=60");

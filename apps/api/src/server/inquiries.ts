@@ -15,7 +15,7 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import type { AppDb } from "../db/client.ts";
 import { inquiries, inquiryNotifications } from "../db/schema.ts";
-import { DEFAULT_LOCALE, isLocale, normalizeLocale, type Locale } from "../i18n/config.ts";
+import { DEFAULT_LOCALE, isLocale, normalizeLocale, type Locale } from "@albatross/web/i18n/config";
 import {
   NotFoundError,
   StorageUnavailableError,

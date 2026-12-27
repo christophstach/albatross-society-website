@@ -1,6 +1,6 @@
 import type { EmailMessageBuilder } from "@cloudflare/workers-types";
 import { Effect, Option } from "effect";
-import { en } from "../i18n/dictionaries/en.ts";
+import { en } from "@albatross/web/i18n/dictionaries/en";
 import { inquiryRecipient } from "./approved-admins.ts";
 import { extractEmailBinding, getSiteUrl, type RuntimeEnvInput } from "./env.ts";
 import type { InquiryRecord } from "./inquiries.ts";

@@ -20,7 +20,7 @@ describe("contract imports", () => {
   });
 
   it.each([
-    'import { requireAdmin } from "../../../apps/web/src/server/auth.ts";',
+    'import { requireAdmin } from "../../../apps/api/src/server/auth.ts";',
     'import { createSignal } from "solid-js";',
     'export { env } from "cloudflare:workers";',
     'const db = await import("drizzle-orm");',

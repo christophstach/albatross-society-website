@@ -1,4 +1,4 @@
-/** Test data only: responses recorded by `contract.integration.test.ts` in `apps/web`. */
+/** Test data only: responses recorded by `contract.integration.test.ts` in `apps/api`. */
 import * as Schema from "effect/Schema";
 import recorded from "../fixtures/responses.json" with { type: "json" };
 

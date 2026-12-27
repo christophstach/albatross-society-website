@@ -1,42 +1,55 @@
-import { describe, it, expect, vi } from "vitest";
-import { previewImage } from "../lib/seo";
-import { servePreview } from "./preview";
+import { describe, expect, it, vi } from "vitest";
+import { isPreviewPath, renderPreview } from "./preview.ts";
 
-const path = "/journeys/across-iberia";
-const base = "https://albatross-society.com";
-const fallback = base + "/images/og/across-iberia-v1.jpg";
-const custom = base + "/images/og/covers/across-iberia-v1/coast.webp.jpg";
-describe("journey sharing", () => {
-  it.each([false, true])("serves JPEGs and falls back on transform failure (%s)", async (fail) => {
-    expect(previewImage(path, "/api/media/coast.webp", base)).toEqual({
-      url: custom,
-      custom: true,
-    });
-    const transform = vi.fn(() => ({
-      output: () => {
-        if (fail) throw new Error("invalid image");
-        return { response: () => new Response("cover") };
-      },
-    }));
-    const assets = vi.fn((request: Request) => new Response(request.url));
-    const env = {
-      SITE_URL: base,
-      ASSETS: { fetch: assets },
-      MEDIA: {
-        get: () => ({ body: new ArrayBuffer(4) }),
-        put: vi.fn(),
-        delete: vi.fn(),
-        list: vi.fn(),
-      },
-      IMAGES: { input: () => ({ transform }) },
-    };
-    const request = Object.assign(new Request(custom), { runtime: { cloudflare: { env } } });
-    const result = await servePreview(
-      { request, locals: {}, response: { headers: new Headers() } },
-      vi.fn(),
-    );
+const cover = "/images/og/covers/across-iberia-v1/coast.webp.jpg";
+const transform = vi.fn();
+
+function envWith(output: () => { response: () => Response }) {
+  transform.mockReset().mockReturnValue({ output });
+  return {
+    MEDIA: {
+      get: () => ({ body: new ArrayBuffer(4) }),
+      put: vi.fn(),
+      delete: vi.fn(),
+      list: vi.fn(),
+    },
+    IMAGES: { input: () => ({ transform }) },
+  };
+}
+
+describe("preview images", () => {
+  it("renders an uploaded cover as a fixed-size JPEG", async () => {
+    const env = envWith(() => ({ response: () => new Response("cover") }));
+    const response = await renderPreview(cover, env);
     expect(transform).toHaveBeenCalledWith({ width: 1200, height: 630, fit: "cover" });
-    expect(await result.text()).toBe(fail ? fallback : "cover");
-    if (!fail) expect(result.headers.get("content-type")).toBe("image/jpeg");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe("image/jpeg");
+    expect(response.headers.get("Cache-Control")).toBe("public, max-age=86400");
+    expect(await response.text()).toBe("cover");
+  });
+
+  it("answers 404 without caching when it cannot render the cover", async () => {
+    const working = envWith(() => ({ response: () => new Response("cover") }));
+    const responses = await Promise.all([
+      renderPreview(cover, { MEDIA: working.MEDIA }),
+      renderPreview(cover, { ...working, MEDIA: { ...working.MEDIA, get: () => null } }),
+      renderPreview("/images/og/covers/other-v1/coast.webp.jpg", working),
+      renderPreview("/images/og/covers/journeys-v1/coast.svg.jpg", working),
+      renderPreview(
+        cover,
+        envWith(() => {
+          throw new Error("invalid image");
+        }),
+      ),
+    ]);
+    for (const response of responses) {
+      expect(response.status).toBe(404);
+      expect(response.headers.get("Cache-Control")).toBe("no-store");
+    }
+  });
+
+  it("recognizes only preview paths", () => {
+    expect(isPreviewPath(cover)).toBe(true);
+    expect(isPreviewPath("/images/og/across-iberia-v1.jpg")).toBe(false);
   });
 });

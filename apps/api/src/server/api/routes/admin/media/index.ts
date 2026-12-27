@@ -1,6 +1,6 @@
 import type { APIHandler } from "../../../types.ts";
 import { requireAdmin } from "../../../../auth.ts";
-import { extractR2Binding, extractRuntimeEnv } from "../../../../env.ts";
+import { extractR2Binding } from "../../../../env.ts";
 import { listMedia, uploadMedia } from "../../../../media.ts";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
@@ -11,7 +11,7 @@ export const GET: APIHandler = async (event) => {
     return auth.response;
   }
 
-  const bucket = extractR2Binding(extractRuntimeEnv(event));
+  const bucket = extractR2Binding(event.env);
   const assets = await listMedia(bucket);
 
   return Response.json({ assets }, { status: 200, headers: NO_STORE_HEADERS });
@@ -41,7 +41,7 @@ export const POST: APIHandler = async (event) => {
     );
   }
 
-  const bucket = extractR2Binding(extractRuntimeEnv(event));
+  const bucket = extractR2Binding(event.env);
   const result = await uploadMedia(bucket, entry);
   if (!result.ok) {
     return Response.json(

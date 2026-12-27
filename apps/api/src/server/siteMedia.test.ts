@@ -4,7 +4,7 @@ import {
   SITE_MEDIA_SLOTS,
   isSafeImageUrl,
   isSiteMediaSlotId,
-} from "../content/media.ts";
+} from "@albatross/web/content/media";
 import {
   getSiteMediaMap,
   listSiteMedia,

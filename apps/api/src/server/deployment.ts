@@ -2,6 +2,7 @@ import type { QuotaGroup } from "./rate-limits.ts";
 
 const productionDomain = "albatross-society.com";
 const worker = "albatross-society-website";
+const apiWorker = "albatross-society-api";
 
 // Cloudflare shares these IDs across every Worker in the account, including other projects.
 const rateLimitNamespaces = {
@@ -25,6 +26,7 @@ export function resolveDeployment(
   const staging = !dev && stage === "staging";
   const suffix = staging ? "-staging" : "";
   const workerName = dev ? "albatross-society" : worker + suffix;
+  const apiWorkerName = apiWorker + (dev ? "-dev" : suffix);
   const customDomain = env.CUSTOM_DOMAIN?.trim() || undefined;
   const siteUrl = (
     env.SITE_URL?.trim() ||
@@ -46,6 +48,7 @@ export function resolveDeployment(
   return {
     stage: dev ? "dev" : stage,
     workerName,
+    apiWorkerName,
     databaseName: "albatross-society-db" + suffix,
     bucketName: "albatross-society-media" + suffix,
     siteUrl,

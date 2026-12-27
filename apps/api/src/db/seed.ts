@@ -1,4 +1,4 @@
-import { ACROSS_IBERIA_JOURNEY } from "../content/journeys/across-iberia.ts";
+import { ACROSS_IBERIA_JOURNEY } from "@albatross/web/content/journeys";
 import type { AppDb } from "./client.ts";
 import { journeys } from "./schema.ts";
 

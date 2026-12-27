@@ -1,4 +1,4 @@
-import { extractRateLimitBinding, extractRuntimeEnv, getAuthConfig } from "../env.ts";
+import { extractRateLimitBinding, getAuthConfig } from "../env.ts";
 import { MAX_MEDIA_FILE_SIZE } from "../media.ts";
 import { RATE_LIMIT_PERIOD_SECONDS, RATE_LIMITS, type QuotaGroup } from "../rate-limits.ts";
 import type { APIEvent, APIHandler } from "./types.ts";
@@ -59,19 +59,12 @@ function reject(status: number, error: string, headers: Record<string, string> =
   return Response.json({ error }, { status, headers: { "Cache-Control": "no-store", ...headers } });
 }
 
-function hasWaitUntil(
-  request: Request,
-): request is Request & { waitUntil: (task: Promise<unknown>) => void } {
-  return "waitUntil" in request && typeof request.waitUntil === "function";
-}
-
 /** Checks origin, declared size, quota and actual size before running a mutation's handler. */
 export async function handleWrite(
   event: APIEvent,
   { handler, policy }: WriteRoute,
 ): Promise<Response> {
-  const { request } = event;
-  const env = extractRuntimeEnv(event);
+  const { request, env } = event;
 
   // BETTER_AUTH_URL is the origin of the running site. SITE_URL names production in local dev.
   if (!isAllowedOrigin(request.headers.get("origin"), getAuthConfig(env).betterAuthUrl)) {
@@ -82,10 +75,7 @@ export async function handleWrite(
   }
 
   const limiter = extractRateLimitBinding(env, RATE_LIMITS[policy.group].binding);
-  const key = getQuotaKey(
-    request.headers.get("cf-connecting-ip"),
-    env?.VITE_DEPLOY_STAGE === "dev",
-  );
+  const key = getQuotaKey(request.headers.get("cf-connecting-ip"), env.VITE_DEPLOY_STAGE === "dev");
   if (!limiter || !key) return reject(503, "Request protection unavailable.");
   try {
     const { success } = await limiter.limit({ key });
@@ -107,18 +97,8 @@ export async function handleWrite(
   }
   if (!body) return reject(413, "Request body is too large.");
 
-  // A new Request loses the runtime properties of the original, so pass them alongside.
   return handler({
     ...event,
     request: new Request(request.url, { method: request.method, headers: request.headers, body }),
-    env,
-    context: {
-      cloudflare: {
-        env,
-        context: hasWaitUntil(request)
-          ? { waitUntil: (task: Promise<unknown>) => request.waitUntil(task) }
-          : undefined,
-      },
-    },
   });
 }

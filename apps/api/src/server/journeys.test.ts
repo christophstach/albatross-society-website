@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACROSS_IBERIA_JOURNEY, JOURNEYS } from "../content/journeys/index.ts";
+import { ACROSS_IBERIA_JOURNEY, JOURNEYS } from "@albatross/web/content/journeys";
 import {
   getPublicJourneyBySlug,
   listPublicJourneys,

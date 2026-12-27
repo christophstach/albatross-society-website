@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ACROSS_IBERIA_JOURNEY } from "../../content/journeys/index.ts";
+import { ACROSS_IBERIA_JOURNEY } from "@albatross/web/content/journeys";
 import { approvedAdminEmails } from "../approved-admins.ts";
 import { MAX_MEDIA_FILE_SIZE } from "../media.ts";
 import { RATE_LIMITS, type QuotaGroup } from "../rate-limits.ts";
 import { createSqliteD1 } from "../sqlite-d1.mock.ts";
 import { WRITE_POLICIES } from "./admission.ts";
-import { apiRouterMiddleware } from "./router.ts";
+import { handleApi } from "./router.ts";
+import type { WaitUntil } from "./types.ts";
 
 const origin = "https://example.com";
 const ip = "192.0.2.1";
@@ -29,7 +30,7 @@ const bucket = {
   list: vi.fn(async () => ({ objects: [], truncated: false })),
 };
 
-async function call(path: string, init: RequestInit = {}, runtime: Record<string, unknown> = {}) {
+async function call(path: string, init: RequestInit = {}, waitUntil?: WaitUntil) {
   const headers = new Headers({ origin, "CF-Connecting-IP": ip, cookie });
   for (const [name, value] of new Headers(init.headers)) {
     if (value) headers.set(name, value);
@@ -37,15 +38,7 @@ async function call(path: string, init: RequestInit = {}, runtime: Record<string
   }
   // Node needs `duplex` for streamed bodies.
   const options = { ...init, headers, duplex: "half" };
-  const request = Object.assign(new Request(origin + path, options), {
-    runtime: { cloudflare: { env } },
-    ...runtime,
-  });
-  const event = { request, locals: {}, response: { headers: new Headers() } };
-  return apiRouterMiddleware(
-    event as unknown as Parameters<typeof apiRouterMiddleware>[0],
-    async () => new Response("page"),
-  );
+  return handleApi(new Request(origin + path, options), env, waitUntil);
 }
 
 const post = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
@@ -221,7 +214,7 @@ describe("admitted requests", () => {
 
   it("saves an inquiry without its form checks and keeps mail in the background", async () => {
     const waitUntil = vi.fn<(task: Promise<unknown>) => void>();
-    const response = await call("/api/inquiries", post(inquiry), { waitUntil });
+    const response = await call("/api/inquiries", post(inquiry), waitUntil);
     expect(response.status).toBe(201);
     const { id } = await response.json();
     const row = sqlite.db.prepare("SELECT * FROM inquiries WHERE id = ?").get(id);

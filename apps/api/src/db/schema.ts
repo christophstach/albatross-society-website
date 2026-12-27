@@ -5,7 +5,7 @@ import type {
   JourneyStop,
   LocalizedText,
   MediaImage,
-} from "../content/journeys/types.ts";
+} from "@albatross/contracts/schemas";
 
 export const journeys = sqliteTable(
   "journeys",

@@ -5,7 +5,7 @@ import { deleteInquiry, updateInquiry, validateUpdateInquiryInput } from "../../
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
 
 function extractId(event: APIEvent): string {
-  return event.params?.id?.trim() ?? "";
+  return event.params.id?.trim() ?? "";
 }
 
 export const PATCH: APIHandler = async (event) => {

@@ -1,6 +1,6 @@
 import type { APIHandler } from "../../../types.ts";
 import { requireAdmin } from "../../../../auth.ts";
-import { extractR2Binding, extractRuntimeEnv } from "../../../../env.ts";
+import { extractR2Binding } from "../../../../env.ts";
 import { deleteMedia, isValidMediaKey } from "../../../../media.ts";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
@@ -11,7 +11,7 @@ export const DELETE: APIHandler = async (event) => {
     return auth.response;
   }
 
-  const key = event.params?.key?.trim() ?? "";
+  const key = event.params.key?.trim() ?? "";
   if (!key || !isValidMediaKey(key)) {
     return Response.json(
       { error: "Invalid media key." },
@@ -19,7 +19,7 @@ export const DELETE: APIHandler = async (event) => {
     );
   }
 
-  const bucket = extractR2Binding(extractRuntimeEnv(event));
+  const bucket = extractR2Binding(event.env);
   const deleted = await deleteMedia(bucket, key);
   if (!deleted) {
     return Response.json(

@@ -4,13 +4,13 @@ import * as State from "alchemy/State";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
-import { approvedAdminEmails, inquiryRecipient } from "../apps/web/src/server/approved-admins.ts";
-import { resolveDeployment } from "../apps/web/src/server/deployment.ts";
+import { approvedAdminEmails, inquiryRecipient } from "../apps/api/src/server/approved-admins.ts";
+import { resolveDeployment } from "../apps/api/src/server/deployment.ts";
 import {
   RATE_LIMIT_PERIOD_SECONDS,
   RATE_LIMITS,
   type QuotaGroup,
-} from "../apps/web/src/server/rate-limits.ts";
+} from "../apps/api/src/server/rate-limits.ts";
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim() || "";
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim() || "";
@@ -43,7 +43,7 @@ export const Database = Cloudflare.D1.Database(
   Effect.map(deployment, ({ databaseName }) => ({
     name: databaseName,
     migrations: {
-      dir: "../apps/web/drizzle",
+      dir: "../apps/api/drizzle",
       table: "drizzle_migrations",
     },
   })),
@@ -54,41 +54,30 @@ export const MediaBucket = Cloudflare.R2.Bucket(
   Effect.map(deployment, ({ bucketName }) => ({ name: bucketName })),
 );
 
-export const Website = Cloudflare.Website.Vite(
-  "Website",
+const compatibility = { date: "2026-11-24", flags: ["nodejs_compat"] };
+
+/**
+ * The private API. It alone can reach stored data, mail and sign-in secrets. It has no public
+ * address, because `workersDev` turns off both its workers.dev URL and its preview URLs.
+ */
+export const Api = Cloudflare.Worker(
+  "Api",
   Effect.gen(function* () {
     const context = yield* Alchemy.AlchemyContext;
-    const { stage, workerName, customDomain, siteUrl, rateLimitNamespaces } = yield* deployment;
+    const { stage, apiWorkerName, siteUrl, rateLimitNamespaces } = yield* deployment;
     const rateLimit = (group: QuotaGroup) =>
       Cloudflare.RateLimit(RATE_LIMITS[group].binding, {
         namespaceId: rateLimitNamespaces[group],
         simple: { limit: RATE_LIMITS[group].limit, period: RATE_LIMIT_PERIOD_SECONDS },
       });
+    // The ID alone identifies the secret. Renaming it would sign out every administrator.
     const authSecret = yield* Alchemy.makeRandom("BetterAuthSecret");
     return {
-      name: workerName,
-      rootDir: "../apps/web",
-      main: "src/worker.ts",
+      name: apiWorkerName,
+      main: "../apps/api/src/worker.ts",
       crons: ["*/5 * * * *"],
-      memo: {
-        include: ["**/*", "../../packages/contracts/src/**", "../../packages/ui/src/**"],
-        lockfile: true,
-      },
-      ...(stage === "staging" ? { workersDev: !customDomain } : {}),
-      compatibility: {
-        date: "2026-11-24",
-        flags: ["nodejs_compat"],
-      },
-      assets: {
-        runWorkerFirst: [
-          "/robots.txt",
-          "/sitemap.xml",
-          "/api/*",
-          "/admin",
-          "/admin/*",
-          "/images/og/covers/*",
-        ],
-      },
+      workersDev: false,
+      compatibility,
       env: {
         DB: Database,
         INQUIRY_EMAIL: Cloudflare.Email.SendEmail("INQUIRY_EMAIL", {
@@ -102,12 +91,47 @@ export const Website = Cloudflare.Website.Vite(
         [RATE_LIMITS.upload.binding]: rateLimit("upload"),
         VITE_DEPLOY_STAGE: stage,
         SITE_URL: siteUrl,
-        VITE_SITE_URL: siteUrl,
         BETTER_AUTH_URL: context.dev ? "http://localhost:8787" : siteUrl,
         BETTER_AUTH_SECRET: authSecret,
         GOOGLE_CLIENT_ID: Redacted.make(googleClientId),
         GOOGLE_CLIENT_SECRET: Redacted.make(googleClientSecret),
         ADMIN_EMAILS: adminEmails,
+      },
+    };
+  }),
+);
+
+export type ApiEnv = Cloudflare.InferEnv<typeof Api>;
+
+export const Website = Cloudflare.Website.Vite(
+  "Website",
+  Effect.gen(function* () {
+    const { stage, workerName, customDomain, siteUrl } = yield* deployment;
+    return {
+      name: workerName,
+      rootDir: "../apps/web",
+      main: "src/worker.ts",
+      memo: {
+        include: ["**/*", "../../packages/contracts/src/**", "../../packages/ui/src/**"],
+        lockfile: true,
+      },
+      ...(stage === "staging" ? { workersDev: !customDomain } : {}),
+      compatibility,
+      assets: {
+        runWorkerFirst: [
+          "/robots.txt",
+          "/sitemap.xml",
+          "/api/*",
+          "/admin",
+          "/admin/*",
+          "/images/og/covers/*",
+        ],
+      },
+      env: {
+        API: Api,
+        VITE_DEPLOY_STAGE: stage,
+        SITE_URL: siteUrl,
+        VITE_SITE_URL: siteUrl,
       },
       ...(customDomain ? { domain: customDomain } : {}),
       dev: {
@@ -135,6 +159,7 @@ export default Alchemy.Stack(
   Effect.gen(function* () {
     const database = yield* Database;
     const mediaBucket = yield* MediaBucket;
+    yield* Api;
     const website = yield* Website;
 
     return {

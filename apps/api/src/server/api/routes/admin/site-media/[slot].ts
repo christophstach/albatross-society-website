@@ -1,5 +1,5 @@
 import type { APIEvent, APIHandler } from "../../../types.ts";
-import { isSiteMediaSlotId } from "../../../../../content/media.ts";
+import { isSiteMediaSlotId } from "@albatross/web/content/media";
 import { requireAdmin } from "../../../../auth.ts";
 import {
   resetSiteMediaSlot,
@@ -10,7 +10,7 @@ import {
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
 
 function extractSlotParam(event: APIEvent): string {
-  return event.params?.slot?.trim() ?? "";
+  return event.params.slot?.trim() ?? "";
 }
 
 export const PUT: APIHandler = async (event) => {

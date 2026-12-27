@@ -1,6 +1,5 @@
-import type { APIEvent } from "../../types.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ACROSS_IBERIA_JOURNEY } from "../../../../content/journeys/index.ts";
+import { ACROSS_IBERIA_JOURNEY } from "@albatross/web/content/journeys";
 import type { AppDb } from "../../../../db/client.ts";
 import type { AdminUser } from "../../../auth.ts";
 import type { InquiryRecord } from "../../../inquiries.ts";
@@ -24,7 +23,8 @@ const mockListSiteMedia = vi.fn();
 const mockUpsertSiteMediaSlot = vi.fn();
 const mockResetSiteMediaSlot = vi.fn();
 
-vi.mock("../../../auth.ts", () => ({
+vi.mock("../../../auth.ts", async () => ({
+  ...(await vi.importActual<typeof import("../../../auth.ts")>("../../../auth.ts")),
   requireAdmin: (...args: unknown[]) => mockRequireAdmin(...args),
 }));
 
@@ -73,21 +73,8 @@ vi.mock("../../../siteMedia.ts", async () => {
   };
 });
 
-import { DELETE as deleteInquiryHandler, PATCH as patchInquiryHandler } from "./inquiries/[id].ts";
-import { GET as listInquiriesHandler } from "./inquiries/index.ts";
-import {
-  DELETE as deleteJourneyHandler,
-  GET as getJourneyHandler,
-  PUT as updateJourneyHandler,
-} from "./journeys/[slug].ts";
-import { GET as listJourneysHandler, POST as createJourneyHandler } from "./journeys/index.ts";
-import { DELETE as deleteMediaHandler } from "./media/[key].ts";
-import { GET as listMediaHandler, POST as uploadMediaHandler } from "./media/index.ts";
-import {
-  DELETE as resetSiteMediaHandler,
-  PUT as updateSiteMediaHandler,
-} from "./site-media/[slot].ts";
-import { GET as listSiteMediaHandler } from "./site-media/index.ts";
+import { RATE_LIMITS } from "../../../rate-limits.ts";
+import { handleApi } from "../../router.ts";
 
 const MOCK_DB = {} as AppDb;
 const MOCK_USER: AdminUser = {
@@ -149,11 +136,22 @@ function authenticatedResult() {
   };
 }
 
-function makeEvent(url: string, init?: RequestInit, params?: Record<string, string>): APIEvent {
-  return {
-    request: new Request(url, init),
-    ...(params ? { params } : {}),
-  };
+const origin = "https://albatross-society.com";
+const env = {
+  BETTER_AUTH_URL: origin,
+  VITE_DEPLOY_STAGE: "dev",
+  ...Object.fromEntries(
+    Object.values(RATE_LIMITS).map(({ binding }) => [
+      binding,
+      { limit: async () => ({ success: true }) },
+    ]),
+  ),
+};
+
+function send(url: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  headers.set("Origin", origin);
+  return handleApi(new Request(url, { ...init, headers }), env);
 }
 
 describe("Admin API routes", () => {
@@ -165,75 +163,36 @@ describe("Admin API routes", () => {
     it("returns 401 across all admin endpoints when unauthenticated", async () => {
       mockRequireAdmin.mockResolvedValue(unauthenticatedResult());
 
-      const responses = (await Promise.all([
-        listJourneysHandler(makeEvent("https://albatross-society.com/api/admin/journeys")),
-        createJourneyHandler(
-          makeEvent("https://albatross-society.com/api/admin/journeys", {
-            method: "POST",
-            body: JSON.stringify(buildValidJourneyPayload()),
-          }),
-        ),
-        getJourneyHandler(
-          makeEvent("https://albatross-society.com/api/admin/journeys/across-iberia", undefined, {
-            slug: "across-iberia",
-          }),
-        ),
-        updateJourneyHandler(
-          makeEvent(
-            "https://albatross-society.com/api/admin/journeys/across-iberia",
-            { method: "PUT", body: JSON.stringify(buildValidJourneyPayload()) },
-            { slug: "across-iberia" },
-          ),
-        ),
-        deleteJourneyHandler(
-          makeEvent(
-            "https://albatross-society.com/api/admin/journeys/across-iberia",
-            { method: "DELETE" },
-            { slug: "across-iberia" },
-          ),
-        ),
-        listInquiriesHandler(makeEvent("https://albatross-society.com/api/admin/inquiries")),
-        patchInquiryHandler(
-          makeEvent(
-            "https://albatross-society.com/api/admin/inquiries/inq-1",
-            { method: "PATCH", body: JSON.stringify({ status: "contacted" }) },
-            { id: "inq-1" },
-          ),
-        ),
-        deleteInquiryHandler(
-          makeEvent(
-            "https://albatross-society.com/api/admin/inquiries/inq-1",
-            { method: "DELETE" },
-            { id: "inq-1" },
-          ),
-        ),
-        listMediaHandler(makeEvent("https://albatross-society.com/api/admin/media")),
-        uploadMediaHandler(
-          makeEvent("https://albatross-society.com/api/admin/media", { method: "POST" }),
-        ),
-        deleteMediaHandler(
-          makeEvent(
-            "https://albatross-society.com/api/admin/media/sample.webp",
-            { method: "DELETE" },
-            { key: "sample.webp" },
-          ),
-        ),
-        listSiteMediaHandler(makeEvent("https://albatross-society.com/api/admin/site-media")),
-        updateSiteMediaHandler(
-          makeEvent(
-            "https://albatross-society.com/api/admin/site-media/home.hero",
-            { method: "PUT", body: JSON.stringify({ imageUrl: "/images/hero-iberia-golf.webp" }) },
-            { slot: "home.hero" },
-          ),
-        ),
-        resetSiteMediaHandler(
-          makeEvent(
-            "https://albatross-society.com/api/admin/site-media/home.hero",
-            { method: "DELETE" },
-            { slot: "home.hero" },
-          ),
-        ),
-      ])) as Response[];
+      const responses = await Promise.all([
+        send("https://albatross-society.com/api/admin/journeys"),
+        send("https://albatross-society.com/api/admin/journeys", {
+          method: "POST",
+          body: JSON.stringify(buildValidJourneyPayload()),
+        }),
+        send("https://albatross-society.com/api/admin/journeys/across-iberia"),
+        send("https://albatross-society.com/api/admin/journeys/across-iberia", {
+          method: "PUT",
+          body: JSON.stringify(buildValidJourneyPayload()),
+        }),
+        send("https://albatross-society.com/api/admin/journeys/across-iberia", {
+          method: "DELETE",
+        }),
+        send("https://albatross-society.com/api/admin/inquiries"),
+        send("https://albatross-society.com/api/admin/inquiries/inq-1", {
+          method: "PATCH",
+          body: JSON.stringify({ status: "contacted" }),
+        }),
+        send("https://albatross-society.com/api/admin/inquiries/inq-1", { method: "DELETE" }),
+        send("https://albatross-society.com/api/admin/media"),
+        send("https://albatross-society.com/api/admin/media", { method: "POST" }),
+        send("https://albatross-society.com/api/admin/media/sample.webp", { method: "DELETE" }),
+        send("https://albatross-society.com/api/admin/site-media"),
+        send("https://albatross-society.com/api/admin/site-media/home.hero", {
+          method: "PUT",
+          body: JSON.stringify({ imageUrl: "/images/hero-iberia-golf.webp" }),
+        }),
+        send("https://albatross-society.com/api/admin/site-media/home.hero", { method: "DELETE" }),
+      ]);
 
       for (const response of responses) {
         expect(response.status).toBe(401);
@@ -251,9 +210,7 @@ describe("Admin API routes", () => {
       mockRequireAdmin.mockResolvedValue(authenticatedResult());
       mockListAllJourneys.mockResolvedValue([SAMPLE_JOURNEY_RECORD]);
 
-      const response = (await listJourneysHandler(
-        makeEvent("https://albatross-society.com/api/admin/journeys"),
-      )) as Response;
+      const response = await send("https://albatross-society.com/api/admin/journeys");
 
       expect(response.status).toBe(200);
       expect(response.headers.get("Cache-Control")).toBe("no-store");
@@ -263,13 +220,11 @@ describe("Admin API routes", () => {
     it("POST returns 400 on invalid payload", async () => {
       mockRequireAdmin.mockResolvedValue(authenticatedResult());
 
-      const response = (await createJourneyHandler(
-        makeEvent("https://albatross-society.com/api/admin/journeys", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ slug: "INVALID SLUG" }),
-        }),
-      )) as Response;
+      const response = await send("https://albatross-society.com/api/admin/journeys", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug: "INVALID SLUG" }),
+      });
 
       expect(response.status).toBe(400);
       expect(mockCreateJourney).not.toHaveBeenCalled();
@@ -279,13 +234,11 @@ describe("Admin API routes", () => {
       mockRequireAdmin.mockResolvedValue(authenticatedResult());
       mockGetJourneyRecordBySlug.mockResolvedValue(SAMPLE_JOURNEY_RECORD);
 
-      const response = (await createJourneyHandler(
-        makeEvent("https://albatross-society.com/api/admin/journeys", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(buildValidJourneyPayload({ slug: "across-iberia" })),
-        }),
-      )) as Response;
+      const response = await send("https://albatross-society.com/api/admin/journeys", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(buildValidJourneyPayload({ slug: "across-iberia" })),
+      });
 
       expect(response.status).toBe(409);
       expect(mockCreateJourney).not.toHaveBeenCalled();
@@ -297,13 +250,11 @@ describe("Admin API routes", () => {
       const created = { ...SAMPLE_JOURNEY_RECORD, slug: "scottish-highlands" };
       mockCreateJourney.mockResolvedValue(created);
 
-      const response = (await createJourneyHandler(
-        makeEvent("https://albatross-society.com/api/admin/journeys", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(buildValidJourneyPayload()),
-        }),
-      )) as Response;
+      const response = await send("https://albatross-society.com/api/admin/journeys", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(buildValidJourneyPayload()),
+      });
 
       expect(response.status).toBe(201);
       expect(await response.json()).toEqual({ journey: created });
@@ -315,66 +266,43 @@ describe("Admin API routes", () => {
       mockRequireAdmin.mockResolvedValue(authenticatedResult());
       mockGetJourneyRecordBySlug.mockResolvedValueOnce(SAMPLE_JOURNEY_RECORD);
 
-      const okRes = (await getJourneyHandler(
-        makeEvent("https://albatross-society.com/api/admin/journeys/across-iberia", undefined, {
-          slug: "across-iberia",
-        }),
-      )) as Response;
+      const okRes = await send("https://albatross-society.com/api/admin/journeys/across-iberia");
       expect(okRes.status).toBe(200);
       expect(await okRes.json()).toEqual({ journey: SAMPLE_JOURNEY_RECORD });
 
       mockGetJourneyRecordBySlug.mockResolvedValueOnce(undefined);
-      const notFoundRes = (await getJourneyHandler(
-        makeEvent("https://albatross-society.com/api/admin/journeys/missing", undefined, {
-          slug: "missing",
-        }),
-      )) as Response;
+      const notFoundRes = await send("https://albatross-society.com/api/admin/journeys/missing");
       expect(notFoundRes.status).toBe(404);
     });
 
     it("PUT validates payload, updates journey, or returns 404", async () => {
       mockRequireAdmin.mockResolvedValue(authenticatedResult());
 
-      const badRes = (await updateJourneyHandler(
-        makeEvent(
-          "https://albatross-society.com/api/admin/journeys/across-iberia",
-          {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ slug: "across-iberia", status: "unknown" }),
-          },
-          { slug: "across-iberia" },
-        ),
-      )) as Response;
+      const badRes = await send("https://albatross-society.com/api/admin/journeys/across-iberia", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug: "across-iberia", status: "unknown" }),
+      });
       expect(badRes.status).toBe(400);
 
       mockUpdateJourney.mockResolvedValueOnce(SAMPLE_JOURNEY_RECORD);
-      const okRes = (await updateJourneyHandler(
-        makeEvent(
-          "https://albatross-society.com/api/admin/journeys/across-iberia",
-          {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(buildValidJourneyPayload({ slug: "across-iberia" })),
-          },
-          { slug: "across-iberia" },
-        ),
-      )) as Response;
+      const okRes = await send("https://albatross-society.com/api/admin/journeys/across-iberia", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(buildValidJourneyPayload({ slug: "across-iberia" })),
+      });
       expect(okRes.status).toBe(200);
       expect(await okRes.json()).toEqual({ journey: SAMPLE_JOURNEY_RECORD });
 
       mockUpdateJourney.mockResolvedValueOnce(undefined);
-      const missingRes = (await updateJourneyHandler(
-        makeEvent(
-          "https://albatross-society.com/api/admin/journeys/across-iberia",
-          {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(buildValidJourneyPayload({ slug: "across-iberia" })),
-          },
-          { slug: "across-iberia" },
-        ),
-      )) as Response;
+      const missingRes = await send(
+        "https://albatross-society.com/api/admin/journeys/across-iberia",
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(buildValidJourneyPayload({ slug: "across-iberia" })),
+        },
+      );
       expect(missingRes.status).toBe(404);
     });
 
@@ -382,24 +310,16 @@ describe("Admin API routes", () => {
       mockRequireAdmin.mockResolvedValue(authenticatedResult());
       mockDeleteJourney.mockResolvedValueOnce(true);
 
-      const okRes = (await deleteJourneyHandler(
-        makeEvent(
-          "https://albatross-society.com/api/admin/journeys/across-iberia",
-          { method: "DELETE" },
-          { slug: "across-iberia" },
-        ),
-      )) as Response;
+      const okRes = await send("https://albatross-society.com/api/admin/journeys/across-iberia", {
+        method: "DELETE",
+      });
       expect(okRes.status).toBe(200);
       expect(await okRes.json()).toEqual({ ok: true });
 
       mockDeleteJourney.mockResolvedValueOnce(false);
-      const missingRes = (await deleteJourneyHandler(
-        makeEvent(
-          "https://albatross-society.com/api/admin/journeys/missing",
-          { method: "DELETE" },
-          { slug: "missing" },
-        ),
-      )) as Response;
+      const missingRes = await send("https://albatross-society.com/api/admin/journeys/missing", {
+        method: "DELETE",
+      });
       expect(missingRes.status).toBe(404);
     });
   });
@@ -409,33 +329,23 @@ describe("Admin API routes", () => {
       mockRequireAdmin.mockResolvedValue(authenticatedResult());
       mockListInquiries.mockResolvedValue([SAMPLE_INQUIRY_RECORD]);
 
-      const okRes = (await listInquiriesHandler(
-        makeEvent("https://albatross-society.com/api/admin/inquiries?status=new"),
-      )) as Response;
+      const okRes = await send("https://albatross-society.com/api/admin/inquiries?status=new");
       expect(okRes.status).toBe(200);
       expect(mockListInquiries).toHaveBeenCalledWith(MOCK_DB, "new");
       expect(await okRes.json()).toEqual({ inquiries: [SAMPLE_INQUIRY_RECORD] });
 
-      const badRes = (await listInquiriesHandler(
-        makeEvent("https://albatross-society.com/api/admin/inquiries?status=bogus"),
-      )) as Response;
+      const badRes = await send("https://albatross-society.com/api/admin/inquiries?status=bogus");
       expect(badRes.status).toBe(400);
     });
 
     it("PATCH validates input, updates inquiry, or returns 404", async () => {
       mockRequireAdmin.mockResolvedValue(authenticatedResult());
 
-      const badRes = (await patchInquiryHandler(
-        makeEvent(
-          "https://albatross-society.com/api/admin/inquiries/inq-1",
-          {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({}),
-          },
-          { id: "inq-1" },
-        ),
-      )) as Response;
+      const badRes = await send("https://albatross-society.com/api/admin/inquiries/inq-1", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
       expect(badRes.status).toBe(400);
 
       const updated: InquiryRecord = {
@@ -445,32 +355,20 @@ describe("Admin API routes", () => {
       };
       mockUpdateInquiry.mockResolvedValueOnce(updated);
 
-      const okRes = (await patchInquiryHandler(
-        makeEvent(
-          "https://albatross-society.com/api/admin/inquiries/inq-1",
-          {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ status: "contacted", adminNotes: "Sent initial itinerary." }),
-          },
-          { id: "inq-1" },
-        ),
-      )) as Response;
+      const okRes = await send("https://albatross-society.com/api/admin/inquiries/inq-1", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "contacted", adminNotes: "Sent initial itinerary." }),
+      });
       expect(okRes.status).toBe(200);
       expect(await okRes.json()).toEqual({ inquiry: updated });
 
       mockUpdateInquiry.mockResolvedValueOnce(undefined);
-      const missingRes = (await patchInquiryHandler(
-        makeEvent(
-          "https://albatross-society.com/api/admin/inquiries/inq-999",
-          {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ status: "archived" }),
-          },
-          { id: "inq-999" },
-        ),
-      )) as Response;
+      const missingRes = await send("https://albatross-society.com/api/admin/inquiries/inq-999", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "archived" }),
+      });
       expect(missingRes.status).toBe(404);
     });
 
@@ -478,24 +376,16 @@ describe("Admin API routes", () => {
       mockRequireAdmin.mockResolvedValue(authenticatedResult());
       mockDeleteInquiry.mockResolvedValueOnce(true);
 
-      const okRes = (await deleteInquiryHandler(
-        makeEvent(
-          "https://albatross-society.com/api/admin/inquiries/inq-1",
-          { method: "DELETE" },
-          { id: "inq-1" },
-        ),
-      )) as Response;
+      const okRes = await send("https://albatross-society.com/api/admin/inquiries/inq-1", {
+        method: "DELETE",
+      });
       expect(okRes.status).toBe(200);
       expect(await okRes.json()).toEqual({ ok: true });
 
       mockDeleteInquiry.mockResolvedValueOnce(false);
-      const missingRes = (await deleteInquiryHandler(
-        makeEvent(
-          "https://albatross-society.com/api/admin/inquiries/inq-999",
-          { method: "DELETE" },
-          { id: "inq-999" },
-        ),
-      )) as Response;
+      const missingRes = await send("https://albatross-society.com/api/admin/inquiries/inq-999", {
+        method: "DELETE",
+      });
       expect(missingRes.status).toBe(404);
     });
   });
@@ -514,9 +404,7 @@ describe("Admin API routes", () => {
       mockRequireAdmin.mockResolvedValue(authenticatedResult());
       mockListMedia.mockResolvedValueOnce([sampleAsset]);
 
-      const res = (await listMediaHandler(
-        makeEvent("https://albatross-society.com/api/admin/media"),
-      )) as Response;
+      const res = await send("https://albatross-society.com/api/admin/media");
       expect(res.status).toBe(200);
       expect(res.headers.get("Cache-Control")).toBe("no-store");
       expect(await res.json()).toEqual({ assets: [sampleAsset] });
@@ -526,12 +414,10 @@ describe("Admin API routes", () => {
       mockRequireAdmin.mockResolvedValue(authenticatedResult());
 
       const missingFileForm = new FormData();
-      const badRes = (await uploadMediaHandler(
-        makeEvent("https://albatross-society.com/api/admin/media", {
-          method: "POST",
-          body: missingFileForm,
-        }),
-      )) as Response;
+      const badRes = await send("https://albatross-society.com/api/admin/media", {
+        method: "POST",
+        body: missingFileForm,
+      });
       expect(badRes.status).toBe(400);
 
       mockUploadMedia.mockResolvedValueOnce({ ok: true, asset: sampleAsset });
@@ -540,12 +426,10 @@ describe("Admin API routes", () => {
         "file",
         new File([new Uint8Array([1, 2, 3])], "fairway.webp", { type: "image/webp" }),
       );
-      const okRes = (await uploadMediaHandler(
-        makeEvent("https://albatross-society.com/api/admin/media", {
-          method: "POST",
-          body: goodForm,
-        }),
-      )) as Response;
+      const okRes = await send("https://albatross-society.com/api/admin/media", {
+        method: "POST",
+        body: goodForm,
+      });
       expect(okRes.status).toBe(201);
       expect(await okRes.json()).toEqual({ asset: sampleAsset });
     });
@@ -553,34 +437,22 @@ describe("Admin API routes", () => {
     it("DELETE removes a media asset, rejects invalid key, or returns 404", async () => {
       mockRequireAdmin.mockResolvedValue(authenticatedResult());
 
-      const badKeyRes = (await deleteMediaHandler(
-        makeEvent(
-          "https://albatross-society.com/api/admin/media/bad",
-          { method: "DELETE" },
-          { key: "../bad.webp" },
-        ),
-      )) as Response;
+      const badKeyRes = await send("https://albatross-society.com/api/admin/media/..%2Fbad.webp", {
+        method: "DELETE",
+      });
       expect(badKeyRes.status).toBe(400);
 
       mockDeleteMedia.mockResolvedValueOnce(true);
-      const okRes = (await deleteMediaHandler(
-        makeEvent(
-          "https://albatross-society.com/api/admin/media/fairway-123.webp",
-          { method: "DELETE" },
-          { key: "fairway-123.webp" },
-        ),
-      )) as Response;
+      const okRes = await send("https://albatross-society.com/api/admin/media/fairway-123.webp", {
+        method: "DELETE",
+      });
       expect(okRes.status).toBe(200);
       expect(await okRes.json()).toEqual({ deleted: true, key: "fairway-123.webp" });
 
       mockDeleteMedia.mockResolvedValueOnce(false);
-      const missingRes = (await deleteMediaHandler(
-        makeEvent(
-          "https://albatross-society.com/api/admin/media/missing.webp",
-          { method: "DELETE" },
-          { key: "missing.webp" },
-        ),
-      )) as Response;
+      const missingRes = await send("https://albatross-society.com/api/admin/media/missing.webp", {
+        method: "DELETE",
+      });
       expect(missingRes.status).toBe(404);
     });
   });
@@ -604,9 +476,7 @@ describe("Admin API routes", () => {
       mockRequireAdmin.mockResolvedValue(authenticatedResult());
       mockListSiteMedia.mockResolvedValueOnce([sampleSlotEntry]);
 
-      const res = (await listSiteMediaHandler(
-        makeEvent("https://albatross-society.com/api/admin/site-media"),
-      )) as Response;
+      const res = await send("https://albatross-society.com/api/admin/site-media");
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual({ slots: [sampleSlotEntry] });
     });
@@ -614,47 +484,32 @@ describe("Admin API routes", () => {
     it("PUT validates slot and payload and updates slot", async () => {
       mockRequireAdmin.mockResolvedValue(authenticatedResult());
 
-      const badSlotRes = (await updateSiteMediaHandler(
-        makeEvent(
-          "https://albatross-society.com/api/admin/site-media/unknown.slot",
-          {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ imageUrl: "/api/media/hero-custom.webp" }),
-          },
-          { slot: "unknown.slot" },
-        ),
-      )) as Response;
+      const badSlotRes = await send(
+        "https://albatross-society.com/api/admin/site-media/unknown.slot",
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ imageUrl: "/api/media/hero-custom.webp" }),
+        },
+      );
       expect(badSlotRes.status).toBe(400);
 
-      const badUrlRes = (await updateSiteMediaHandler(
-        makeEvent(
-          "https://albatross-society.com/api/admin/site-media/home.hero",
-          {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ imageUrl: "javascript:alert(1)" }),
-          },
-          { slot: "home.hero" },
-        ),
-      )) as Response;
+      const badUrlRes = await send("https://albatross-society.com/api/admin/site-media/home.hero", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageUrl: "javascript:alert(1)" }),
+      });
       expect(badUrlRes.status).toBe(400);
 
       mockUpsertSiteMediaSlot.mockResolvedValueOnce(sampleSlotEntry);
-      const okRes = (await updateSiteMediaHandler(
-        makeEvent(
-          "https://albatross-society.com/api/admin/site-media/home.hero",
-          {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              imageUrl: "/api/media/hero-custom.webp",
-              imageKey: "hero-custom.webp",
-            }),
-          },
-          { slot: "home.hero" },
-        ),
-      )) as Response;
+      const okRes = await send("https://albatross-society.com/api/admin/site-media/home.hero", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          imageUrl: "/api/media/hero-custom.webp",
+          imageKey: "hero-custom.webp",
+        }),
+      });
       expect(okRes.status).toBe(200);
       expect(await okRes.json()).toEqual({ slot: sampleSlotEntry });
     });
@@ -662,13 +517,10 @@ describe("Admin API routes", () => {
     it("DELETE resets a slot to its default image or rejects invalid slot", async () => {
       mockRequireAdmin.mockResolvedValue(authenticatedResult());
 
-      const badSlotRes = (await resetSiteMediaHandler(
-        makeEvent(
-          "https://albatross-society.com/api/admin/site-media/invalid.slot",
-          { method: "DELETE" },
-          { slot: "invalid.slot" },
-        ),
-      )) as Response;
+      const badSlotRes = await send(
+        "https://albatross-society.com/api/admin/site-media/invalid.slot",
+        { method: "DELETE" },
+      );
       expect(badSlotRes.status).toBe(400);
 
       const { updatedAt: _omitted, ...sampleWithoutUpdatedAt } = sampleSlotEntry;
@@ -678,13 +530,9 @@ describe("Admin API routes", () => {
         isCustomized: false,
       };
       mockResetSiteMediaSlot.mockResolvedValueOnce(resetEntry);
-      const okRes = (await resetSiteMediaHandler(
-        makeEvent(
-          "https://albatross-society.com/api/admin/site-media/home.hero",
-          { method: "DELETE" },
-          { slot: "home.hero" },
-        ),
-      )) as Response;
+      const okRes = await send("https://albatross-society.com/api/admin/site-media/home.hero", {
+        method: "DELETE",
+      });
       expect(okRes.status).toBe(200);
       expect(await okRes.json()).toEqual({ slot: resetEntry });
     });

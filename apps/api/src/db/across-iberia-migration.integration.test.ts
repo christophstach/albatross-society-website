@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { ACROSS_IBERIA_JOURNEY } from "../content/journeys/across-iberia.ts";
+import { ACROSS_IBERIA_JOURNEY } from "@albatross/web/content/journeys";
 import { migrationIndex, migrations } from "./migrations.mock.ts";
 
 const upgrade = migrationIndex("0006");

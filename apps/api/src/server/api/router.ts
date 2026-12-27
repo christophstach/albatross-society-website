@@ -1,4 +1,4 @@
-import type { StartMiddleware } from "@solidjs/vite-plugin";
+import type { RuntimeEnvInput } from "../env.ts";
 import { domainErrorToResponse, StorageUnavailableError } from "../errors.ts";
 import { handleWrite, WRITE_POLICIES, type WriteRoute } from "./admission.ts";
 import * as adminInquiryById from "./routes/admin/inquiries/[id].ts";
@@ -17,8 +17,7 @@ import * as publicInquiries from "./routes/inquiries.ts";
 import * as publicJourneys from "./routes/journeys.ts";
 import * as publicMediaByKey from "./routes/media/[key].ts";
 import * as publicSiteMedia from "./routes/site-media.ts";
-import * as sitemap from "./sitemap.ts";
-import type { APIEvent, APIHandler } from "./types.ts";
+import type { APIEvent, APIHandler, WaitUntil } from "./types.ts";
 
 interface RouteHandlers {
   readonly GET?: APIHandler;
@@ -60,7 +59,6 @@ function compileRoute(path: string, handlers: RouteHandlers): RouteDefinition {
 const { inquiry, auth, admin, upload } = WRITE_POLICIES;
 
 export const API_ROUTES: readonly RouteDefinition[] = [
-  compileRoute("/sitemap.xml", sitemap),
   compileRoute("/api/inquiries", {
     POST: { handler: publicInquiries.POST, policy: inquiry },
   }),
@@ -129,34 +127,41 @@ function matchRoute(
   return undefined;
 }
 
-/** A stored row that cannot be read answers 503 instead of failing as an unhandled exception. */
+/** Database errors can contain submitted values, so only their type and cause are logged. */
+function logFailure(error: unknown): void {
+  const { name, cause } = error instanceof Error ? error : { name: typeof error, cause: undefined };
+  console.error("API request failed.", {
+    error: name,
+    cause: cause instanceof Error ? cause.message : undefined,
+  });
+}
+
+/** A stored row that cannot be read answers 503. Any other failure answers 500 without details. */
 async function respond(run: () => Response | Promise<Response>): Promise<Response> {
   try {
     return await run();
   } catch (error) {
-    if (!(error instanceof StorageUnavailableError)) throw error;
+    if (!(error instanceof StorageUnavailableError)) {
+      logFailure(error);
+      return new Response(null, { status: 500 });
+    }
     const response = domainErrorToResponse(error);
     response.headers.set("Cache-Control", "no-store");
     return response;
   }
 }
 
-export const apiRouterMiddleware: StartMiddleware = async (event, next) => {
-  const url = new URL(event.request.url);
-  const matched = matchRoute(url.pathname);
-  if (!matched) {
-    if (url.pathname.startsWith("/api/")) {
-      return Response.json({ error: "Not found" }, { status: 404 });
-    }
-    return next();
-  }
+/** Answers every request the website forwards, except the preview images. */
+export async function handleApi(
+  request: Request,
+  env: RuntimeEnvInput,
+  waitUntil?: WaitUntil,
+): Promise<Response> {
+  const matched = matchRoute(new URL(request.url).pathname);
+  if (!matched) return Response.json({ error: "Not found" }, { status: 404 });
 
-  const method = event.request.method.toUpperCase();
-  const apiEvent: APIEvent = {
-    request: event.request,
-    params: matched.params,
-    locals: event.locals,
-  };
+  const method = request.method.toUpperCase();
+  const apiEvent: APIEvent = { request, params: matched.params, env, waitUntil };
 
   if (method === "POST" || method === "PUT" || method === "PATCH" || method === "DELETE") {
     const route = matched.handlers[method];
@@ -180,4 +185,4 @@ export const apiRouterMiddleware: StartMiddleware = async (event, next) => {
     return new Response(null, { status: response.status, headers: response.headers });
   }
   return response;
-};
+}

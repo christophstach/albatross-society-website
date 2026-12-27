@@ -10,14 +10,14 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import type { LocalizedText } from "../content/journeys/types.ts";
+import type { LocalizedText } from "@albatross/web/content/journeys";
 import {
   DEFAULT_SITE_MEDIA,
   SITE_MEDIA_SLOTS,
   isSiteMediaSlotId,
   type MediaImage,
   type SiteMediaSlotId,
-} from "../content/media.ts";
+} from "@albatross/web/content/media";
 import type { AppDb } from "../db/client.ts";
 import { siteMedia } from "../db/schema.ts";
 import {

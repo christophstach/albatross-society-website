@@ -1,18 +1,17 @@
 import type { AdminUser } from "@albatross/contracts/schemas";
-import { inquiryQuery } from "../lib/inquiry-link.ts";
+import { inquiryQuery } from "@albatross/web/inquiry-link";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth/minimal";
 import { eq } from "drizzle-orm";
-import type { StartMiddleware } from "@solidjs/vite-plugin";
 import type { APIHandler } from "./api/types.ts";
 import * as schema from "../db/auth.ts";
 import { createDb, type AppDb } from "../db/client.ts";
 import { approvedAdminEmails } from "./approved-admins.ts";
-import { extractD1Binding, extractRuntimeEnv, getAuthConfig } from "./env.ts";
+import { extractD1Binding, getAuthConfig, type RuntimeEnvInput } from "./env.ts";
 
 export type { AdminUser };
 
-type AuthEvent = { readonly request: Request };
+type AuthEvent = { readonly request: Request; readonly env: RuntimeEnvInput };
 const noStore = { "Cache-Control": "no-store" };
 
 function failure(status: number, error: string) {
@@ -30,7 +29,7 @@ function isAdmin(user: { email?: string; emailVerified?: boolean }, allowlist: r
 
 // Resolve Worker bindings for this request only. D1 handles cannot be reused across requests.
 function authContext(event: AuthEvent) {
-  const { request } = event;
+  const { request, env } = event;
   const origin = new URL(request.url).origin;
   if (
     !["GET", "HEAD", "OPTIONS"].includes(request.method) &&
@@ -38,7 +37,6 @@ function authContext(event: AuthEvent) {
   ) {
     return failure(403, "Forbidden: invalid request origin");
   }
-  const env = extractRuntimeEnv(event);
   const binding = extractD1Binding(env);
   if (!binding) return failure(503, "Database unavailable");
   const { betterAuthUrl, betterAuthSecret, googleClientId, googleClientSecret, adminEmails } =
@@ -199,27 +197,4 @@ export const signOut: APIHandler = async (event) => {
   });
   headers.set("Cache-Control", "no-store");
   return Response.json({ ok: true, logoutUrl: "/admin/login" }, { headers });
-};
-
-export const protectAdminPages: StartMiddleware = async (event, next) => {
-  const path = new URL(event.request.url).pathname.replace(/\/+$/, "").toLowerCase();
-  if (path !== "/admin" && !path.startsWith("/admin/")) return next();
-  event.response.headers.set("Cache-Control", "no-store");
-  if (path === "/admin/login") return next();
-
-  const result = await requireAdmin(event);
-  if (result.ok) return next();
-  const status = result.response.status;
-  const error =
-    status === 401
-      ? path === "/admin/inquiries"
-        ? inquiryQuery(new URL(event.request.url).search)
-        : ""
-      : status === 403
-        ? "?error=unauthorized"
-        : "?error=not_configured";
-  return new Response(null, {
-    status: 303,
-    headers: { ...noStore, Location: "/admin/login" + error },
-  });
 };

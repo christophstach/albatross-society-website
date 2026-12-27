@@ -1,5 +1,5 @@
 import type { APIHandler } from "../../types.ts";
-import { extractImagesBinding, extractR2Binding, extractRuntimeEnv } from "../../../env.ts";
+import { extractImagesBinding, extractR2Binding } from "../../../env.ts";
 import {
   buildTransformedEtag,
   getMediaObject,
@@ -57,7 +57,7 @@ function rawMediaResponse(object: MediaObjectResult, ifNoneMatch: string | null)
 }
 
 export const GET: APIHandler = async (event) => {
-  const key = event.params?.key?.trim() ?? "";
+  const key = event.params.key?.trim() ?? "";
   if (!key || !isValidMediaKey(key)) {
     return Response.json(
       { error: "Invalid media key." },
@@ -67,7 +67,7 @@ export const GET: APIHandler = async (event) => {
 
   const requestUrl = new URL(event.request.url);
   const ifNoneMatch = event.request.headers.get("if-none-match");
-  const runtimeEnv = extractRuntimeEnv(event);
+  const runtimeEnv = event.env;
   const bucket = extractR2Binding(runtimeEnv);
   const images = extractImagesBinding(runtimeEnv);
   const transformParams = parseImageTransformParams(
@@ -154,20 +154,8 @@ export const GET: APIHandler = async (event) => {
     }) as unknown as Response;
     if (edgeCache && cacheRequest) {
       const cachePut = edgeCache.put(cacheRequest, response.clone()).catch(() => {});
-      const ctx = (
-        event as {
-          readonly context?: {
-            readonly cloudflare?: {
-              readonly context?: { readonly waitUntil?: (p: Promise<unknown>) => void };
-            };
-          };
-        }
-      ).context?.cloudflare?.context;
-      if (ctx && typeof ctx.waitUntil === "function") {
-        ctx.waitUntil(cachePut);
-      } else {
-        await cachePut;
-      }
+      if (event.waitUntil) event.waitUntil(cachePut);
+      else await cachePut;
     }
 
     return response;

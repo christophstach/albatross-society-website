@@ -1,11 +1,7 @@
 import { afterEach, vi, beforeEach, describe, expect, it } from "vitest";
-import { apiRouterMiddleware } from "./api/router.ts";
-import { GET as callback } from "./api/routes/auth/callback/google.ts";
-import { POST as logout } from "./api/routes/auth/logout.ts";
-import { GET as me } from "./api/routes/auth/me.ts";
-import { POST as signIn } from "./api/routes/auth/sign-in/google.ts";
+import { handleApi } from "./api/router.ts";
 import { approvedAdminEmails } from "./approved-admins.ts";
-import { protectAdminPages, requireAdmin } from "./auth.ts";
+import { googleCallback, requireAdmin, signIn, signOut } from "./auth.ts";
 import { createSqliteD1 } from "./sqlite-d1.mock.ts";
 
 const origin = "https://example.com";
@@ -24,17 +20,12 @@ const env = {
 };
 
 function event(path: string, init: RequestInit = {}, bindings: Record<string, unknown> = env) {
-  const request = Object.assign(new Request(origin + path, init), {
-    runtime: { cloudflare: { env: bindings } },
-  });
-  return { request, locals: {}, response: { headers: new Headers() } };
+  const request = new Request(origin + path, init);
+  return { request, params: {}, env: bindings, waitUntil: undefined };
 }
 
-function page(path: string, cookie = "") {
-  return protectAdminPages(
-    event(path, { headers: { cookie } }) as Parameters<typeof protectAdminPages>[0],
-    async () => new Response("rendered"),
-  );
+function me(headers: HeadersInit = {}, bindings: Record<string, unknown> = env) {
+  return handleApi(new Request(origin + "/api/auth/me", { headers }), bindings);
 }
 
 beforeEach(() => {
@@ -91,7 +82,7 @@ async function login(
   const params = new URLSearchParams(
     cancelled ? { state, error: "access_denied" } : { state, code: "test" },
   );
-  return (await callback(
+  return (await googleCallback(
     event(
       "/api/auth/callback/google?" + params.toString(),
       { headers: { cookie, "CF-Connecting-IP": "192.0.2.1" } },
@@ -169,15 +160,12 @@ describe("Google admin authentication", () => {
       const mutation = event("/api/admin/journeys", { method: "POST", headers });
       expect(await requireAdmin(mutation)).toMatchObject({ ok: false, response: { status: 403 } });
       expect(await signIn(mutation)).toMatchObject({ status: 403 });
-      expect(await logout(mutation)).toMatchObject({ status: 403 });
+      expect(await signOut(mutation)).toMatchObject({ status: 403 });
     },
   );
 
   it("returns to the requested inquiry through Google sign-in", async () => {
     const query = "?inquiry=inq-1";
-    expect((await page("/admin/inquiries" + query)).headers.get("Location")).toBe(
-      "/admin/login" + query,
-    );
     expect((await login(email, true, env, false, query)).headers.get("Location")).toBe(
       "/admin/inquiries" + query,
     );
@@ -189,29 +177,23 @@ describe("Google admin authentication", () => {
     ).toBe("/admin");
   });
 
-  it("protects the first admin render and leaves the login and public pages accessible", async () => {
-    expect((await page("/admin")).headers.get("Location")).toBe("/admin/login");
-    expect((await page("/admin/journeys/")).status).toBe(303);
-    expect((await page("/admin/login")).status).toBe(200);
-    expect((await page("/")).status).toBe(200);
-    expect(await me(event("/api/auth/me"))).toMatchObject({ status: 401 });
+  it("answers 401 without a session", async () => {
+    expect(await me()).toMatchObject({ status: 401 });
   });
 
-  it("persists a session, authorizes admin pages and APIs, then revokes it on logout", async () => {
+  it("persists a session, authorizes the API, then revokes it on logout", async () => {
     const cookie = await sessionCookie();
-    expect((await page("/admin", cookie)).status).toBe(200);
-    const current = event("/api/auth/me", { headers: { cookie } });
-    const response = (await me(current)) as Response;
+    const response = await me({ cookie });
     expect(await response.json()).toEqual({
       user: { id: expect.any(String), email, name: "Editor", avatarUrl: null },
     });
     expect(response.headers.get("Cache-Control")).toBe("no-store");
-    const result = (await logout(
+    const result = (await signOut(
       event("/api/auth/logout", { method: "POST", headers: { origin, cookie } }),
     )) as Response;
     expect(await result.json()).toEqual({ ok: true, logoutUrl: "/admin/login" });
     expect(result.headers.get("Set-Cookie")).toMatch(/Max-Age=0/i);
-    expect(await me(current)).toMatchObject({ status: 401 });
+    expect(await me({ cookie })).toMatchObject({ status: 401 });
   });
 
   it("answers 503 when an admin list contains an unreadable row", async () => {
@@ -219,9 +201,9 @@ describe("Google admin authentication", () => {
     const cookie = await sessionCookie();
     db.exec("INSERT INTO site_media VALUES ('home.hero', '/images/x.webp', NULL, 'broken', 0)");
 
-    const response = await apiRouterMiddleware(
-      event("/api/admin/site-media", { headers: { cookie } }),
-      async () => new Response("page"),
+    const response = await handleApi(
+      new Request(origin + "/api/admin/site-media", { headers: { cookie } }),
+      env,
     );
 
     expect(response.status).toBe(503);
@@ -234,7 +216,7 @@ describe("Google admin authentication", () => {
   it("denies a removed admin at sign-in and on every existing session", async () => {
     const cookie = await sessionCookie();
     const removed = { ...env, ADMIN_EMAILS: "other@example.com" };
-    expect(await me(event("/api/auth/me", { headers: { cookie } }, removed))).toMatchObject({
+    expect(await me({ cookie }, removed)).toMatchObject({
       status: 403,
     });
     expect((await login(email, true, removed)).headers.get("Location")).toContain("unauthorized");
@@ -244,7 +226,7 @@ describe("Google admin authentication", () => {
   it("rejects expired sessions and unverified users", async () => {
     const cookie = await sessionCookie();
     db.exec("UPDATE auth_session SET expires_at=1");
-    expect(await me(event("/api/auth/me", { headers: { cookie } }))).toMatchObject({ status: 401 });
+    expect(await me({ cookie })).toMatchObject({ status: 401 });
     db.exec("UPDATE auth_user SET email_verified=0");
     expect((await login(email, false)).headers.get("Location")).toContain("unauthorized");
   });

@@ -10,7 +10,7 @@ import {
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
 
 function extractSlug(event: APIEvent): string {
-  return event.params?.slug?.trim() ?? "";
+  return event.params.slug?.trim() ?? "";
 }
 
 export const GET: APIHandler = async (event) => {

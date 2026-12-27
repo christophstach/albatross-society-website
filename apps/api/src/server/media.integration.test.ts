@@ -1,7 +1,6 @@
 import type { ImagesBinding, R2Bucket, R2Object, R2ObjectBody } from "@cloudflare/workers-types";
-import type { APIEvent } from "./api/types.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { GET as getMediaRoute } from "./api/routes/media/[key].ts";
+import { handleApi } from "./api/router.ts";
 import {
   deleteMedia,
   getMediaObject,
@@ -121,16 +120,16 @@ describe("src/server/media", () => {
 
   describe("GET /api/media/[key]", () => {
     it("returns 400 for invalid key, 404 for missing object, 200 with cache headers, and 304 on ETag match", async () => {
-      const invalidRes = (await getMediaRoute({
-        request: new Request("https://albatross-society.com/api/media/..%2Fevil.webp"),
-        params: { key: "../evil.webp" },
-      } as APIEvent)) as Response;
+      const invalidRes = await handleApi(
+        new Request("https://albatross-society.com/api/media/..%2Fevil.webp"),
+        {},
+      );
       expect(invalidRes.status).toBe(400);
 
-      const missingRes = (await getMediaRoute({
-        request: new Request("https://albatross-society.com/api/media/missing.webp"),
-        params: { key: "missing.webp" },
-      } as APIEvent)) as Response;
+      const missingRes = await handleApi(
+        new Request("https://albatross-society.com/api/media/missing.webp"),
+        {},
+      );
       expect(missingRes.status).toBe(404);
 
       const file = new File([new Uint8Array([10, 20, 30])], "sample.png", { type: "image/png" });
@@ -138,10 +137,10 @@ describe("src/server/media", () => {
       expect(uploaded.ok).toBe(true);
       if (!uploaded.ok) return;
 
-      const okRes = (await getMediaRoute({
-        request: new Request(`https://albatross-society.com/api/media/${uploaded.asset.key}`),
-        params: { key: uploaded.asset.key },
-      } as APIEvent)) as Response;
+      const okRes = await handleApi(
+        new Request(`https://albatross-society.com/api/media/${uploaded.asset.key}`),
+        {},
+      );
       expect(okRes.status).toBe(200);
       expect(okRes.headers.get("Content-Type")).toBe("image/png");
       expect(okRes.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
@@ -149,12 +148,12 @@ describe("src/server/media", () => {
       const etag = okRes.headers.get("ETag");
       expect(etag).toBeTruthy();
 
-      const notModifiedRes = (await getMediaRoute({
-        request: new Request(`https://albatross-society.com/api/media/${uploaded.asset.key}`, {
+      const notModifiedRes = await handleApi(
+        new Request(`https://albatross-society.com/api/media/${uploaded.asset.key}`, {
           headers: { "If-None-Match": etag! },
         }),
-        params: { key: uploaded.asset.key },
-      } as APIEvent)) as Response;
+        {},
+      );
       expect(notModifiedRes.status).toBe(304);
     });
 
@@ -164,13 +163,12 @@ describe("src/server/media", () => {
       });
       vi.stubGlobal("caches", { default: { match: vi.fn().mockResolvedValue(cached) } });
       try {
-        const response = await getMediaRoute({
-          request: new Request("https://albatross-society.com/api/media/photo.webp?w=640", {
+        const response = await handleApi(
+          new Request("https://albatross-society.com/api/media/photo.webp?w=640", {
             headers: { Accept: "image/avif" },
           }),
-          params: { key: "photo.webp" },
-          context: { cloudflare: { env: { IMAGES: { input: vi.fn() } } } },
-        });
+          { IMAGES: { input: vi.fn() } },
+        );
 
         response.headers.set("X-Frame-Options", "SAMEORIGIN");
         expect(cached.headers.has("X-Frame-Options")).toBe(false);
@@ -213,16 +211,12 @@ describe("src/server/media", () => {
         }),
       } as unknown as ImagesBinding;
 
-      const res = (await getMediaRoute({
-        request: new Request(
-          `https://albatross-society.com/api/media/${uploaded.asset.key}?w=640`,
-          {
-            headers: { Accept: "image/avif,image/webp,*/*" },
-          },
-        ),
-        params: { key: uploaded.asset.key },
-        context: { cloudflare: { env: { IMAGES: mockImages } } },
-      } as unknown as APIEvent)) as Response;
+      const res = await handleApi(
+        new Request(`https://albatross-society.com/api/media/${uploaded.asset.key}?w=640`, {
+          headers: { Accept: "image/avif,image/webp,*/*" },
+        }),
+        { IMAGES: mockImages },
+      );
 
       expect(res.status).toBe(200);
       expect(res.headers.get("Content-Type")).toBe("image/avif");
@@ -234,16 +228,12 @@ describe("src/server/media", () => {
       const variantEtag = res.headers.get("ETag");
       expect(variantEtag).toContain("-w640-q82-avif");
 
-      const cached304 = (await getMediaRoute({
-        request: new Request(
-          `https://albatross-society.com/api/media/${uploaded.asset.key}?w=640`,
-          {
-            headers: { Accept: "image/avif,image/webp,*/*", "If-None-Match": variantEtag! },
-          },
-        ),
-        params: { key: uploaded.asset.key },
-        context: { cloudflare: { env: { IMAGES: mockImages } } },
-      } as unknown as APIEvent)) as Response;
+      const cached304 = await handleApi(
+        new Request(`https://albatross-society.com/api/media/${uploaded.asset.key}?w=640`, {
+          headers: { Accept: "image/avif,image/webp,*/*", "If-None-Match": variantEtag! },
+        }),
+        { IMAGES: mockImages },
+      );
       expect(cached304.status).toBe(304);
 
       // When IMAGES throws, gracefully fall back to the original bytes.
@@ -255,11 +245,10 @@ describe("src/server/media", () => {
         })),
       } as unknown as ImagesBinding;
 
-      const fallbackRes = (await getMediaRoute({
-        request: new Request(`https://albatross-society.com/api/media/${uploaded.asset.key}?w=640`),
-        params: { key: uploaded.asset.key },
-        context: { cloudflare: { env: { IMAGES: failingImages } } },
-      } as unknown as APIEvent)) as Response;
+      const fallbackRes = await handleApi(
+        new Request(`https://albatross-society.com/api/media/${uploaded.asset.key}?w=640`),
+        { IMAGES: failingImages },
+      );
 
       expect(fallbackRes.status).toBe(200);
       expect(fallbackRes.headers.get("Content-Type")).toBe("image/jpeg");

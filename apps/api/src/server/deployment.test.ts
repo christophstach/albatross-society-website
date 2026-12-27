@@ -11,6 +11,7 @@ describe("Cloudflare deployment settings", () => {
   it("renames the production Worker while keeping the existing database and bucket", () => {
     expect(resolveDeployment("production", false, production)).toMatchObject({
       workerName: "albatross-society-website",
+      apiWorkerName: "albatross-society-api",
       databaseName: "albatross-society-db",
       bucketName: "albatross-society-media",
       siteUrl: production.SITE_URL,
@@ -22,6 +23,7 @@ describe("Cloudflare deployment settings", () => {
     expect(resolveDeployment("staging", false, { SITE_URL: stagingUrl + "/" })).toEqual({
       stage: "staging",
       workerName: "albatross-society-website-staging",
+      apiWorkerName: "albatross-society-api-staging",
       databaseName: "albatross-society-db-staging",
       bucketName: "albatross-society-media-staging",
       siteUrl: stagingUrl,

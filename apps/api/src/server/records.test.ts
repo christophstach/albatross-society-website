@@ -1,6 +1,6 @@
 import * as Result from "effect/Result";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ACROSS_IBERIA_JOURNEY } from "../content/journeys/index.ts";
+import { ACROSS_IBERIA_JOURNEY } from "@albatross/web/content/journeys";
 import { inquiries, journeys, siteMedia } from "../db/schema.ts";
 import { StorageUnavailableError } from "./errors.ts";
 import { InquiryRecordSchema } from "./inquiries.ts";

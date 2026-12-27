@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
-import { ACROSS_IBERIA_JOURNEY } from "../../content/journeys/index.ts";
+import { ACROSS_IBERIA_JOURNEY } from "@albatross/web/content/journeys";
 import { validateCreateInquiryInput } from "../inquiries.ts";
 import {
   declaresTooManyBytes,

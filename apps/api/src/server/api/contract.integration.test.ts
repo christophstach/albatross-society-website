@@ -4,7 +4,7 @@ import { approvedAdminEmails } from "../approved-admins.ts";
 import { MAX_MEDIA_FILE_SIZE, resetInMemoryMediaStore } from "../media.ts";
 import { RATE_LIMITS } from "../rate-limits.ts";
 import { createSqliteD1 } from "../sqlite-d1.mock.ts";
-import { API_ROUTES, apiRouterMiddleware } from "./router.ts";
+import { API_ROUTES, handleApi } from "./router.ts";
 
 const origin = "https://example.com";
 const fixtureFile = "../../../../../packages/contracts/fixtures/responses.json";
@@ -95,13 +95,7 @@ const recorded: unknown[] = [];
 async function call(path: string, init: RequestInit = {}) {
   const headers = new Headers({ origin, "CF-Connecting-IP": "192.0.2.1", cookie });
   for (const [name, value] of new Headers(init.headers)) headers.set(name, value);
-  const request = Object.assign(new Request(origin + path, { ...init, headers }), {
-    runtime: { cloudflare: { env } },
-  });
-  return apiRouterMiddleware(
-    { request, locals: {}, response: { headers: new Headers() } },
-    async () => new Response("page"),
-  );
+  return handleApi(new Request(origin + path, { ...init, headers }), env);
 }
 
 /** Replaces values that differ between runs and the configured staff address. */
@@ -233,12 +227,11 @@ function findUncovered(routes: readonly Address[], operations: readonly Address[
 }
 
 it("has a contract for every route, and a route for every contract", () => {
-  const routes = API_ROUTES.filter(({ path }) => path.startsWith("/api/")).flatMap(
-    ({ path, handlers }) =>
-      // Vitest adds a name to route modules, so the methods are read by name.
-      ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"]
-        .filter((method) => method in handlers && (method !== "HEAD" || !handlers.GET))
-        .map((method) => ({ method, path })),
+  const routes = API_ROUTES.flatMap(({ path, handlers }) =>
+    // Vitest adds a name to route modules, so the methods are read by name.
+    ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"]
+      .filter((method) => method in handlers && (method !== "HEAD" || !handlers.GET))
+      .map((method) => ({ method, path })),
   );
   const operations = Object.values(OPERATIONS);
   expect(routes).toHaveLength(operations.length);

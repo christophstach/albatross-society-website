@@ -15,18 +15,21 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
+import type {
+  Journey,
+  JourneyInclusion,
+  JourneyMapConfig,
+  JourneyMapCoordinateLabel,
+  JourneyMapStop,
+  JourneyStop,
+  LocalizedText,
+  MediaImage,
+} from "@albatross/contracts/schemas";
 import {
   JOURNEYS,
   getJourneyBySlug,
   getPublishedJourneySlugs,
-  type Journey,
-  type JourneyInclusion,
-  type JourneyMapConfig,
-  type JourneyMapStop,
-  type JourneyStop,
-  type LocalizedText,
-} from "../content/journeys/index.ts";
-import type { JourneyMapCoordinateLabel, MediaImage } from "../content/journeys/types.ts";
+} from "@albatross/web/content/journeys";
 import type { AppDb } from "../db/client.ts";
 import { journeys } from "../db/schema.ts";
 import { ensureSeededJourneys } from "../db/seed.ts";
