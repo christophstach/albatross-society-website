@@ -2,9 +2,9 @@
 
 ## 1. Approval and baseline
 
-- [ ] 1.1 Verify that the write protection, notification and contract changes are complete
-- [ ] 1.2 Obtain approval for the new workspace, binding changes and architecture, and record it in proposal.md
-- [ ] 1.3 Record staging status codes, headers and response times for public pages and operations, and verify the capture contains no private data
+- [x] 1.1 Verify that the write protection, notification and contract changes are complete
+- [x] 1.2 Obtain approval for the new workspace, binding changes and architecture, and record it in proposal.md
+- [x] 1.3 Record staging status codes, headers and response times for public pages and operations, and verify the capture contains no private data (`staging-baseline.json`)
 
 ## 2. API Worker
 

@@ -1,0 +1,334 @@
+{
+  "capturedAt": "2026-12-27T15:48:36.119Z",
+  "site": "https://staging.albatross-society.com",
+  "note": "Plain GET and HEAD requests without a session. Nonces are removed before hashing. Times are single samples from one location.",
+  "responses": [
+    {
+      "method": "GET",
+      "path": "/",
+      "status": 200,
+      "headers": {
+        "content-security-policy": "default-src 'self'; script-src 'self' 'nonce-<random>'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",
+        "content-type": "text/html; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow"
+      },
+      "serverMilliseconds": 396,
+      "bodyBytes": 35189,
+      "bodySha256": "6920904e809fcabf51994c6713652e0cf883cbc5e92f4d95edfef2a47598b8fa"
+    },
+    {
+      "method": "GET",
+      "path": "/journeys",
+      "status": 200,
+      "headers": {
+        "content-security-policy": "default-src 'self'; script-src 'self' 'nonce-<random>'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",
+        "content-type": "text/html; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow"
+      },
+      "serverMilliseconds": 384,
+      "bodyBytes": 32854,
+      "bodySha256": "d6a5754a0ae762055da5b70c91a15d2246373954e1990aed98aaa3b5d55bad1c"
+    },
+    {
+      "method": "GET",
+      "path": "/journeys/across-iberia",
+      "status": 200,
+      "headers": {
+        "content-security-policy": "default-src 'self'; script-src 'self' 'nonce-<random>'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",
+        "content-type": "text/html; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow"
+      },
+      "serverMilliseconds": 471,
+      "bodyBytes": 40441,
+      "bodySha256": "647e14a5d7d387c85492d861b8c2b06ddfe7b45d844b8544269c91b5e353b1ac"
+    },
+    {
+      "method": "GET",
+      "path": "/zh-hans/journeys/across-iberia",
+      "status": 200,
+      "headers": {
+        "content-security-policy": "default-src 'self'; script-src 'self' 'nonce-<random>'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",
+        "content-type": "text/html; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow"
+      },
+      "serverMilliseconds": 574,
+      "bodyBytes": 40632,
+      "bodySha256": "d46945e32798a1b01d60826157cd905fbb88fb97567bd91cbe833a2767a93b54"
+    },
+    {
+      "method": "GET",
+      "path": "/zh-hant/journeys",
+      "status": 200,
+      "headers": {
+        "content-security-policy": "default-src 'self'; script-src 'self' 'nonce-<random>'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",
+        "content-type": "text/html; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow"
+      },
+      "serverMilliseconds": 579,
+      "bodyBytes": 32863,
+      "bodySha256": "fa1f0538043e3107a181f17f1faff5667cccac770894b868d70d94608b3b4cbc"
+    },
+    {
+      "method": "GET",
+      "path": "/experiences",
+      "status": 200,
+      "headers": {
+        "content-security-policy": "default-src 'self'; script-src 'self' 'nonce-<random>'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",
+        "content-type": "text/html; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow"
+      },
+      "serverMilliseconds": 158,
+      "bodyBytes": 24274,
+      "bodySha256": "28076a347935716e6bb34972cb9292ae30cb21b2d658766f5e8a64e3d1b90a99"
+    },
+    {
+      "method": "GET",
+      "path": "/robots.txt",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-length": "26",
+        "content-type": "text/plain; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow"
+      },
+      "serverMilliseconds": 34,
+      "bodyBytes": 26,
+      "bodySha256": "331ea9090db0c9f6f597bd9840fd5b171830f6e0b3ba1cb24dfa91f0c95aedc1"
+    },
+    {
+      "method": "GET",
+      "path": "/sitemap.xml",
+      "status": 200,
+      "headers": {
+        "cache-control": "public, max-age=3600",
+        "content-length": "11321",
+        "content-security-policy": "default-src 'self'; script-src 'self' 'nonce-<random>'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",
+        "content-type": "application/xml; charset=utf-8",
+        "cross-origin-opener-policy": "same-origin",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow"
+      },
+      "serverMilliseconds": 218,
+      "bodyBytes": 11321,
+      "bodySha256": "955814f6bd991ff8b3e85a3b63c0b4734f287a398b8e192b8c0a0a9582863804"
+    },
+    {
+      "method": "GET",
+      "path": "/api/journeys",
+      "status": 200,
+      "headers": {
+        "cache-control": "public, max-age=60",
+        "content-length": "13667",
+        "content-security-policy": "default-src 'self'; script-src 'self' 'nonce-<random>'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",
+        "content-type": "application/json",
+        "cross-origin-opener-policy": "same-origin",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow"
+      },
+      "serverMilliseconds": 463,
+      "bodyBytes": 13667,
+      "bodySha256": "6b9125e6cedf2f2bb3fee683ed088f27ca28ec94ad434192b3760106dcd1e8ca"
+    },
+    {
+      "method": "HEAD",
+      "path": "/api/journeys",
+      "status": 200,
+      "headers": {
+        "cache-control": "public, max-age=60",
+        "content-security-policy": "default-src 'self'; script-src 'self' 'nonce-<random>'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",
+        "content-type": "application/json",
+        "cross-origin-opener-policy": "same-origin",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow"
+      },
+      "serverMilliseconds": 246,
+      "bodyBytes": 0,
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "method": "GET",
+      "path": "/api/site-media",
+      "status": 200,
+      "headers": {
+        "cache-control": "public, max-age=60",
+        "content-length": "1813",
+        "content-security-policy": "default-src 'self'; script-src 'self' 'nonce-<random>'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",
+        "content-type": "application/json",
+        "cross-origin-opener-policy": "same-origin",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow"
+      },
+      "serverMilliseconds": 231,
+      "bodyBytes": 1813,
+      "bodySha256": "d9ce767165603b3f6055925e7eb8f288a68d023c6ef0fc5f80c85e2ff95eb178"
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/me",
+      "status": 401,
+      "headers": {
+        "cache-control": "no-store",
+        "content-length": "24",
+        "content-security-policy": "default-src 'self'; script-src 'self' 'nonce-<random>'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",
+        "content-type": "application/json",
+        "cross-origin-opener-policy": "same-origin",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow"
+      },
+      "serverMilliseconds": 44,
+      "bodyBytes": 24,
+      "bodySha256": "3be5b8e53fdc8b0a2996590589456db33504977f3d1ce9bb75016c8a707e1a71"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/inquiries",
+      "status": 401,
+      "headers": {
+        "cache-control": "no-store",
+        "content-length": "24",
+        "content-security-policy": "default-src 'self'; script-src 'self' 'nonce-<random>'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",
+        "content-type": "application/json",
+        "cross-origin-opener-policy": "same-origin",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow"
+      },
+      "serverMilliseconds": 44,
+      "bodyBytes": 24,
+      "bodySha256": "3be5b8e53fdc8b0a2996590589456db33504977f3d1ce9bb75016c8a707e1a71"
+    },
+    {
+      "method": "GET",
+      "path": "/admin",
+      "status": 303,
+      "headers": {
+        "cache-control": "no-store",
+        "content-length": "0",
+        "content-security-policy": "default-src 'self'; script-src 'self' 'nonce-<random>'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",
+        "cross-origin-opener-policy": "same-origin",
+        "location": "/admin/login",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow"
+      },
+      "serverMilliseconds": 66,
+      "bodyBytes": 0,
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "method": "GET",
+      "path": "/api/media/missing.webp",
+      "status": 404,
+      "headers": {
+        "cache-control": "no-store",
+        "content-length": "35",
+        "content-security-policy": "default-src 'self'; script-src 'self' 'nonce-<random>'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",
+        "content-type": "application/json",
+        "cross-origin-opener-policy": "same-origin",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow"
+      },
+      "serverMilliseconds": 164,
+      "bodyBytes": 35,
+      "bodySha256": "70416c1cdb0daea776a2e30fa6b337521dba8cfae622c13b977148e9c59a2b8c"
+    },
+    {
+      "method": "GET",
+      "path": "/api/unknown",
+      "status": 404,
+      "headers": {
+        "content-length": "21",
+        "content-security-policy": "default-src 'self'; script-src 'self' 'nonce-<random>'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",
+        "content-type": "application/json",
+        "cross-origin-opener-policy": "same-origin",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow"
+      },
+      "serverMilliseconds": 129,
+      "bodyBytes": 21,
+      "bodySha256": "c8d3eae160a892e32837db3dcae515e843e5383fef52b8141940c8bcf8b6d59f"
+    },
+    {
+      "method": "GET",
+      "path": "/images/og/covers/journeys-v1/missing.webp.jpg",
+      "status": 200,
+      "headers": {
+        "cache-control": "public, max-age=86400, stale-while-revalidate=604800",
+        "cf-cache-status": "HIT",
+        "content-length": "150865",
+        "content-security-policy": "default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'none'",
+        "content-type": "image/jpeg",
+        "cross-origin-opener-policy": "same-origin",
+        "etag": "\"7dedcf90fd2889bc71bc8f9ecbe410ad\"",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow"
+      },
+      "serverMilliseconds": 158,
+      "bodyBytes": 150865,
+      "bodySha256": "e766b2d1995f2e06a6c69c4b1e262994a7cacac76d06936851dd7e73ab0ad64e"
+    }
+  ]
+}
