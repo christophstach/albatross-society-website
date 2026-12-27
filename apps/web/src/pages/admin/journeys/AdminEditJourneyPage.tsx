@@ -1,22 +1,27 @@
 import { isServer } from "@solidjs/web";
-import { Show, createEffect, createMemo, createSignal } from "solid-js";
-import { AdminShell } from "../../../components/admin/AdminShell";
+import { Link, useNavigate } from "@tanstack/solid-router";
+import { Show, createEffect, createSignal } from "solid-js";
 import { JourneyEditor } from "../../../components/admin/JourneyEditor";
 import type { AdminJourney } from "@albatross/contracts/schemas";
 import { describeAdminFailure } from "../../../lib/api/admin-failure.ts";
 import { adminApi } from "../../../lib/api/admin.ts";
 import { SeoHead } from "../../../lib/SeoHead";
-import { useOptionalNavigate, useOptionalParams } from "../../../lib/router-hooks";
 
 export interface AdminEditJourneyPageProps {
-  readonly slug?: string;
+  readonly slug: string;
 }
 
+/** Starts afresh for each journey, so nothing of one appears in another. */
 export default function AdminEditJourneyPage(props: AdminEditJourneyPageProps) {
-  const params = useOptionalParams();
-  const navigate = useOptionalNavigate();
+  return (
+    <Show when={props.slug} keyed>
+      {(slug) => <EditJourney slug={slug} />}
+    </Show>
+  );
+}
 
-  const slug = createMemo(() => props.slug ?? params?.().slug ?? "");
+function EditJourney(props: AdminEditJourneyPageProps) {
+  const navigate = useNavigate();
 
   const [journey, setJourney] = createSignal<AdminJourney | undefined>(undefined);
   const [loading, setLoading] = createSignal(true);
@@ -24,16 +29,9 @@ export default function AdminEditJourneyPage(props: AdminEditJourneyPageProps) {
   const [refreshToken, setRefreshToken] = createSignal(0);
 
   createEffect(
-    () => (isServer ? null : { currentSlug: slug(), token: refreshToken() }),
+    () => (isServer ? null : { currentSlug: props.slug, token: refreshToken() }),
     (query) => {
       if (query === null || typeof window === "undefined") {
-        return;
-      }
-
-      if (!query.currentSlug) {
-        setJourney(undefined);
-        setErrorMessage("Journey slug is missing.");
-        setLoading(false);
         return;
       }
 
@@ -65,82 +63,68 @@ export default function AdminEditJourneyPage(props: AdminEditJourneyPageProps) {
   );
 
   const handleDeleted = () => {
-    if (navigate) {
-      navigate("/admin");
-    } else if (typeof window !== "undefined") {
-      window.location.assign("/admin");
-    }
+    void navigate({ to: "/admin" });
   };
 
   return (
     <>
       <SeoHead
-        title={journey() ? `Edit ${journey()?.title.en || slug()} | Admin` : "Edit Journey | Admin"}
+        title={
+          journey() ? `Edit ${journey()?.title.en || props.slug} | Admin` : "Edit Journey | Admin"
+        }
         description="Edit a curated golf journey in the Albatross Society admin workspace."
         noindex
       />
 
-      <AdminShell activePath="/admin">
-        <div class="admin-page-header">
-          <div>
-            <h1 class="admin-page-header__title">Edit Journey</h1>
-            <p class="admin-page-header__subtitle">
-              {slug() ? `Slug: ${slug()}` : "Manage journey details, stops, and map configuration."}
-            </p>
-          </div>
-          <div class="admin-actions-bar__group">
-            <Show when={slug()}>
-              {(currentSlug) => (
-                <a
-                  href={`/journeys/${encodeURIComponent(currentSlug())}`}
-                  class="admin-btn admin-btn--secondary"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  View Public Page
-                </a>
-              )}
-            </Show>
-            <a href="/admin" class="admin-btn admin-btn--ghost">
-              Back to Dashboard
-            </a>
-          </div>
+      <div class="admin-page-header">
+        <div>
+          <h1 class="admin-page-header__title">Edit Journey</h1>
+          <p class="admin-page-header__subtitle">Slug: {props.slug}</p>
         </div>
+        <div class="admin-actions-bar__group">
+          <a
+            href={`/journeys/${encodeURIComponent(props.slug)}`}
+            class="admin-btn admin-btn--secondary"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View Public Page
+          </a>
+          <Link to="/admin" activeOptions={{ exact: true }} class="admin-btn admin-btn--ghost">
+            Back to Dashboard
+          </Link>
+        </div>
+      </div>
 
-        <Show when={errorMessage()}>
-          {(message) => (
-            <div class="admin-alert admin-alert--error" role="alert">
-              <span>{message()}</span>
-              <button
-                type="button"
-                class="admin-btn admin-btn--secondary admin-btn--sm"
-                onClick={() => setRefreshToken((count) => count + 1)}
-              >
-                Retry
-              </button>
-            </div>
+      <Show when={errorMessage()}>
+        {(message) => (
+          <div class="admin-alert admin-alert--error" role="alert">
+            <span>{message()}</span>
+            <button
+              type="button"
+              class="admin-btn admin-btn--secondary admin-btn--sm"
+              onClick={() => setRefreshToken((count) => count + 1)}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+      </Show>
+
+      <Show
+        when={!loading()}
+        fallback={
+          <output class="admin-loading" aria-live="polite">
+            Loading journey…
+          </output>
+        }
+      >
+        <Show when={journey()}>
+          {(loadedJourney) => (
+            <JourneyEditor mode="edit" initialJourney={loadedJourney()} onDeleted={handleDeleted} />
           )}
         </Show>
-
-        <Show
-          when={!loading()}
-          fallback={
-            <output class="admin-loading" aria-live="polite">
-              Loading journey…
-            </output>
-          }
-        >
-          <Show when={journey()}>
-            {(loadedJourney) => (
-              <JourneyEditor
-                mode="edit"
-                initialJourney={loadedJourney()}
-                onDeleted={handleDeleted}
-              />
-            )}
-          </Show>
-        </Show>
-      </AdminShell>
+      </Show>
     </>
   );
 }

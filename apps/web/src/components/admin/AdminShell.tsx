@@ -1,14 +1,21 @@
 import { BrandMark } from "@albatross/ui";
-import { isServer } from "@solidjs/web";
-import { For, Show, createEffect, createMemo, createSignal, type ParentProps } from "solid-js";
+import { Link, useLocation, useRouter } from "@tanstack/solid-router";
+import {
+  For,
+  Show,
+  createEffect,
+  createMemo,
+  createSignal,
+  onSettled,
+  type ParentProps,
+} from "solid-js";
 import { useI18n } from "../../i18n";
 import { returnToSignIn } from "../../lib/api/admin-failure.ts";
 import { adminApi } from "../../lib/api/admin.ts";
-import { useOptionalLocation } from "../../lib/router-hooks";
-import type { AdminUser } from "@albatross/contracts/schemas";
+import { checkAdminSession, type AdminSession } from "../../lib/admin-session.ts";
 
 export interface AdminShellProps extends ParentProps {
-  readonly activePath?: string;
+  readonly session: AdminSession;
 }
 
 const ADMIN_NAV_ITEMS = [
@@ -17,8 +24,6 @@ const ADMIN_NAV_ITEMS = [
   { href: "/admin/media", label: "Media" },
   { href: "/admin/inquiries", label: "Inquiries" },
 ] as const;
-
-type AuthState = "loading" | "authenticated" | "redirecting" | "error";
 
 function getInitials(name: string, email: string): string {
   const source = name.trim() || email.trim();
@@ -34,18 +39,23 @@ function getInitials(name: string, email: string): string {
 
 export function AdminShell(props: AdminShellProps) {
   const { t } = useI18n();
-  const location = useOptionalLocation();
+  const router = useRouter();
+  const location = useLocation();
+  let mainRef: HTMLElement | undefined;
 
-  const [authState, setAuthState] = createSignal<AuthState>("loading");
-  const [user, setUser] = createSignal<AdminUser | null>(null);
+  const [session, setSession] = createSignal<AdminSession>(() => props.session);
   const [signOutFailed, setSignOutFailed] = createSignal(false);
   const [signingOut, setSigningOut] = createSignal(false);
-  const [retryToken, setRetryToken] = createSignal(0);
+  const [retrying, setRetrying] = createSignal(false);
 
-  const currentPath = createMemo(() => props.activePath ?? location?.().pathname ?? "/admin");
+  const user = createMemo(() => {
+    const current = session();
+    return typeof current === "string" ? undefined : current;
+  });
+  const currentPath = createMemo(() => location().pathname.replace(/\/+$/, ""));
 
   const isNavActive = (href: string): boolean => {
-    const path = currentPath().replace(/\/+$/, "") || "/";
+    const path = currentPath();
     if (href === "/admin") {
       return (
         path === "/admin" || (path.startsWith("/admin/journeys/") && path !== "/admin/journeys/new")
@@ -54,43 +64,36 @@ export function AdminShell(props: AdminShellProps) {
     return path === href || path.startsWith(`${href}/`);
   };
 
+  // The server has just confirmed the session for the first page, so only moves ask again.
   createEffect(
-    () => (isServer ? null : retryToken()),
-    (token) => {
-      if (token === null || typeof window === "undefined") {
-        return;
-      }
-
+    currentPath,
+    () => {
       const controller = new AbortController();
-      setAuthState("loading");
-      setSignOutFailed(false);
-
       void (async () => {
-        const result = await adminApi.getCurrentAdmin(controller.signal);
-        if (controller.signal.aborted) {
-          return;
-        }
-
-        if (result.ok) {
-          setUser(result.data.user);
-          setAuthState("authenticated");
-        } else if (result.failure.name === "Unauthorized") {
-          setUser(null);
-          setAuthState("redirecting");
-        } else if (result.failure.name === "Forbidden") {
-          setUser(null);
-          setAuthState("redirecting");
-          window.location.replace("/admin/login?error=unauthorized");
-        } else {
-          setAuthState("error");
-        }
+        const result = await checkAdminSession(controller.signal);
+        // A refusal is already on its way to sign-in. The page stays, because it may hold unsaved
+        // work, and the API checks every request itself.
+        if (!controller.signal.aborted && typeof result !== "string") setSession(result);
       })();
-
       return () => {
         controller.abort();
       };
     },
+    { defer: true },
   );
+
+  onSettled(() =>
+    router.subscribe("onRendered", ({ fromLocation, pathChanged }) => {
+      if (fromLocation && pathChanged) mainRef?.focus({ preventScroll: true });
+    }),
+  );
+
+  const retry = async () => {
+    if (retrying()) return;
+    setRetrying(true);
+    setSession(await checkAdminSession(new AbortController().signal));
+    setRetrying(false);
+  };
 
   const handleSignOut = async () => {
     if (signingOut()) {
@@ -101,8 +104,7 @@ export function AdminShell(props: AdminShellProps) {
     setSignOutFailed(false);
     const result = await adminApi.logout();
     if (result.ok) {
-      setUser(null);
-      setAuthState("redirecting");
+      setSession("refused");
       returnToSignIn();
     } else {
       setSignOutFailed(true);
@@ -113,16 +115,14 @@ export function AdminShell(props: AdminShellProps) {
   return (
     <div class="admin-shell">
       <Show
-        when={authState() === "authenticated" && user()}
+        when={user()}
         fallback={
           <main id="main-content" class="admin-main" tabindex={-1}>
             <Show
-              when={authState() === "error"}
+              when={session() === "unavailable"}
               fallback={
                 <output class="admin-loading" aria-live="polite">
-                  {authState() === "redirecting"
-                    ? t("adminAuth.redirecting")
-                    : t("adminAuth.loading")}
+                  {t("adminAuth.redirecting")}
                 </output>
               }
             >
@@ -131,7 +131,8 @@ export function AdminShell(props: AdminShellProps) {
                 <button
                   type="button"
                   class="admin-btn admin-btn--secondary admin-btn--sm"
-                  onClick={() => setRetryToken((count) => count + 1)}
+                  disabled={retrying()}
+                  onClick={() => void retry()}
                 >
                   {t("adminAuth.retry")}
                 </button>
@@ -144,7 +145,12 @@ export function AdminShell(props: AdminShellProps) {
           <>
             <header class="admin-header">
               <div class="admin-header__inner">
-                <a class="admin-brand" href="/admin">
+                <Link
+                  class="admin-brand"
+                  to="/admin"
+                  activeProps={{}}
+                  activeOptions={{ exact: true }}
+                >
                   <BrandMark />
                   <span class="admin-brand__text">
                     <span class="admin-brand__eyebrow" translate="no">
@@ -152,15 +158,17 @@ export function AdminShell(props: AdminShellProps) {
                     </span>
                     <span class="admin-brand__title">Admin</span>
                   </span>
-                </a>
+                </Link>
 
                 <nav class="admin-nav" aria-label="Admin navigation">
                   <ul class="admin-nav__list">
                     <For each={ADMIN_NAV_ITEMS}>
                       {(item) => (
                         <li>
-                          <a
-                            href={item.href}
+                          <Link
+                            to={item.href}
+                            activeOptions={{ exact: true, includeSearch: false }}
+                            activeProps={{}}
                             class={
                               isNavActive(item.href)
                                 ? "admin-nav__link admin-nav__link--active"
@@ -169,7 +177,7 @@ export function AdminShell(props: AdminShellProps) {
                             aria-current={isNavActive(item.href) ? "page" : undefined}
                           >
                             {item.label}
-                          </a>
+                          </Link>
                         </li>
                       )}
                     </For>
@@ -220,7 +228,14 @@ export function AdminShell(props: AdminShellProps) {
               </div>
             </header>
 
-            <main id="main-content" class="admin-main" tabindex={-1}>
+            <main
+              ref={(el) => {
+                mainRef = el;
+              }}
+              id="main-content"
+              class="admin-main"
+              tabindex={-1}
+            >
               <Show when={signOutFailed()}>
                 <div class="admin-alert admin-alert--error" role="alert">
                   {t("adminAuth.signOutError")}

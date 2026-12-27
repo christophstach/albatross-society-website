@@ -1,4 +1,4 @@
-import { useLocation, useNavigate, useParams, useRouter } from "@tanstack/solid-router";
+import { useLocation, useParams, useRouter } from "@tanstack/solid-router";
 import type { Accessor } from "solid-js";
 
 export interface OptionalLocation {
@@ -29,17 +29,6 @@ export function useOptionalParams():
   }
   const params = useParams({ strict: false });
   return () => params();
-}
-
-export function useOptionalNavigate(): ((to: string) => void) | undefined {
-  const router = useRouter({ warn: false });
-  if (!router) {
-    return undefined;
-  }
-  const navigate = useNavigate();
-  return (to: string) => {
-    void navigate({ to });
-  };
 }
 
 // Replace only the shareable selection, leaving private form fields out of the URL.

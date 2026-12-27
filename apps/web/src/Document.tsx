@@ -30,10 +30,20 @@ function resolveDocumentPathname(): string {
 
 const THEME_INIT_SCRIPT = `(()=>{try{var t=localStorage.getItem("albatross-theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"][data-theme-override="true"]');if(!m){m=document.createElement("meta");m.name="theme-color";m.dataset.themeOverride="true";document.head.prepend(m);}m.content=t==="dark"?"#0d1612":"#f7f4ee";}}catch{}})();`;
 
+/**
+ * The text of a JSON script element. An escaped `<` can't close the element early. The browser
+ * repeats the text it received, because it hydrates the whole document.
+ */
+function resolveEmbeddedJson(id: string, value: unknown): string | undefined {
+  if (!isServer) return document.getElementById(id)?.textContent;
+  return value === undefined ? undefined : JSON.stringify(value).replaceAll("<", "\\u003c");
+}
+
 export default function Document(props: ParentProps) {
   const pathname = resolveDocumentPathname();
   const requestEvent = isServer ? getRequestEvent() : undefined;
-  const journeys = requestEvent?.locals.publicJourneys;
+  const journeys = resolveEmbeddedJson("public-journeys", requestEvent?.locals.publicJourneys);
+  const adminUser = resolveEmbeddedJson("admin-user", requestEvent?.locals.adminUser);
   const cspNonce = requestEvent?.locals.cspNonce;
   const meta = LOCALE_METADATA[getLocaleFromPathname(pathname)];
   const isHomeRoute = HOME_PATHNAMES.has(pathname);
@@ -77,7 +87,14 @@ export default function Document(props: ParentProps) {
         <Show when={journeys}>
           {(value) => (
             <script type="application/json" id="public-journeys">
-              {JSON.stringify(value()).replaceAll("<", "\\u003c")}
+              {value()}
+            </script>
+          )}
+        </Show>
+        <Show when={adminUser}>
+          {(value) => (
+            <script type="application/json" id="admin-user">
+              {value()}
             </script>
           )}
         </Show>

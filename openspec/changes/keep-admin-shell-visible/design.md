@@ -28,13 +28,15 @@ Alternative: keep the browser request and render a placeholder menu. That still 
 
 A pathless layout route under `routes/admin/` renders `AdminShell` once with an `<Outlet />`. All admin pages except `/admin/login` become its children, and their addresses stay the same. Pages stop rendering `AdminShell`, and the active menu item comes from the current location.
 
-The layout obtains the user in this order: `event.locals` on the server, the embedded JSON in the browser, then `/api/auth/me` if the JSON is missing or unreadable. The last step runs in the route's browser loading phase, which finishes before hydration, so the markup still matches. If it fails, the existing error with Retry appears.
+The layout obtains the user in this order: `event.locals` on the server, the embedded JSON in the browser, then `/api/auth/me` if the JSON is missing or unreadable. The last step runs in `client-setup.ts` before hydration, next to the same recovery for journeys, so the markup still matches. A route loader can't do this: the router hands the server's finished routes to the browser and does not run their loaders again before hydration. If the request fails, the existing error with Retry appears.
 
 Alternative: a persistent store with one shell per page. The menu would still be rebuilt on every move.
 
 ### Router links
 
 Links between admin pages use the router's `Link`, which keeps normal new-tab behavior. "View Site" and "View Public Page" stay plain links that open a new tab. Sign-in and sign-out keep loading a new document, so no administrator data survives in memory.
+
+The router no longer preloads scripts on hover. It reloads the page when a script is missing after a deployment, and hovering must not do that. Only admin pages use `Link`, so public pages are unaffected.
 
 After a move, focus goes to `#main-content`. The first load does not move focus.
 
@@ -49,6 +51,8 @@ This is for convenience. The boundary remains the API, which verifies the sessio
 A shared helper wraps the router's `useBlocker` with `window.confirm` and covers links, Back and `beforeunload`. It replaces both existing `beforeunload` effects. It blocks only when the pathname changes, so filters and editor steps never ask.
 
 Solid 2 batches signal writes, so a blocker could still read the old "unsaved" value when saving or deleting navigates straight away. The editor must apply the cleared value with `flush()` before it calls `onSaved` or `onDeleted`.
+
+After a confirmed move whose script is missing, the router reloads the new address while the editor is still mounted. The helper remembers the confirmed address, so the browser does not ask a second time.
 
 ### Server rendering of admin content
 
@@ -69,7 +73,7 @@ The embedded identity goes only to the administrator it describes, in a `no-stor
 - [Server and browser markup differ in components that never rendered on the server] → Test each admin page through server rendering and hydration, including addresses with a query.
 - [Request data is not available while routes load on the server] → Read `event.locals` during rendering, as `journeysStore.ts` does.
 - [State from one journey appears in another] → Key the editor by slug and test moving between two journeys.
-- [An open tab outlives a deployment and cannot load a page's script] → Check what the router does today. If the move fails silently, load the requested address as a document.
+- [An open tab outlives a deployment and cannot load a page's script] → The router loads the requested address as a document. This was checked in a browser with a missing script, with and without unsaved changes.
 - [The confirmation looks plain] → Accepted. It is accessible and can be replaced later.
 
 ## Migration Plan

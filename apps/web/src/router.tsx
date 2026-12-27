@@ -8,7 +8,9 @@ export function createAppRouter(initialUrl?: string) {
   return createRouter({
     routeTree,
     ...(history ? { history } : {}),
-    defaultPreload: "intent",
+    // The router reloads the page when a script is missing after a deployment. Preloading on hover
+    // would do that to a page nobody asked to leave, so scripts load only after a click.
+    defaultPreload: false,
     scrollRestoration: true,
   });
 }

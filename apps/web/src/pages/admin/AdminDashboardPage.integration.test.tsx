@@ -1,11 +1,11 @@
-import { fireEvent, render, waitFor } from "@solidjs/testing-library";
+import { fireEvent, waitFor } from "@solidjs/testing-library";
 import { describe, expect, it, vi } from "vitest";
 import { sentJson } from "../../dom-test-utils";
+import { renderWithRouter } from "../../router-test-utils";
 import {
   jsonResponse,
   SAMPLE_INQUIRIES,
   SAMPLE_JOURNEY,
-  SAMPLE_USER,
 } from "../../components/admin/admin-test-fixtures";
 import type { AdminJourney } from "@albatross/contracts/schemas";
 import AdminDashboardPage from "./AdminDashboardPage";
@@ -30,9 +30,6 @@ describe("AdminDashboardPage", () => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
       const method = init?.method ?? "GET";
 
-      if (url === "/api/auth/me") {
-        return jsonResponse({ user: SAMPLE_USER });
-      }
       if (url === "/api/admin/journeys" && method === "GET") {
         return jsonResponse({ journeys: [SAMPLE_JOURNEY] });
       }
@@ -45,7 +42,7 @@ describe("AdminDashboardPage", () => {
       return new Response(null, { status: 404 });
     });
 
-    const { getByRole, getByText } = render(() => <AdminDashboardPage />);
+    const { getByRole, getByText } = renderWithRouter(() => <AdminDashboardPage />);
 
     await waitFor(() => {
       expect(getByText(SAMPLE_JOURNEY.title.en)).toBeTruthy();

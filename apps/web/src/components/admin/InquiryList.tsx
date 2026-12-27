@@ -1,8 +1,10 @@
 import { isServer } from "@solidjs/web";
-import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
+import { useLocation } from "@tanstack/solid-router";
+import { For, Show, createEffect, createMemo, createSignal, untrack } from "solid-js";
 import { useI18n } from "../../i18n";
 import { describeAdminFailure } from "../../lib/api/admin-failure.ts";
 import { adminApi } from "../../lib/api/admin.ts";
+import { useConfirmLeave } from "../../lib/confirm-leave.ts";
 import type { InquiryListItem, InquiryStatus } from "@albatross/contracts/schemas";
 
 type InquiryFilter = "all" | InquiryStatus;
@@ -40,10 +42,6 @@ function findNotificationProblem({ notification }: InquiryListItem) {
   return { ...NOTIFICATION_PROBLEMS[state], state, attempts, code: lastError ?? "none" };
 }
 
-function handleBeforeUnload(event: BeforeUnloadEvent): void {
-  event.preventDefault();
-}
-
 function isInquiryFilter(value: string | null): value is InquiryFilter {
   return value === "all" || value === "new" || value === "contacted" || value === "archived";
 }
@@ -61,15 +59,13 @@ function formatDate(iso: string, locale: string): string {
 
 export function InquiryList() {
   const { locale } = useI18n();
-  const initialParams =
-    !isServer && typeof window !== "undefined"
-      ? new URLSearchParams(window.location.search)
-      : undefined;
-  const initialStatus = initialParams?.get("status") ?? null;
+  const location = useLocation();
+  const initialParams = new URLSearchParams(untrack(location).searchStr);
+  const initialStatus = initialParams.get("status");
   const [filter, setFilter] = createSignal<InquiryFilter>(
     isInquiryFilter(initialStatus) ? initialStatus : "all",
   );
-  const [searchQuery, setSearchQuery] = createSignal(initialParams?.get("q") ?? "");
+  const [searchQuery, setSearchQuery] = createSignal(initialParams.get("q") ?? "");
   const [inquiries, setInquiries] = createSignal<readonly InquiryListItem[]>([]);
   const [loading, setLoading] = createSignal(true);
   const [errorMessage, setErrorMessage] = createSignal<string | null>(null);
@@ -136,19 +132,7 @@ export function InquiryList() {
     }
   };
 
-  createEffect(
-    () => (isServer ? false : isDirty()),
-    (dirty) => {
-      if (!dirty || typeof window === "undefined") {
-        return;
-      }
-
-      window.addEventListener("beforeunload", handleBeforeUnload);
-      return () => {
-        window.removeEventListener("beforeunload", handleBeforeUnload);
-      };
-    },
-  );
+  useConfirmLeave(isDirty);
 
   createEffect(
     () => (isServer ? null : refreshToken()),

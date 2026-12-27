@@ -1,8 +1,8 @@
 import { MAX_SLUG_LENGTH } from "@albatross/contracts/limits";
 import type { AdminJourney, InquiryListItem } from "@albatross/contracts/schemas";
 import { isServer } from "@solidjs/web";
+import { Link } from "@tanstack/solid-router";
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
-import { AdminShell } from "../../components/admin/AdminShell";
 import { useI18n } from "../../i18n";
 import { describeAdminFailure } from "../../lib/api/admin-failure.ts";
 import { adminApi } from "../../lib/api/admin.ts";
@@ -155,177 +155,177 @@ export default function AdminDashboardPage() {
         noindex
       />
 
-      <AdminShell activePath="/admin">
-        <div class="admin-page-header">
-          <div>
-            <h1 class="admin-page-header__title">Dashboard &amp; Journeys</h1>
-            <p class="admin-page-header__subtitle">
-              Overview of curated golf journeys and incoming private inquiries.
-            </p>
-          </div>
-          <a href="/admin/journeys/new" class="admin-btn admin-btn--primary">
-            New Journey
-          </a>
+      <div class="admin-page-header">
+        <div>
+          <h1 class="admin-page-header__title">Dashboard &amp; Journeys</h1>
+          <p class="admin-page-header__subtitle">
+            Overview of curated golf journeys and incoming private inquiries.
+          </p>
         </div>
+        <Link to="/admin/journeys/new" class="admin-btn admin-btn--primary">
+          New Journey
+        </Link>
+      </div>
 
-        <Show when={errorMessage()}>
-          {(message) => (
-            <div class="admin-alert admin-alert--error" role="alert">
-              <span>{message()}</span>
-              <button
-                type="button"
-                class="admin-btn admin-btn--secondary admin-btn--sm"
-                onClick={() => setRefreshToken((count) => count + 1)}
-              >
-                Retry
-              </button>
-            </div>
-          )}
-        </Show>
-
-        <Show when={duplicatedSlug()}>
-          {(slug) => (
-            <output class="admin-alert admin-alert--success" aria-live="polite">
-              <span>Created draft copy &ldquo;{slug()}&rdquo;.</span>
-              <a
-                href={`/admin/journeys/${encodeURIComponent(slug())}`}
-                class="admin-btn admin-btn--secondary admin-btn--sm"
-              >
-                Edit Copy
-              </a>
-            </output>
-          )}
-        </Show>
-
-        <section class="admin-stats" aria-label="Workspace summary">
-          <div class="admin-stat-card">
-            <span class="admin-stat-card__label">Total Journeys</span>
-            <span class="admin-stat-card__value">{formatNumber(journeys().length)}</span>
-            <span class="admin-stat-card__hint">All curated itineraries</span>
-          </div>
-
-          <div class="admin-stat-card">
-            <span class="admin-stat-card__label">Published</span>
-            <span class="admin-stat-card__value">{formatNumber(publishedCount())}</span>
-            <span class="admin-stat-card__hint">Live on public site</span>
-          </div>
-
-          <div class="admin-stat-card">
-            <span class="admin-stat-card__label">Drafts</span>
-            <span class="admin-stat-card__value">{formatNumber(draftCount())}</span>
-            <span class="admin-stat-card__hint">In editorial preparation</span>
-          </div>
-
-          <div class="admin-stat-card">
-            <span class="admin-stat-card__label">New Inquiries</span>
-            <span class="admin-stat-card__value">{formatNumber(newInquiryCount())}</span>
-            <span class="admin-stat-card__hint">
-              <a href="/admin/inquiries">
-                Review all inquiries ({formatNumber(inquiries().length)})
-              </a>
-            </span>
-          </div>
-        </section>
-
-        <section class="admin-card" aria-labelledby="admin-journeys-table-heading">
-          <div class="admin-card__header">
-            <h2 id="admin-journeys-table-heading" class="admin-card__title">
-              Curated Journeys
-            </h2>
+      <Show when={errorMessage()}>
+        {(message) => (
+          <div class="admin-alert admin-alert--error" role="alert">
+            <span>{message()}</span>
             <button
               type="button"
               class="admin-btn admin-btn--secondary admin-btn--sm"
-              disabled={loading()}
               onClick={() => setRefreshToken((count) => count + 1)}
             >
-              Refresh
+              Retry
             </button>
           </div>
+        )}
+      </Show>
 
-          <Show
-            when={!loading()}
-            fallback={
-              <output class="admin-loading" aria-live="polite">
-                Loading journeys…
-              </output>
-            }
-          >
-            <Show
-              when={journeys().length > 0}
-              fallback={<p class="admin-empty">No journeys have been created yet.</p>}
+      <Show when={duplicatedSlug()}>
+        {(slug) => (
+          <output class="admin-alert admin-alert--success" aria-live="polite">
+            <span>Created draft copy &ldquo;{slug()}&rdquo;.</span>
+            <Link
+              to="/admin/journeys/$slug"
+              params={{ slug: slug() }}
+              class="admin-btn admin-btn--secondary admin-btn--sm"
             >
-              <div class="admin-table-wrap">
-                <table class="admin-table admin-table--responsive">
-                  <thead>
-                    <tr>
-                      <th scope="col">Title</th>
-                      <th scope="col">Slug</th>
-                      <th scope="col">Status</th>
-                      <th scope="col">Featured</th>
-                      <th scope="col">Order</th>
-                      <th scope="col">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <For each={journeys()}>
-                      {(journey) => {
-                        const isDuplicating = () => duplicatingSlug() === journey.slug;
+              Edit Copy
+            </Link>
+          </output>
+        )}
+      </Show>
 
-                        return (
-                          <tr>
-                            <td data-label="Title">
-                              <strong>{journey.title.en || journey.slug}</strong>
-                            </td>
-                            <td data-label="Slug">
-                              <code translate="no">{journey.slug}</code>
-                            </td>
-                            <td data-label="Status">
-                              <span class={`admin-badge admin-badge--${journey.status}`}>
-                                {formatStatusLabel(journey.status)}
-                              </span>
-                            </td>
-                            <td data-label="Featured">{journey.featured ? "Yes" : "No"}</td>
-                            <td data-label="Order">{journey.sortOrder}</td>
-                            <td
-                              data-label="Actions"
-                              aria-label={`Actions for ${journey.title.en || journey.slug}`}
-                            >
-                              <div class="admin-actions-bar__group">
-                                <a
-                                  href={`/admin/journeys/${encodeURIComponent(journey.slug)}`}
-                                  class="admin-btn admin-btn--secondary admin-btn--sm"
-                                >
-                                  Edit
-                                </a>
-                                <button
-                                  type="button"
-                                  class="admin-btn admin-btn--ghost admin-btn--sm"
-                                  disabled={duplicatingSlug() !== null}
-                                  onClick={() => void handleDuplicate(journey)}
-                                >
-                                  {isDuplicating() ? "Duplicating…" : "Duplicate"}
-                                </button>
-                                <a
-                                  href={`/journeys/${encodeURIComponent(journey.slug)}`}
-                                  class="admin-btn admin-btn--ghost admin-btn--sm"
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                >
-                                  View
-                                </a>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      }}
-                    </For>
-                  </tbody>
-                </table>
-              </div>
-            </Show>
+      <section class="admin-stats" aria-label="Workspace summary">
+        <div class="admin-stat-card">
+          <span class="admin-stat-card__label">Total Journeys</span>
+          <span class="admin-stat-card__value">{formatNumber(journeys().length)}</span>
+          <span class="admin-stat-card__hint">All curated itineraries</span>
+        </div>
+
+        <div class="admin-stat-card">
+          <span class="admin-stat-card__label">Published</span>
+          <span class="admin-stat-card__value">{formatNumber(publishedCount())}</span>
+          <span class="admin-stat-card__hint">Live on public site</span>
+        </div>
+
+        <div class="admin-stat-card">
+          <span class="admin-stat-card__label">Drafts</span>
+          <span class="admin-stat-card__value">{formatNumber(draftCount())}</span>
+          <span class="admin-stat-card__hint">In editorial preparation</span>
+        </div>
+
+        <div class="admin-stat-card">
+          <span class="admin-stat-card__label">New Inquiries</span>
+          <span class="admin-stat-card__value">{formatNumber(newInquiryCount())}</span>
+          <span class="admin-stat-card__hint">
+            <Link to="/admin/inquiries">
+              Review all inquiries ({formatNumber(inquiries().length)})
+            </Link>
+          </span>
+        </div>
+      </section>
+
+      <section class="admin-card" aria-labelledby="admin-journeys-table-heading">
+        <div class="admin-card__header">
+          <h2 id="admin-journeys-table-heading" class="admin-card__title">
+            Curated Journeys
+          </h2>
+          <button
+            type="button"
+            class="admin-btn admin-btn--secondary admin-btn--sm"
+            disabled={loading()}
+            onClick={() => setRefreshToken((count) => count + 1)}
+          >
+            Refresh
+          </button>
+        </div>
+
+        <Show
+          when={!loading()}
+          fallback={
+            <output class="admin-loading" aria-live="polite">
+              Loading journeys…
+            </output>
+          }
+        >
+          <Show
+            when={journeys().length > 0}
+            fallback={<p class="admin-empty">No journeys have been created yet.</p>}
+          >
+            <div class="admin-table-wrap">
+              <table class="admin-table admin-table--responsive">
+                <thead>
+                  <tr>
+                    <th scope="col">Title</th>
+                    <th scope="col">Slug</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Featured</th>
+                    <th scope="col">Order</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <For each={journeys()}>
+                    {(journey) => {
+                      const isDuplicating = () => duplicatingSlug() === journey.slug;
+
+                      return (
+                        <tr>
+                          <td data-label="Title">
+                            <strong>{journey.title.en || journey.slug}</strong>
+                          </td>
+                          <td data-label="Slug">
+                            <code translate="no">{journey.slug}</code>
+                          </td>
+                          <td data-label="Status">
+                            <span class={`admin-badge admin-badge--${journey.status}`}>
+                              {formatStatusLabel(journey.status)}
+                            </span>
+                          </td>
+                          <td data-label="Featured">{journey.featured ? "Yes" : "No"}</td>
+                          <td data-label="Order">{journey.sortOrder}</td>
+                          <td
+                            data-label="Actions"
+                            aria-label={`Actions for ${journey.title.en || journey.slug}`}
+                          >
+                            <div class="admin-actions-bar__group">
+                              <Link
+                                to="/admin/journeys/$slug"
+                                params={{ slug: journey.slug }}
+                                class="admin-btn admin-btn--secondary admin-btn--sm"
+                              >
+                                Edit
+                              </Link>
+                              <button
+                                type="button"
+                                class="admin-btn admin-btn--ghost admin-btn--sm"
+                                disabled={duplicatingSlug() !== null}
+                                onClick={() => void handleDuplicate(journey)}
+                              >
+                                {isDuplicating() ? "Duplicating…" : "Duplicate"}
+                              </button>
+                              <a
+                                href={`/journeys/${encodeURIComponent(journey.slug)}`}
+                                class="admin-btn admin-btn--ghost admin-btn--sm"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                View
+                              </a>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    }}
+                  </For>
+                </tbody>
+              </table>
+            </div>
           </Show>
-        </section>
-      </AdminShell>
+        </Show>
+      </section>
     </>
   );
 }

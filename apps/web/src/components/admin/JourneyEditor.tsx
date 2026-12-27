@@ -1,11 +1,15 @@
 import type { AdminJourney } from "@albatross/contracts/schemas";
 import { isServer } from "@solidjs/web";
+import { useLocation } from "@tanstack/solid-router";
 import {
   For,
   Show,
   createEffect,
   createMemo,
   createSignal,
+  flush,
+  onSettled,
+  untrack,
   type Accessor,
   type Setter,
 } from "solid-js";
@@ -21,6 +25,7 @@ import type { MediaImage } from "../../content/media";
 import { I18nProvider, SUPPORTED_LOCALES, type Locale } from "../../i18n";
 import { describeAdminFailure } from "../../lib/api/admin-failure.ts";
 import { adminApi } from "../../lib/api/admin.ts";
+import { useConfirmLeave } from "../../lib/confirm-leave.ts";
 import { RouteMap } from "../RouteMap";
 import { ImageUploadField } from "./ImageUploadField";
 import { RouteMapBuilder } from "./RouteMapBuilder";
@@ -71,10 +76,6 @@ const EDITOR_STEPS: readonly {
   { id: "inclusions", number: 3, label: "Inclusions" },
   { id: "publish", number: 4, label: "SEO & Publish" },
 ];
-
-function handleBeforeUnload(event: BeforeUnloadEvent): void {
-  event.preventDefault();
-}
 
 function isEditorStepId(value: string | null): value is EditorStepId {
   return value === "basics" || value === "route" || value === "inclusions" || value === "publish";
@@ -256,12 +257,10 @@ export function JourneyEditor(props: JourneyEditorProps) {
     return { key, value, setValue };
   };
 
-  const initialParams =
-    !isServer && typeof window !== "undefined"
-      ? new URLSearchParams(window.location.search)
-      : undefined;
-  const initialStepParam = initialParams?.get("step") ?? null;
-  const initialLocaleParam = initialParams?.get("lang") ?? null;
+  const location = useLocation();
+  const initialParams = new URLSearchParams(untrack(location).searchStr);
+  const initialStepParam = initialParams.get("step");
+  const initialLocaleParam = initialParams.get("lang");
 
   const [activeStep, setActiveStep] = createSignal<EditorStepId>(
     isEditorStepId(initialStepParam) ? initialStepParam : "basics",
@@ -269,6 +268,10 @@ export function JourneyEditor(props: JourneyEditorProps) {
   const [activeLocale, setActiveLocale] = createSignal<Locale>(
     isSupportedLocale(initialLocaleParam) ? initialLocaleParam : "en",
   );
+  const [hydrated, setHydrated] = createSignal(false);
+  onSettled(() => {
+    setHydrated(true);
+  });
   const [isDirty, setIsDirty] = createSignal(false);
   const [confirmRemoveStopKey, setConfirmRemoveStopKey] = createSignal<number | null>(null);
   const [confirmRemoveInclusionKey, setConfirmRemoveInclusionKey] = createSignal<number | null>(
@@ -305,19 +308,7 @@ export function JourneyEditor(props: JourneyEditorProps) {
     }
   };
 
-  createEffect(
-    () => (isServer ? false : isDirty()),
-    (dirty) => {
-      if (!dirty || typeof window === "undefined") {
-        return;
-      }
-
-      window.addEventListener("beforeunload", handleBeforeUnload);
-      return () => {
-        window.removeEventListener("beforeunload", handleBeforeUnload);
-      };
-    },
-  );
+  useConfirmLeave(isDirty);
 
   // Core fields
   const [slug, setSlug] = createSignal("");
@@ -889,6 +880,7 @@ export function JourneyEditor(props: JourneyEditorProps) {
     setFormSuccess(
       isEditMode() ? "Journey changes saved." : `Journey “${savedSlug}” created successfully.`,
     );
+    flush();
     props.onSaved?.(savedSlug);
   };
 
@@ -915,11 +907,18 @@ export function JourneyEditor(props: JourneyEditorProps) {
 
     setIsDirty(false);
     setConfirmDelete(false);
+    flush();
     props.onDeleted?.();
   };
 
   return (
-    <form class="admin-editor" novalidate onSubmit={(event) => void handleSubmit(event)}>
+    <form
+      class="admin-editor"
+      novalidate
+      // Until the scripts run, typed text would be lost.
+      inert={!hydrated()}
+      onSubmit={(event) => void handleSubmit(event)}
+    >
       {/* Sticky Stepper & Locale Toolbar */}
       <div
         ref={(el) => {

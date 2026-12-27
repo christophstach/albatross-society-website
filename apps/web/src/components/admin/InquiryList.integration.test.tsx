@@ -1,8 +1,9 @@
-import { fireEvent, render, waitFor } from "@solidjs/testing-library";
+import { fireEvent, waitFor } from "@solidjs/testing-library";
 import axe from "axe-core";
 import { flush } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
 import { expectElement } from "../../dom-test-utils";
+import { renderWithRouter } from "../../router-test-utils";
 import { jsonResponse, SAMPLE_INQUIRIES } from "./admin-test-fixtures";
 import { InquiryList } from "./InquiryList";
 import type { InquiryListItem } from "@albatross/contracts/schemas";
@@ -15,7 +16,7 @@ describe("InquiryList", () => {
       vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
         jsonResponse({ inquiries: SAMPLE_INQUIRIES }),
       );
-      const { getByText } = render(() => <InquiryList />);
+      const { getByText } = renderWithRouter(() => <InquiryList />);
       await waitFor(() =>
         expect(getByText("Interested in April dates for 6 golfers.")).toBeTruthy(),
       );
@@ -28,7 +29,7 @@ describe("InquiryList", () => {
     vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(jsonResponse({ inquiries: [{ ...SAMPLE_INQUIRIES[0], status: 1 }] }))
       .mockResolvedValueOnce(jsonResponse({ inquiries: SAMPLE_INQUIRIES }));
-    const { getByRole, getByText, queryByText } = render(() => <InquiryList />);
+    const { getByRole, getByText, queryByText } = renderWithRouter(() => <InquiryList />);
     await waitFor(() =>
       expect(getByRole("alert").textContent).toContain("The server sent an unexpected response."),
     );
@@ -41,7 +42,7 @@ describe("InquiryList", () => {
     vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(jsonResponse({ inquiries: SAMPLE_INQUIRIES }))
       .mockResolvedValueOnce(jsonResponse({ error: "Unauthorized" }, 401));
-    const { getByRole, getByText } = render(() => <InquiryList />);
+    const { getByRole, getByText } = renderWithRouter(() => <InquiryList />);
     fireEvent.click(await waitFor(() => getByRole("button", { name: /Claire Lin/ })));
     flush();
     const replace = vi.fn();
@@ -67,7 +68,9 @@ describe("InquiryList", () => {
       )
       .mockResolvedValueOnce(jsonResponse({ ok: true }));
 
-    const { getByRole, getByLabelText, getByText, queryByText } = render(() => <InquiryList />);
+    const { getByRole, getByLabelText, getByText, queryByText } = renderWithRouter(() => (
+      <InquiryList />
+    ));
 
     await waitFor(() => {
       expect(getByText("Claire Lin")).toBeTruthy();
@@ -143,7 +146,9 @@ describe("InquiryList", () => {
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(jsonResponse({ inquiries: multiInquiries }));
 
-    const { getByLabelText, getByRole, getByText, queryByText } = render(() => <InquiryList />);
+    const { getByLabelText, getByRole, getByText, queryByText } = renderWithRouter(() => (
+      <InquiryList />
+    ));
 
     await waitFor(() => {
       expect(getByText("Claire Lin")).toBeTruthy();
@@ -215,7 +220,9 @@ describe("InquiryList", () => {
         .mockResolvedValueOnce(
           jsonResponse({ inquiry: { ...inquiry, status: "contacted", notification: undefined } }),
         );
-      const { container, getByRole, getAllByText, getByText } = render(() => <InquiryList />);
+      const { container, getByRole, getAllByText, getByText } = renderWithRouter(() => (
+        <InquiryList />
+      ));
       await waitFor(() => expect(getByText(label)).toBeTruthy());
 
       const trigger = getByRole("button", { name: /Claire Lin/ });
@@ -247,11 +254,59 @@ describe("InquiryList", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       jsonResponse({ inquiries: [{ ...SAMPLE_INQUIRIES[0], notification }] }),
     );
-    const { getByRole, queryByText } = render(() => <InquiryList />);
+    const { getByRole, queryByText } = renderWithRouter(() => <InquiryList />);
     await waitFor(() => expect(getByRole("button", { name: /Claire Lin/ })).toBeTruthy());
     expect(queryByText(/^Notification/)).toBeNull();
     expect(getByRole("button", { name: /Claire Lin/ }).hasAttribute("aria-describedby")).toBe(
       false,
     );
   });
+
+  it("starts with the filter and search in the address", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse({ inquiries: SAMPLE_INQUIRIES }),
+    );
+    const { getByRole, getByLabelText, findByText } = renderWithRouter(
+      () => <InquiryList />,
+      "/admin/inquiries?status=new&q=claire",
+    );
+    expect(getByRole("tab", { name: /New/ }).getAttribute("aria-selected")).toBe("true");
+    expect(getByLabelText("Search inquiries")).toHaveProperty("value", "claire");
+    expect(await findByText("Claire Lin")).toBeTruthy();
+  });
+
+  it.each(["Save Changes", "Confirm Delete"])(
+    "asks before unsaved notes are lost, but not after %s",
+    async (finish) => {
+      const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+      vi.spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(jsonResponse({ inquiries: SAMPLE_INQUIRIES }))
+        .mockResolvedValueOnce(
+          finish === "Save Changes"
+            ? jsonResponse({ inquiry: { ...SAMPLE_INQUIRIES[0], adminNotes: "Called." } })
+            : jsonResponse({ ok: true }),
+        );
+      const { findByRole, findByText, getByLabelText, getByRole, router } = renderWithRouter(
+        () => <InquiryList />,
+        "/admin/inquiries",
+      );
+      fireEvent.click(await findByRole("button", { name: /Claire Lin/ }));
+      flush();
+      fireEvent.input(getByLabelText("Admin Notes"), { target: { value: "Called." } });
+      flush();
+      void router.navigate({ to: "/admin/media" });
+      await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+      expect(router.history.location.pathname).toBe("/admin/inquiries");
+
+      if (finish === "Confirm Delete") {
+        fireEvent.click(getByRole("button", { name: /^Delete/ }));
+        flush();
+      }
+      fireEvent.click(getByRole("button", { name: finish }));
+      await findByText(/Inquiry (updated|deleted)\./);
+      void router.navigate({ to: "/admin/media" });
+      await waitFor(() => expect(router.history.location.pathname).toBe("/admin/media"));
+      expect(confirm).toHaveBeenCalledTimes(1);
+    },
+  );
 });

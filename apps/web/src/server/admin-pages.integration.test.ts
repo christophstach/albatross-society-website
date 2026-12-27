@@ -8,11 +8,11 @@ const user = { id: "user-1", email: "admin@example.com", name: "Editor", avatarU
 const api = vi.fn<ApiBinding["fetch"]>();
 const render = vi.fn(async () => new Response("rendered"));
 
+let event: ReturnType<typeof apiEvent>;
+
 function page(path: string, init: RequestInit = {}, binding: ApiBinding["fetch"] | null = api) {
-  return protectAdminPages(
-    apiEvent(new Request(origin + path, init), binding ?? undefined),
-    render,
-  );
+  event = apiEvent(new Request(origin + path, init), binding ?? undefined);
+  return protectAdminPages(event, render);
 }
 
 const refuse = (status: number) =>
@@ -28,6 +28,7 @@ describe("admin page protection", () => {
   it("renders for an administrator whose session the API confirms", async () => {
     const response = await page("/admin", { headers: { Cookie: "session_token=abc" } });
     expect(await response.text()).toBe("rendered");
+    expect(event.locals.adminUser).toEqual(user);
     const request = api.mock.calls[0]?.[0];
     expect(request?.url).toBe(origin + "/api/auth/me");
     expect(request?.headers.get("Cookie")).toBe("session_token=abc");
@@ -46,6 +47,7 @@ describe("admin page protection", () => {
       // oxlint-disable-next-line no-await-in-loop -- The pages share one stand-in API.
       const response = await page(path);
       expect([path, response.status]).toEqual([path, 303]);
+      expect(event.locals).not.toHaveProperty("adminUser");
       expect(response.headers.get("Location")).toBe(location);
       expect(response.headers.get("Cache-Control")).toBe("no-store");
     }
@@ -55,6 +57,7 @@ describe("admin page protection", () => {
   it("denies a removed administrator", async () => {
     refuse(403);
     expect((await page("/admin")).headers.get("Location")).toBe("/admin/login?error=unauthorized");
+    expect(event.locals).not.toHaveProperty("adminUser");
     expect(render).not.toHaveBeenCalled();
   });
 
@@ -74,6 +77,7 @@ describe("admin page protection", () => {
       // oxlint-disable-next-line no-await-in-loop -- The stand-in API answers each page differently.
       const response = await page("/admin");
       expect(response.headers.get("Location")).toBe("/admin/login?error=not_configured");
+      expect(event.locals).not.toHaveProperty("adminUser");
     }
     const unbound = await page("/admin", {}, null);
     expect(unbound.headers.get("Location")).toBe("/admin/login?error=not_configured");
@@ -91,6 +95,7 @@ describe("admin page protection", () => {
 
   it("leaves the sign-in page and public pages open", async () => {
     await page("/admin/login");
+    expect(event.locals).not.toHaveProperty("adminUser");
     await page("/");
     await page("/administration");
     expect(render).toHaveBeenCalledTimes(3);

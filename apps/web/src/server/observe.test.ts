@@ -11,6 +11,8 @@ describe("website routes", () => {
         file
           .replace("../routes", "")
           .replace(/\.tsx$/, "")
+          // A layout without a path of its own, which is not part of the address.
+          .replace(/\/_\w+/, "")
           .replace(/\/index$/, "")
           .replaceAll("$", ":"),
       );

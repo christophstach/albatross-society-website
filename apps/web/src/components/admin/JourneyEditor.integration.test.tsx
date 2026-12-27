@@ -1,7 +1,8 @@
-import { fireEvent, render, waitFor } from "@solidjs/testing-library";
+import { fireEvent, waitFor } from "@solidjs/testing-library";
 import { flush } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
 import { expectElement, sentJson } from "../../dom-test-utils";
+import { renderWithRouter } from "../../router-test-utils";
 import { jsonResponse, SAMPLE_JOURNEY } from "./admin-test-fixtures";
 import { JourneyEditor } from "./JourneyEditor";
 import { getMapPresetById } from "./mapPresets";
@@ -15,7 +16,7 @@ describe("JourneyEditor", () => {
         jsonResponse({ journey: { ...SAMPLE_JOURNEY, slug: "scotland-links" } }, 201),
       );
 
-    const { getByLabelText, getByRole } = render(() => (
+    const { getByLabelText, getByRole } = renderWithRouter(() => (
       <JourneyEditor mode="create" onSaved={onSaved} />
     ));
 
@@ -54,7 +55,7 @@ describe("JourneyEditor", () => {
         jsonResponse({ journey: { ...SAMPLE_JOURNEY, slug: "highland-links" } }, 201),
       );
 
-    const { getByLabelText, getByRole, getByText } = render(() => (
+    const { getByLabelText, getByRole, getByText } = renderWithRouter(() => (
       <JourneyEditor mode="create" onSaved={onSaved} />
     ));
 
@@ -146,7 +147,7 @@ describe("JourneyEditor", () => {
   it("blocks publishing when any locale title is missing", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch");
 
-    const { getByLabelText, getByRole } = render(() => <JourneyEditor mode="create" />);
+    const { getByLabelText, getByRole } = renderWithRouter(() => <JourneyEditor mode="create" />);
 
     fireEvent.input(getByLabelText("Title (EN)"), { target: { value: "Italian Lakes" } });
     fireEvent.change(getByLabelText("Status"), { target: { value: "published" } });
@@ -166,7 +167,7 @@ describe("JourneyEditor", () => {
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(jsonResponse({ ok: true }));
 
-    const { getByLabelText, getByRole } = render(() => (
+    const { getByLabelText, getByRole } = renderWithRouter(() => (
       <JourneyEditor mode="edit" initialJourney={SAMPLE_JOURNEY} onDeleted={onDeleted} />
     ));
 
@@ -198,7 +199,7 @@ describe("JourneyEditor", () => {
         jsonResponse({ journey: { ...SAMPLE_JOURNEY, slug: "algarve-retreat" } }, 201),
       );
 
-    const { getByLabelText, getByRole } = render(() => (
+    const { getByLabelText, getByRole } = renderWithRouter(() => (
       <JourneyEditor mode="create" onSaved={onSaved} />
     ));
 
@@ -234,5 +235,70 @@ describe("JourneyEditor", () => {
     const parsedBody = sentJson(requestInit);
     expect(parsedBody).toHaveProperty("coverImage", { url: "/api/media/algarve-cover.webp" });
     expect(parsedBody).toHaveProperty("stops.0.image", { url: "/api/media/algarve-stop-1.webp" });
+  });
+
+  it("starts at the step and language in the address, and becomes usable", () => {
+    const { getByRole, container } = renderWithRouter(
+      () => <JourneyEditor mode="create" />,
+      "/admin/journeys/new?step=route&lang=zh-Hans",
+    );
+    flush();
+    expect(getByRole("tab", { name: /Route & Map/ }).getAttribute("aria-selected")).toBe("true");
+    expect(getByRole("tab", { name: /简体中文/ }).getAttribute("aria-selected")).toBe("true");
+    expect(container.querySelector("form")?.hasAttribute("inert")).toBe(false);
+  });
+
+  it("asks before unsaved changes are lost, but not after saving", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse({ journey: { ...SAMPLE_JOURNEY, slug: "scotland-links" } }, 201),
+    );
+    const { getByLabelText, getByRole, router } = renderWithRouter(
+      () => (
+        <JourneyEditor
+          mode="create"
+          onSaved={(slug) => {
+            void router.navigate({ to: "/admin/journeys/$slug", params: { slug } });
+          }}
+        />
+      ),
+      "/admin/journeys/new",
+    );
+    fireEvent.input(getByLabelText("Title (EN)"), { target: { value: "Scotland Links" } });
+    flush();
+    void router.navigate({ to: "/admin/media" });
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+    expect(router.history.location.pathname).toBe("/admin/journeys/new");
+
+    fireEvent.click(getByRole("button", { name: "Create Journey" }));
+    await waitFor(() =>
+      expect(router.history.location.pathname).toBe("/admin/journeys/scotland-links"),
+    );
+    expect(confirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not ask after deleting a journey with unsaved changes", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(jsonResponse({ ok: true }));
+    const { getByLabelText, getByRole, router } = renderWithRouter(
+      () => (
+        <JourneyEditor
+          mode="edit"
+          initialJourney={SAMPLE_JOURNEY}
+          onDeleted={() => {
+            void router.navigate({ to: "/admin" });
+          }}
+        />
+      ),
+      "/admin/journeys/across-iberia",
+    );
+    flush();
+    fireEvent.input(getByLabelText("Title (EN)"), { target: { value: "Changed" } });
+    flush();
+    fireEvent.click(getByRole("button", { name: "Delete Journey" }));
+    flush();
+    fireEvent.click(getByRole("button", { name: "Confirm Delete" }));
+    await waitFor(() => expect(router.history.location.pathname).toBe("/admin"));
+    expect(confirm).not.toHaveBeenCalled();
   });
 });
