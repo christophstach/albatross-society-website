@@ -1,10 +1,14 @@
 # Project Agent Instructions
 
+This file owns architecture, coding rules, tests and approvals. [README.md](./README.md) owns setup, commands, deployment, environments and recovery.
+
 ## Delivery
 
 - Work directly by default. Once verification passes, integrate changes into `main` and push to `origin/main`. Create pull requests only when explicitly requested.
 - Never force-push (`--force`) or rewrite history on `main`, and always pause with a clear, non-cryptic, plain-language decision (preferring `ask_question`, matching the user's language, and hiding internal IDs/rule codes) for unapproved breaking changes, public API or schema edits, new dependencies, destructive operations, or merge conflicts.
-- Require explicit user confirmation before running `alchemy deploy` or `alchemy destroy`.
+- A push to `main` also deploys staging, unless deployments are paused.
+- Require explicit user confirmation before running `alchemy deploy` or `alchemy destroy`. Never run `alchemy destroy` on `production` or `staging`.
+- Stop and get approval before deploying SQL that drops, renames or rebuilds a table or column, and before restoring a D1 restore point.
 - Keep `.worktrees/` ignored in `.gitignore`.
 
 ## Project Context
@@ -16,64 +20,39 @@
 
 - **Repository Layout:** `pnpm@12` ESM monorepo (`pnpm-workspace.yaml`: `apps/*`, `packages/*`, `infra`):
   - `apps/web` (`@albatross/web`) — public SolidJS 2 SSR website + admin workspace. It has no database, media, mail or sign-in credentials
-  - `apps/api` (`@albatross/api`) — private API Worker with all stored data, mail, quotas, schedule and sign-in secrets. It has no public address
+  - `apps/api` (`@albatross/api`) — private API Worker with all stored data, mail, quotas, schedule and sign-in secrets, and the D1 migrations in `apps/api/drizzle/`. It has no public address
+  - `packages/contracts` (`@albatross/contracts`) — source-only API contracts shared by the browser and both Workers: addresses, limits, `effect/Schema` schemas and the `HttpApi` definition
+  - `packages/observability` (`@albatross/observability`) — source-only log records and trace IDs for both Workers, never for browser code
   - `packages/ui` (`@albatross/ui`) — source-only shared design tokens, `@layer` CSS cascade, and UI primitives (`BrandMark`, `Button`, `SectionHeading`)
-  - `packages/contracts` (`@albatross/contracts`) — source-only API contracts shared by server and browser: addresses, limits, `effect/Schema` schemas and the `HttpApi` definition
   - `infra` (`@albatross/infra`) — Alchemy v2 + Effect-TS Cloudflare infrastructure (`infra/alchemy.run.ts`)
-- **UI & SSR:** SolidJS 2 (`solid-js@^2`, `@solidjs/web@^2`), `@solidjs/vite-plugin@^3` in Start mode (`ssr: true`, `middleware: ./src/middleware.ts`, `serverRenderSetup: ./src/server-render-setup.tsx`), and `useHead` from `@solidjs/web` (no `@solidjs/meta`).
-- **Routing:** `@tanstack/solid-router@^2` + `@tanstack/router-plugin` (`target: "solid"`, `autoCodeSplitting: true`, generated `apps/web/src/routeTree.gen.ts`).
-- **Bundler & Hosting:** Vite 8 Environment API paired directly with Solid Start and Alchemy v2 (`Cloudflare.Website.Vite`, `@alchemy.run/cloudflare`, `@alchemy.run/frontend-frameworks`) — no Nitro adapter layer and no manual `wrangler.toml`.
-- **Backend, Validation & Data:** Effect v4 (`effect@^4`, `@effect/platform-node`) with `effect/Schema` for all external input, typed services/layers, and `Data.TaggedError` domain errors; Cloudflare D1 + Drizzle ORM (`apps/api/drizzle/`), R2, Images, Email Service, and Better Auth (Google OAuth admin auth), all in `apps/api`. The website reaches them only through its `API` service binding.
-- **Styling & Fonts:** Pure CSS with `@layer reset, tokens, base, components, utilities` and self-hosted Fontsource variable fonts (`@fontsource-variable/newsreader`, `@fontsource-variable/inter`).
-- **Internationalization (i18n):** Zero-dependency localization in `apps/web/src/i18n/**` supporting English (`en`), Simplified Chinese (`zh-Hans`), and Traditional Chinese (`zh-Hant`) with localized TanStack routes, SSR `<html lang>` resolution, and `Intl` formatters.
-- **TypeScript, Lint, Format & Testing:** TypeScript 7 + `@effect/tsgo` (`prepare: effect-tsgo patch --typescript --oxlint`, `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `jsxImportSource: "@solidjs/web"`), type-aware `oxlint` (`oxlint-tsgolint`, `correctness`/`suspicious`/`perf`/`pedantic` as errors, `jsx-a11y`, `--deny-warnings`), `oxfmt`, and Vitest 5 + `@solidjs/testing-library` + `axe-core` automated route WCAG checks.
-
-## Commands
-
-| Script                  | Underlying Command                                                                                | Purpose                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `pnpm dev`              | `pnpm --filter @albatross/infra dev`                                                              | Start local Alchemy + `workerd` dev server with live bindings        |
-| `pnpm dev:web`          | `pnpm --filter @albatross/web dev`                                                                | Start local Vite + SolidJS SSR dev server                            |
-| `pnpm build`            | `pnpm --filter @albatross/web build`                                                              | Build production client and SSR bundles (`apps/web/dist/`)           |
-| `pnpm preview`          | `pnpm --filter @albatross/web preview`                                                            | Preview the production build locally                                 |
-| `pnpm infra:plan`       | `pnpm --filter @albatross/infra plan`                                                             | Preview Alchemy Cloudflare infrastructure changes                    |
-| `pnpm infra:dev`        | `pnpm --filter @albatross/infra dev`                                                              | Run Alchemy infrastructure in dev mode (`workerd`)                   |
-| `pnpm deploy`           | `pnpm --filter @albatross/infra deploy`                                                           | Deploy application and Cloudflare resources via Alchemy              |
-| `pnpm destroy`          | `pnpm --filter @albatross/infra destroy`                                                          | Tear down Alchemy-managed resources                                  |
-| `pnpm db:generate`      | `pnpm --filter @albatross/api db:generate`                                                        | Generate Drizzle SQL migrations                                      |
-| `pnpm db:studio`        | `pnpm --filter @albatross/api db:studio`                                                          | Open Drizzle Studio                                                  |
-| `pnpm format`           | `oxfmt`                                                                                           | Format repository files                                              |
-| `pnpm format:check`     | `oxfmt --check`                                                                                   | Verify formatting without modifying files                            |
-| `pnpm lint`             | `oxlint --type-aware --deny-warnings`                                                             | Type-aware lint (including `jsx-a11y`)                               |
-| `pnpm lint:design`      | `designmd lint --format=markdown DESIGN.md`                                                       | Validate `DESIGN.md` tokens, references, and WCAG contrast           |
-| `pnpm lint:fix`         | `oxlint --type-aware --fix`                                                                       | Auto-fix safe lint issues                                            |
-| `pnpm typecheck`        | `pnpm -r typecheck`                                                                               | Run strict TypeScript 7 + `@effect/tsgo` typechecking                |
-| `pnpm test`             | `pnpm -r test`                                                                                    | Run every unit and integration test                                  |
-| `pnpm test:unit`        | `pnpm -r test:unit`                                                                               | Run unit tests: pure logic in Node without jsdom, database or server |
-| `pnpm test:integration` | `pnpm -r test:integration`                                                                        | Run database, route, component, hydration and `axe-core` WCAG tests  |
-| `pnpm check`            | `pnpm format:check && pnpm lint && pnpm lint:design && pnpm typecheck && pnpm test && pnpm build` | Run all formatting, lint, design, typecheck, test, and build gates   |
+- **UI & SSR:** SolidJS 2 (`solid-js`, `@solidjs/web`) with `@solidjs/vite-plugin` in Start mode. `apps/web/vite.config.ts` names the middleware, server render setup and client setup.
+- **Routing:** TanStack Solid Router 2 with file-based routes, automatic code splitting and the generated `apps/web/src/routeTree.gen.ts`.
+- **Bundler & Hosting:** Vite 8 with Solid Start and Alchemy v2 (`Cloudflare.Website.Vite`), deployed to two Cloudflare Workers.
+- **Backend & Data:** Effect v4, Cloudflare D1 with Drizzle ORM, R2, Images, Email Service, and Better Auth (Google sign-in for administrators), all in `apps/api`. The website reaches them only through its `API` service binding.
+- **Tooling:** TypeScript 7 with `@effect/tsgo` and the strict options in `tsconfig.base.json`, type-aware `oxlint` with `jsx-a11y`, `oxfmt`, Vitest 5, `@solidjs/testing-library` and `axe-core`.
 
 ## Coding & Architecture Rules
 
 ### SolidJS 2.0 Conventions
 
 - Always import web helpers (`render`, `hydrate`, `Portal`, `isServer`, `useHead`, etc.) from `@solidjs/web`, never from `solid-js/web`.
-- Follow SolidJS 2.0 idioms: 2-arg `createEffect(sourceFn, effectFn)` returning cleanup, `createSignal(() => derived)` for reactive defaults, `omit()` for prop splitting, `class={[...]}` array/object syntax, `<Loading>` / `<Errored>` boundaries, and `useHead` from `@solidjs/web`.
+- Follow SolidJS 2.0 idioms: 2-arg `createEffect(sourceFn, effectFn)` returning cleanup, `createSignal(() => derived)` for reactive defaults, `omit()` for prop splitting, `class={[...]}` array/object syntax, `<Loading>` / `<Errored>` boundaries, and `useHead` (no `@solidjs/meta`).
 - Never perform untracked reactive reads in component bodies; keep reactive reads inside JSX expressions, memos, or tracked computations.
 - Keep all shared and route modules SSR-safe: never touch `window`, `document`, `localStorage`, or other browser-only globals at module scope or during synchronous server render.
-- Read `node_modules/solid-js/skills/` when writing non-trivial Solid 2 code.
+- Read `apps/web/node_modules/solid-js/skills/` when writing non-trivial Solid 2 code.
 
 ### Effect-TS & Alchemy Conventions
 
 - Declare all Cloudflare resources (`Cloudflare.Website.Vite`, D1, R2, Images, Email, secrets/env) in `infra/alchemy.run.ts` using `alchemy`, `@alchemy.run/cloudflare`, and `@alchemy.run/frontend-frameworks`.
 - Never add Nitro, `@cloudflare/vite-plugin`, or a manual `wrangler.toml`.
-- Take Worker bindings from the `env` argument of the Worker entry and pass them on. Read them with the helpers in `apps/api/src/server/env.ts` and `apps/web/src/server/env.ts`. Do not import `cloudflare:workers`, because `pnpm dev:web` and tests run without it.
+- Take Worker bindings from the `env` argument of the Worker entry and pass them on. Read them through the `extract…Binding` functions in each app's `src/server/env.ts`. Tests pass plain objects as bindings. Do not import `cloudflare:workers`, because `pnpm dev:web` and tests run without it.
 - Never give the website a private binding or secret. It uses `apps/web/src/server/api.ts`, and pages must still render when the API does not answer.
-- `apps/api` may import only the built-in content that `apps/web/package.json` exports. `apps/web` must never import `apps/api`.
+- `apps/api` may import only the modules that `apps/web/package.json` exports. `apps/web` must never import `apps/api`.
 - Use `effect` v4 `Schema` for all external input validation, typed `Context.Service`/`Layer` services, and `Data.TaggedError` domain errors.
 - Use `Cloudflare.state()` for remote stages (`State.localState()` in `alchemy dev`), and single-level staging subdomains (`staging.<domain>`) for Free Universal SSL.
-- Generate each D1 migration with `pnpm db:generate --name <name>` and commit its whole folder. Never edit an applied `migration.sql`. Keep `drizzle-orm` and `drizzle-kit` pinned to the same exact version.
-- Never commit secrets or `.env` files to Git, and never expose private secrets via `VITE_*` environment variables.
+- Generate each D1 migration with `pnpm db:generate --name <name>`, review the SQL and commit its whole folder. Drizzle Kit leaves `NOT NULL` out of text primary keys, so add it to the SQL of a new table before the first deployment. Never edit or delete an applied `migration.sql`. Keep `drizzle-orm` and `drizzle-kit` pinned to the same exact version.
+- Keep the ID `BetterAuthSecret` in `infra/alchemy.run.ts`. A new ID creates a new secret and signs out every administrator.
+- Never commit secrets or `.env` files to Git, never print secrets in build logs, and never expose them via `VITE_*` environment variables.
 
 ### API Contracts
 
@@ -94,9 +73,13 @@ Public pages must not import `@albatross/contracts/schemas` or `api` at runtime,
 
 - The linter rejects `any`, type assertions except `as const`, non-null assertions, unsafe use of `any` values, `sql<T>`, raw D1 SQL outside test files, and `console`.
 - Decode external data with the shared schemas. Public pages use `@albatross/contracts/guards`.
-- Read Worker bindings through the `extract…Binding` functions in each app's `src/server/env.ts`. Tests pass plain objects as bindings.
 - In tests, use `readJson` (`apps/api/src/server/response.mock.ts`) for API answers, `expectElement` and `sentJson` (`apps/web/src/dom-test-utils.ts`) for elements and sent requests, and `assert` from Vitest for values that must exist.
 - An `oxlint-disable-next-line` comment names one rule and gives a reason after `--`. `@ts-expect-error` needs a reason too. `@ts-ignore`, `@ts-nocheck` and file-wide suppressions are not allowed.
+
+### Logs
+
+- Write records only with `writeRecord` or `noteFailure` from `@albatross/observability`. They contain only the fields in `packages/observability/src/fields.ts`. Before adding a field, make sure that it can't hold who a visitor is or anything they typed.
+- Never turn on Cloudflare's invocation logs or traces, neither in `infra/alchemy.run.ts` nor in the dashboard. They record visitors' browsers, locations and addresses.
 
 ### Token-Based CSS & Fonts
 
@@ -107,8 +90,8 @@ Public pages must not import `@albatross/contracts/schemas` or `api` at runtime,
 
 ### Security, SEO & Accessibility Standards
 
-- Enforce strict CSP (`default-src 'self'`, per-request script nonce via `event.nonce`, `object-src 'none'`, `base-uri 'none'`) and security headers in both `apps/web/src/middleware.ts` and `apps/web/public/_headers`.
-- Serve `X-Robots-Tag: noindex, nofollow` and `Disallow: /` in `/robots.txt` for all non-production stages (`staging`, `preview`, `dev`, `*.workers.dev`).
+- Enforce strict CSP (`default-src 'self'`, `object-src 'none'`, `base-uri 'none'`) and security headers for pages in `apps/web/src/middleware.ts` and for static files in `apps/web/public/_headers`. Pages allow scripts with a per-request nonce via `event.nonce`. Static files allow no scripts.
+- Serve `X-Robots-Tag: noindex, nofollow` and `Disallow: /` in `/robots.txt` for every stage except `production` and on every `*.workers.dev` address.
 - Every page route must render `<SeoHead>` (`apps/web/src/lib/SeoHead.tsx`, backed by `useHead`) with a unique title, description, canonical URL, `hreflang` alternates, Open Graph / Twitter cards, and Schema.org JSON-LD.
 - Maintain a single `<h1>` per page, proper landmarks (`<header>`, `<nav>`, `<main>`, `<footer>`), skip-to-content link, `:focus-visible` indicators, WCAG 2.2 AA contrast, and passing `axe-core` route checks (`apps/web/src/pages/a11y.integration.test.tsx`).
 
@@ -126,9 +109,9 @@ Public pages must not import `@albatross/contracts/schemas` or `api` at runtime,
 - Node is the only automatic guard for unit tests. Reviews check for database and network use.
 - Use one test file per component, page or store, next to the code. Move validation and other pure rules into a unit file.
 - Unit files share one module graph, and jsdom files share one window and module graph. Reset new module-level state in `apps/web/src/dom-test-setup.ts` for jsdom files, and in the test file itself for unit files. Put a test that needs `vi.mock` in a Node integration file, where each file has its own modules.
-- While developing, run `pnpm test:unit` for logic and a single file for anything rendered: `pnpm --filter @albatross/web exec vitest run <path>`, with the path relative to `apps/web`. For the API, use `@albatross/api`. Watch with `pnpm --filter @albatross/web exec vitest --project unit`. Run `pnpm check` before finishing.
+- While developing, run `pnpm test:unit` for logic and a single file for anything rendered: `pnpm --filter @albatross/web exec vitest run <path>`, with the path relative to `apps/web`. For the API, use `@albatross/api`. Watch with `pnpm --filter @albatross/web exec vitest --project unit`.
 
 ### Quality Gates
 
-- Run `pnpm check` before concluding changes (`format:check`, `lint`, `lint:design`, `typecheck`, `test`, `build`).
+- Before finishing any code or documentation change, run `pnpm check` (`format:check`, `lint`, `lint:design`, `typecheck`, `test`, `build`) and fix every warning and error.
 - Use `oxlint` (with `oxlint-tsgolint`) and `oxfmt` exclusively — do not add ESLint or Prettier.
