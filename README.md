@@ -64,7 +64,7 @@ pnpm --filter @albatross/infra exec alchemy profile edit
 
 The GitHub environment `production` accepts only `main`. The environment `staging` has no branch restriction. A ruleset on `main` blocks force-pushes and deletion and requires the check. Maintainers can bypass it, so a direct push is checked only after it has landed, but still before staging is deployed.
 
-Production changes only with a manual run, so it can be behind `main` and staging. On 27 December 2026 it still runs the release of 21 December: one Worker without the private API, write protection, stored notification jobs and the log records described below. The next production deployment adds them. Inquiry pages that are open at that moment must be reloaded before they can send.
+Production changes only with a manual run, so it can be behind `main` and staging.
 
 | Alchemy stage | Website Worker                      | Private API Worker              | D1 database                    | R2 bucket                         |
 | ------------- | ----------------------------------- | ------------------------------- | ------------------------------ | --------------------------------- |
