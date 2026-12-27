@@ -1,3 +1,4 @@
+import type { AdminJourney } from "@albatross/contracts/schemas";
 import { isServer } from "@solidjs/web";
 import {
   For,
@@ -18,6 +19,8 @@ import type {
 } from "../../content/journeys/types";
 import type { MediaImage } from "../../content/media";
 import { I18nProvider, SUPPORTED_LOCALES, type Locale } from "../../i18n";
+import { describeAdminFailure } from "../../lib/api/admin-failure.ts";
+import { adminApi } from "../../lib/api/admin.ts";
 import { RouteMap } from "../RouteMap";
 import { ImageUploadField } from "./ImageUploadField";
 import { RouteMapBuilder } from "./RouteMapBuilder";
@@ -30,10 +33,9 @@ import {
   slugify,
   syncMapConfigWithStops,
 } from "./routeGeometry";
-import type { AdminJourneyDto } from "./types";
 
 export interface JourneyEditorProps {
-  readonly initialJourney?: AdminJourneyDto;
+  readonly initialJourney?: AdminJourney;
   readonly mode: "create" | "edit";
   readonly onSaved?: (slug: string) => void;
   readonly onDeleted?: () => void;
@@ -230,15 +232,6 @@ function moveItem<T>(items: readonly T[], index: number, direction: -1 | 1): T[]
   next[index] = swapItem;
   next[target] = currentItem;
   return next;
-}
-
-async function extractErrorMessage(response: Response, fallback: string): Promise<string> {
-  try {
-    const body = (await response.json()) as { error?: string; message?: string };
-    return body.error ?? body.message ?? fallback;
-  } catch {
-    return fallback;
-  }
 }
 
 export function JourneyEditor(props: JourneyEditorProps) {
@@ -882,43 +875,21 @@ export function JourneyEditor(props: JourneyEditorProps) {
 
     setSubmitting(true);
 
-    try {
-      const endpoint = isEditMode()
-        ? `/api/admin/journeys/${encodeURIComponent(resolvedSlug)}`
-        : "/api/admin/journeys";
-      const method = isEditMode() ? "PUT" : "POST";
-
-      const response = await fetch(endpoint, {
-        method,
-        credentials: "same-origin",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
-
-      if (!response.ok) {
-        const message = await extractErrorMessage(
-          response,
-          `Failed to save journey (HTTP ${response.status}).`,
-        );
-        setFormError(message);
-        return;
-      }
-
-      const data = (await response.json()) as { journey?: AdminJourneyDto };
-      const savedSlug = data.journey?.slug ?? resolvedSlug;
-      setIsDirty(false);
-      setFormSuccess(
-        isEditMode() ? "Journey changes saved." : `Journey “${savedSlug}” created successfully.`,
-      );
-      props.onSaved?.(savedSlug);
-    } catch (error) {
-      setFormError(error instanceof Error ? error.message : "Unable to save journey.");
-    } finally {
-      setSubmitting(false);
+    const result = isEditMode()
+      ? await adminApi.updateJourney(resolvedSlug, payload)
+      : await adminApi.createJourney(payload);
+    setSubmitting(false);
+    if (!result.ok) {
+      setFormError(describeAdminFailure(result.failure, "save journey"));
+      return;
     }
+
+    const savedSlug = result.data.journey.slug;
+    setIsDirty(false);
+    setFormSuccess(
+      isEditMode() ? "Journey changes saved." : `Journey “${savedSlug}” created successfully.`,
+    );
+    props.onSaved?.(savedSlug);
   };
 
   const handleDelete = async () => {
@@ -935,30 +906,16 @@ export function JourneyEditor(props: JourneyEditorProps) {
     setFormError(null);
     setFormSuccess(null);
 
-    try {
-      const response = await fetch(`/api/admin/journeys/${encodeURIComponent(targetSlug)}`, {
-        method: "DELETE",
-        credentials: "same-origin",
-        headers: { Accept: "application/json" },
-      });
-
-      if (!response.ok) {
-        const message = await extractErrorMessage(
-          response,
-          `Failed to delete journey (HTTP ${response.status}).`,
-        );
-        setFormError(message);
-        return;
-      }
-
-      setIsDirty(false);
-      setConfirmDelete(false);
-      props.onDeleted?.();
-    } catch (error) {
-      setFormError(error instanceof Error ? error.message : "Unable to delete journey.");
-    } finally {
-      setDeleting(false);
+    const result = await adminApi.deleteJourney(targetSlug);
+    setDeleting(false);
+    if (!result.ok) {
+      setFormError(describeAdminFailure(result.failure, "delete journey"));
+      return;
     }
+
+    setIsDirty(false);
+    setConfirmDelete(false);
+    props.onDeleted?.();
   };
 
   return (

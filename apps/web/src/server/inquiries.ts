@@ -1,3 +1,11 @@
+import {
+  CreateInquiryPayloadSchema,
+  UpdateInquiryPayloadSchema,
+  type Inquiry,
+  type InquiryListItem,
+  type InquiryNotification,
+  type InquiryStatus,
+} from "@albatross/contracts/schemas";
 import { desc, eq } from "drizzle-orm";
 import { createSelectSchema } from "drizzle-orm/effect-schema";
 import * as Context from "effect/Context";
@@ -5,20 +13,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import {
-  EMAIL_PATTERN,
-  MAX_NAME_LENGTH,
-  MAX_EMAIL_LENGTH,
-  MAX_MESSAGE_LENGTH,
-  MIN_FORM_ELAPSED_MS,
-} from "../content/inquiry.ts";
 import type { AppDb } from "../db/client.ts";
-import {
-  inquiries,
-  inquiryNotifications,
-  type InquiryStatus,
-  type NotificationState,
-} from "../db/schema.ts";
+import { inquiries, inquiryNotifications } from "../db/schema.ts";
 import { DEFAULT_LOCALE, isLocale, normalizeLocale, type Locale } from "../i18n/config.ts";
 import {
   NotFoundError,
@@ -28,33 +24,8 @@ import {
 } from "./errors.ts";
 import { recordColumns, recordDecoder, repositoryEffect, StoredDateSchema } from "./records.ts";
 
-export type { InquiryStatus };
-
-export interface InquiryRecord {
-  readonly id: string;
-  readonly name: string;
-  readonly email: string;
-  readonly journeySlug: string | null;
-  readonly groupSize: string;
-  readonly preferredSeason: string;
-  readonly message: string;
-  readonly locale: Locale;
-  readonly status: InquiryStatus;
-  readonly adminNotes: string;
-  readonly createdAt: string;
-  readonly updatedAt: string;
-}
-
-export interface NotificationStatus {
-  readonly state: NotificationState;
-  readonly attempts: number;
-  readonly lastError: string | null;
-}
-
-export interface InquiryListItem extends InquiryRecord {
-  /** Null for inquiries from before notification jobs existed. */
-  readonly notification: NotificationStatus | null;
-}
+export type { InquiryListItem, InquiryStatus };
+export type InquiryRecord = Inquiry;
 
 export interface CreateInquiryInput {
   readonly name: string;
@@ -74,86 +45,6 @@ export interface UpdateInquiryInput {
 export type ValidationResult<T> =
   | { readonly ok: true; readonly data: T }
   | { readonly ok: false; readonly error: string };
-
-const MAX_SLUG_LENGTH = 80;
-const MAX_GROUP_SIZE_LENGTH = 80;
-const MAX_PREFERRED_SEASON_LENGTH = 120;
-const MAX_ADMIN_NOTES_LENGTH = 4000;
-
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-export const InquiryStatusSchema = Schema.Literals(["new", "contacted", "archived"]);
-
-const TrimmedString = Schema.String.pipe(Schema.decodeTo(Schema.Trim));
-
-const optionalTrimmedString = (fieldName: string, maxLength: number) =>
-  Schema.optional(
-    Schema.NullOr(
-      TrimmedString.check(
-        Schema.isMaxLength(maxLength, {
-          message: `${fieldName} must be at most ${maxLength} characters.`,
-        }),
-      ),
-    ),
-  );
-
-export const CreateInquiryPayloadSchema = Schema.Struct({
-  name: TrimmedString.check(
-    Schema.isMinLength(1, { message: "name must not be empty." }),
-    Schema.isMaxLength(MAX_NAME_LENGTH, {
-      message: `name must be at most ${MAX_NAME_LENGTH} characters.`,
-    }),
-  ),
-  email: TrimmedString.check(
-    Schema.isMinLength(1, {
-      message: `email must be a valid email address of at most ${MAX_EMAIL_LENGTH} characters.`,
-    }),
-    Schema.isMaxLength(MAX_EMAIL_LENGTH, {
-      message: `email must be a valid email address of at most ${MAX_EMAIL_LENGTH} characters.`,
-    }),
-    Schema.isPattern(EMAIL_PATTERN, {
-      message: `email must be a valid email address of at most ${MAX_EMAIL_LENGTH} characters.`,
-    }),
-  ),
-  journeySlug: Schema.optional(
-    Schema.NullOr(
-      TrimmedString.check(
-        Schema.makeFilter(
-          (value) =>
-            value.length === 0 || (value.length <= MAX_SLUG_LENGTH && SLUG_PATTERN.test(value)),
-          { message: "journeySlug must be a valid slug." },
-        ),
-      ),
-    ),
-  ),
-  groupSize: optionalTrimmedString("groupSize", MAX_GROUP_SIZE_LENGTH),
-  preferredSeason: optionalTrimmedString("preferredSeason", MAX_PREFERRED_SEASON_LENGTH),
-  message: optionalTrimmedString("message", MAX_MESSAGE_LENGTH),
-  locale: Schema.optional(Schema.NullOr(TrimmedString)),
-  // Spam checks only, never stored. People cannot see `website`, so only bots fill it in.
-  website: Schema.String.check(Schema.isMaxLength(0, { message: "website must be empty." })),
-  elapsedMs: Schema.Number.check(
-    Schema.isInt({ message: "elapsedMs must be an integer." }),
-    Schema.isGreaterThanOrEqualTo(MIN_FORM_ELAPSED_MS, {
-      message: `elapsedMs must be at least ${MIN_FORM_ELAPSED_MS}.`,
-    }),
-  ),
-});
-
-export const UpdateInquiryPayloadSchema = Schema.Struct({
-  status: Schema.optionalKey(InquiryStatusSchema),
-  adminNotes: Schema.optionalKey(
-    Schema.String.check(
-      Schema.isMaxLength(MAX_ADMIN_NOTES_LENGTH, {
-        message: `adminNotes must be at most ${MAX_ADMIN_NOTES_LENGTH} characters.`,
-      }),
-    ),
-  ),
-}).check(
-  Schema.makeFilter((value) => value.status !== undefined || value.adminNotes !== undefined, {
-    message: "At least one of status or adminNotes must be provided.",
-  }),
-);
 
 function normalizeCreateInquiry(
   decoded: Schema.Schema.Type<typeof CreateInquiryPayloadSchema>,
@@ -252,7 +143,7 @@ export const decodeNotificationRow = recordDecoder(
 );
 
 /** An unreadable job must not hide the inquiry, so staff see it as unconfirmed. */
-function readNotificationStatus(stored: Record<string, unknown>): NotificationStatus {
+function readNotificationStatus(stored: Record<string, unknown>): InquiryNotification {
   return Result.match(decodeNotificationRow(stored), {
     onSuccess: ({ state, attempts, lastError }) => ({ state, attempts, lastError }),
     onFailure: () => ({ state: "uncertain", attempts: 0, lastError: "UNREADABLE_JOB" }),

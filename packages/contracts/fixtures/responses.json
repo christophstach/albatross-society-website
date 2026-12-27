@@ -1,0 +1,2816 @@
+[
+  {
+    "operation": "signInWithGoogle",
+    "name": "started",
+    "request": {
+      "method": "POST",
+      "path": "/api/auth/sign-in/google"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [
+        "__Secure-better-auth.state"
+      ],
+      "json": {
+        "url": "https://accounts.google.com/o/oauth2/v2/auth?response_type=code&client_id=test-client&state=test&scope=test&redirect_uri=https%3A%2F%2Fexample.com%2Fapi%2Fauth%2Fcallback%2Fgoogle&prompt=select_account&code_challenge_method=S256&code_challenge=test&include_granted_scopes=true",
+        "redirect": false
+      }
+    }
+  },
+  {
+    "operation": "signInWithGoogle",
+    "name": "foreign origin",
+    "request": {
+      "method": "POST",
+      "path": "/api/auth/sign-in/google"
+    },
+    "response": {
+      "status": 403,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Forbidden: invalid request origin"
+      }
+    }
+  },
+  {
+    "operation": "signInWithGoogle",
+    "name": "quota used up",
+    "request": {
+      "method": "POST",
+      "path": "/api/auth/sign-in/google"
+    },
+    "response": {
+      "status": 429,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store",
+        "retry-after": "60"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Too many requests. Please try again in a minute."
+      }
+    }
+  },
+  {
+    "operation": "signInWithGoogle",
+    "name": "not configured",
+    "request": {
+      "method": "POST",
+      "path": "/api/auth/sign-in/google"
+    },
+    "response": {
+      "status": 503,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Admin authentication is not configured"
+      }
+    }
+  },
+  {
+    "operation": "googleCallback",
+    "name": "cancelled",
+    "request": {
+      "method": "GET",
+      "path": "/api/auth/callback/google?state=test&error=access_denied"
+    },
+    "response": {
+      "status": 302,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store",
+        "location": "/admin/login?error=access_denied"
+      },
+      "setsCookies": [
+        "__Secure-better-auth.state"
+      ],
+      "bytes": 0
+    }
+  },
+  {
+    "operation": "googleCallback",
+    "name": "not approved",
+    "request": {
+      "method": "GET",
+      "path": "/api/auth/callback/google?state=test&code=test"
+    },
+    "response": {
+      "status": 302,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store",
+        "location": "/admin/login?error=unauthorized"
+      },
+      "setsCookies": [
+        "__Secure-better-auth.state"
+      ],
+      "bytes": 0
+    }
+  },
+  {
+    "operation": "googleCallback",
+    "name": "signed in",
+    "request": {
+      "method": "GET",
+      "path": "/api/auth/callback/google?state=test&code=test"
+    },
+    "response": {
+      "status": 302,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store",
+        "location": "/admin"
+      },
+      "setsCookies": [
+        "__Secure-better-auth.state",
+        "__Secure-better-auth.session_token"
+      ],
+      "bytes": 0
+    }
+  },
+  {
+    "operation": "googleCallback",
+    "name": "database missing",
+    "request": {
+      "method": "GET",
+      "path": "/api/auth/callback/google?state=test&code=test"
+    },
+    "response": {
+      "status": 503,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Database unavailable"
+      }
+    }
+  },
+  {
+    "operation": "getCurrentAdmin",
+    "name": "no session",
+    "request": {
+      "method": "GET",
+      "path": "/api/auth/me"
+    },
+    "response": {
+      "status": 401,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Unauthorized"
+      }
+    }
+  },
+  {
+    "operation": "getCurrentAdmin",
+    "name": "signed in",
+    "request": {
+      "method": "GET",
+      "path": "/api/auth/me"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "user": {
+          "id": "user-1",
+          "email": "admin@example.com",
+          "name": "Test Admin",
+          "avatarUrl": null
+        }
+      }
+    }
+  },
+  {
+    "operation": "getCurrentAdmin",
+    "name": "removed admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/auth/me"
+    },
+    "response": {
+      "status": 403,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Forbidden"
+      }
+    }
+  },
+  {
+    "operation": "getCurrentAdmin",
+    "name": "database missing",
+    "request": {
+      "method": "GET",
+      "path": "/api/auth/me"
+    },
+    "response": {
+      "status": 503,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Database unavailable"
+      }
+    }
+  },
+  {
+    "operation": "createJourney",
+    "name": "created",
+    "request": {
+      "method": "POST",
+      "path": "/api/admin/journeys",
+      "body": "{\"slug\":\"sample-coast\",\"status\":\"published\",\"featured\":true,\"sortOrder\":1,\"region\":{\"en\":\"Region\",\"zh-Hans\":\"Region 简\",\"zh-Hant\":\"Region 繁\"},\"duration\":{\"en\":\"Duration\",\"zh-Hans\":\"Duration 简\",\"zh-Hant\":\"Duration 繁\"},\"season\":{\"en\":\"Season\",\"zh-Hans\":\"Season 简\",\"zh-Hant\":\"Season 繁\"},\"groupSize\":{\"en\":\"Group\",\"zh-Hans\":\"Group 简\",\"zh-Hant\":\"Group 繁\"},\"eyebrow\":{\"en\":\"Eyebrow\",\"zh-Hans\":\"Eyebrow 简\",\"zh-Hant\":\"Eyebrow 繁\"},\"title\":{\"en\":\"Sample Coast\",\"zh-Hans\":\"Sample Coast 简\",\"zh-Hant\":\"Sample Coast 繁\"},\"subtitle\":{\"en\":\"Subtitle\",\"zh-Hans\":\"Subtitle 简\",\"zh-Hant\":\"Subtitle 繁\"},\"summary\":{\"en\":\"Summary\",\"zh-Hans\":\"Summary 简\",\"zh-Hant\":\"Summary 繁\"},\"mapEyebrow\":{\"en\":\"Map eyebrow\",\"zh-Hans\":\"Map eyebrow 简\",\"zh-Hant\":\"Map eyebrow 繁\"},\"mapHeading\":{\"en\":\"Map heading\",\"zh-Hans\":\"Map heading 简\",\"zh-Hant\":\"Map heading 繁\"},\"mapIntro\":{\"en\":\"Map intro\",\"zh-Hans\":\"Map intro 简\",\"zh-Hant\":\"Map intro 繁\"},\"metaTitle\":{\"en\":\"Meta title\",\"zh-Hans\":\"Meta title 简\",\"zh-Hant\":\"Meta title 繁\"},\"metaDescription\":{\"en\":\"Meta description\",\"zh-Hans\":\"Meta description 简\",\"zh-Hant\":\"Meta description 繁\"},\"touristTypes\":[\"Golfers\"],\"stops\":[{\"id\":\"stop-1\",\"number\":{\"en\":\"1\",\"zh-Hans\":\"1 简\",\"zh-Hant\":\"1 繁\"},\"region\":{\"en\":\"Stop region\",\"zh-Hans\":\"Stop region 简\",\"zh-Hant\":\"Stop region 繁\"},\"title\":{\"en\":\"Stop title\",\"zh-Hans\":\"Stop title 简\",\"zh-Hant\":\"Stop title 繁\"},\"summary\":{\"en\":\"Stop summary\",\"zh-Hans\":\"Stop summary 简\",\"zh-Hant\":\"Stop summary 繁\"},\"golf\":{\"en\":\"Golf\",\"zh-Hans\":\"Golf 简\",\"zh-Hant\":\"Golf 繁\"},\"culture\":{\"en\":\"Culture\",\"zh-Hans\":\"Culture 简\",\"zh-Hant\":\"Culture 繁\"},\"stay\":{\"en\":\"Stay\",\"zh-Hans\":\"Stay 简\",\"zh-Hant\":\"Stay 繁\"},\"image\":{\"url\":\"/images/sample.webp\",\"srcSet\":\"/images/sample.webp 640w\"}}],\"inclusions\":[{\"id\":\"inclusion-1\",\"title\":{\"en\":\"Inclusion\",\"zh-Hans\":\"Inclusion 简\",\"zh-Hant\":\"Inclusion 繁\"},\"body\":{\"en\":\"Inclusion body\",\"zh-Hans\":\"Inclusion body 简\",\"zh-Hant\":\"Inclusion body 繁\"}}],\"map\":{\"viewBox\":\"0 0 10 10\",\"landmassPath\":\"M0 0\",\"islandPaths\":[\"M1 1\"],\"borderPaths\":[\"M2 2\"],\"coordinateLabels\":[{\"x\":1,\"y\":2.5,\"text\":\"40°N\",\"anchor\":\"start\"},{\"x\":3,\"y\":4,\"text\":\"8°W\"}],\"routeCurvePath\":\"M3 3\",\"routeLength\":12.5,\"stops\":[{\"stopId\":\"stop-1\",\"x\":1,\"y\":2,\"labelX\":3,\"labelY\":4,\"labelAnchor\":\"end\",\"progress\":0.5}],\"ariaLabel\":{\"en\":\"Map\",\"zh-Hans\":\"Map 简\",\"zh-Hant\":\"Map 繁\"}},\"coverImage\":{\"url\":\"/api/media/cover.webp\",\"key\":\"cover.webp\",\"alt\":{\"en\":\"Cover\",\"zh-Hans\":\"Cover 简\",\"zh-Hant\":\"Cover 繁\"}}}"
+    },
+    "response": {
+      "status": 201,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "journey": {
+          "slug": "sample-coast",
+          "status": "published",
+          "featured": true,
+          "region": {
+            "en": "Region",
+            "zh-Hans": "Region 简",
+            "zh-Hant": "Region 繁"
+          },
+          "duration": {
+            "en": "Duration",
+            "zh-Hans": "Duration 简",
+            "zh-Hant": "Duration 繁"
+          },
+          "season": {
+            "en": "Season",
+            "zh-Hans": "Season 简",
+            "zh-Hant": "Season 繁"
+          },
+          "groupSize": {
+            "en": "Group",
+            "zh-Hans": "Group 简",
+            "zh-Hant": "Group 繁"
+          },
+          "eyebrow": {
+            "en": "Eyebrow",
+            "zh-Hans": "Eyebrow 简",
+            "zh-Hant": "Eyebrow 繁"
+          },
+          "title": {
+            "en": "Sample Coast",
+            "zh-Hans": "Sample Coast 简",
+            "zh-Hant": "Sample Coast 繁"
+          },
+          "subtitle": {
+            "en": "Subtitle",
+            "zh-Hans": "Subtitle 简",
+            "zh-Hant": "Subtitle 繁"
+          },
+          "summary": {
+            "en": "Summary",
+            "zh-Hans": "Summary 简",
+            "zh-Hant": "Summary 繁"
+          },
+          "mapEyebrow": {
+            "en": "Map eyebrow",
+            "zh-Hans": "Map eyebrow 简",
+            "zh-Hant": "Map eyebrow 繁"
+          },
+          "mapHeading": {
+            "en": "Map heading",
+            "zh-Hans": "Map heading 简",
+            "zh-Hant": "Map heading 繁"
+          },
+          "mapIntro": {
+            "en": "Map intro",
+            "zh-Hans": "Map intro 简",
+            "zh-Hant": "Map intro 繁"
+          },
+          "metaTitle": {
+            "en": "Meta title",
+            "zh-Hans": "Meta title 简",
+            "zh-Hant": "Meta title 繁"
+          },
+          "metaDescription": {
+            "en": "Meta description",
+            "zh-Hans": "Meta description 简",
+            "zh-Hant": "Meta description 繁"
+          },
+          "touristTypes": [
+            "Golfers"
+          ],
+          "stops": [
+            {
+              "id": "stop-1",
+              "number": {
+                "en": "1",
+                "zh-Hans": "1 简",
+                "zh-Hant": "1 繁"
+              },
+              "region": {
+                "en": "Stop region",
+                "zh-Hans": "Stop region 简",
+                "zh-Hant": "Stop region 繁"
+              },
+              "title": {
+                "en": "Stop title",
+                "zh-Hans": "Stop title 简",
+                "zh-Hant": "Stop title 繁"
+              },
+              "summary": {
+                "en": "Stop summary",
+                "zh-Hans": "Stop summary 简",
+                "zh-Hant": "Stop summary 繁"
+              },
+              "golf": {
+                "en": "Golf",
+                "zh-Hans": "Golf 简",
+                "zh-Hant": "Golf 繁"
+              },
+              "culture": {
+                "en": "Culture",
+                "zh-Hans": "Culture 简",
+                "zh-Hant": "Culture 繁"
+              },
+              "stay": {
+                "en": "Stay",
+                "zh-Hans": "Stay 简",
+                "zh-Hant": "Stay 繁"
+              },
+              "image": {
+                "url": "/images/sample.webp",
+                "srcSet": "/images/sample.webp 640w"
+              }
+            }
+          ],
+          "inclusions": [
+            {
+              "id": "inclusion-1",
+              "title": {
+                "en": "Inclusion",
+                "zh-Hans": "Inclusion 简",
+                "zh-Hant": "Inclusion 繁"
+              },
+              "body": {
+                "en": "Inclusion body",
+                "zh-Hans": "Inclusion body 简",
+                "zh-Hant": "Inclusion body 繁"
+              }
+            }
+          ],
+          "map": {
+            "viewBox": "0 0 10 10",
+            "landmassPath": "M0 0",
+            "islandPaths": [
+              "M1 1"
+            ],
+            "borderPaths": [
+              "M2 2"
+            ],
+            "coordinateLabels": [
+              {
+                "x": 1,
+                "y": 2.5,
+                "text": "40°N",
+                "anchor": "start"
+              },
+              {
+                "x": 3,
+                "y": 4,
+                "text": "8°W"
+              }
+            ],
+            "routeCurvePath": "M3 3",
+            "routeLength": 12.5,
+            "stops": [
+              {
+                "stopId": "stop-1",
+                "x": 1,
+                "y": 2,
+                "labelX": 3,
+                "labelY": 4,
+                "labelAnchor": "end",
+                "progress": 0.5
+              }
+            ],
+            "ariaLabel": {
+              "en": "Map",
+              "zh-Hans": "Map 简",
+              "zh-Hant": "Map 繁"
+            }
+          },
+          "coverImage": {
+            "url": "/api/media/cover.webp",
+            "key": "cover.webp",
+            "alt": {
+              "en": "Cover",
+              "zh-Hans": "Cover 简",
+              "zh-Hant": "Cover 繁"
+            }
+          },
+          "id": "00000001-0000-4000-8000-000000000000",
+          "sortOrder": 1,
+          "createdAt": "2026-01-02T03:04:05.678Z",
+          "updatedAt": "2026-01-02T03:04:05.678Z"
+        }
+      }
+    }
+  },
+  {
+    "operation": "deleteJourney",
+    "name": "deleted",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/admin/journeys/across-iberia"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "operation": "deleteJourney",
+    "name": "missing",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/admin/journeys/across-iberia"
+    },
+    "response": {
+      "status": 404,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Journey not found."
+      }
+    }
+  },
+  {
+    "operation": "createJourney",
+    "name": "slug taken",
+    "request": {
+      "method": "POST",
+      "path": "/api/admin/journeys",
+      "body": "{\"slug\":\"sample-coast\",\"status\":\"published\",\"featured\":true,\"sortOrder\":1,\"region\":{\"en\":\"Region\",\"zh-Hans\":\"Region 简\",\"zh-Hant\":\"Region 繁\"},\"duration\":{\"en\":\"Duration\",\"zh-Hans\":\"Duration 简\",\"zh-Hant\":\"Duration 繁\"},\"season\":{\"en\":\"Season\",\"zh-Hans\":\"Season 简\",\"zh-Hant\":\"Season 繁\"},\"groupSize\":{\"en\":\"Group\",\"zh-Hans\":\"Group 简\",\"zh-Hant\":\"Group 繁\"},\"eyebrow\":{\"en\":\"Eyebrow\",\"zh-Hans\":\"Eyebrow 简\",\"zh-Hant\":\"Eyebrow 繁\"},\"title\":{\"en\":\"Sample Coast\",\"zh-Hans\":\"Sample Coast 简\",\"zh-Hant\":\"Sample Coast 繁\"},\"subtitle\":{\"en\":\"Subtitle\",\"zh-Hans\":\"Subtitle 简\",\"zh-Hant\":\"Subtitle 繁\"},\"summary\":{\"en\":\"Summary\",\"zh-Hans\":\"Summary 简\",\"zh-Hant\":\"Summary 繁\"},\"mapEyebrow\":{\"en\":\"Map eyebrow\",\"zh-Hans\":\"Map eyebrow 简\",\"zh-Hant\":\"Map eyebrow 繁\"},\"mapHeading\":{\"en\":\"Map heading\",\"zh-Hans\":\"Map heading 简\",\"zh-Hant\":\"Map heading 繁\"},\"mapIntro\":{\"en\":\"Map intro\",\"zh-Hans\":\"Map intro 简\",\"zh-Hant\":\"Map intro 繁\"},\"metaTitle\":{\"en\":\"Meta title\",\"zh-Hans\":\"Meta title 简\",\"zh-Hant\":\"Meta title 繁\"},\"metaDescription\":{\"en\":\"Meta description\",\"zh-Hans\":\"Meta description 简\",\"zh-Hant\":\"Meta description 繁\"},\"touristTypes\":[\"Golfers\"],\"stops\":[{\"id\":\"stop-1\",\"number\":{\"en\":\"1\",\"zh-Hans\":\"1 简\",\"zh-Hant\":\"1 繁\"},\"region\":{\"en\":\"Stop region\",\"zh-Hans\":\"Stop region 简\",\"zh-Hant\":\"Stop region 繁\"},\"title\":{\"en\":\"Stop title\",\"zh-Hans\":\"Stop title 简\",\"zh-Hant\":\"Stop title 繁\"},\"summary\":{\"en\":\"Stop summary\",\"zh-Hans\":\"Stop summary 简\",\"zh-Hant\":\"Stop summary 繁\"},\"golf\":{\"en\":\"Golf\",\"zh-Hans\":\"Golf 简\",\"zh-Hant\":\"Golf 繁\"},\"culture\":{\"en\":\"Culture\",\"zh-Hans\":\"Culture 简\",\"zh-Hant\":\"Culture 繁\"},\"stay\":{\"en\":\"Stay\",\"zh-Hans\":\"Stay 简\",\"zh-Hant\":\"Stay 繁\"},\"image\":{\"url\":\"/images/sample.webp\",\"srcSet\":\"/images/sample.webp 640w\"}}],\"inclusions\":[{\"id\":\"inclusion-1\",\"title\":{\"en\":\"Inclusion\",\"zh-Hans\":\"Inclusion 简\",\"zh-Hant\":\"Inclusion 繁\"},\"body\":{\"en\":\"Inclusion body\",\"zh-Hans\":\"Inclusion body 简\",\"zh-Hant\":\"Inclusion body 繁\"}}],\"map\":{\"viewBox\":\"0 0 10 10\",\"landmassPath\":\"M0 0\",\"islandPaths\":[\"M1 1\"],\"borderPaths\":[\"M2 2\"],\"coordinateLabels\":[{\"x\":1,\"y\":2.5,\"text\":\"40°N\",\"anchor\":\"start\"},{\"x\":3,\"y\":4,\"text\":\"8°W\"}],\"routeCurvePath\":\"M3 3\",\"routeLength\":12.5,\"stops\":[{\"stopId\":\"stop-1\",\"x\":1,\"y\":2,\"labelX\":3,\"labelY\":4,\"labelAnchor\":\"end\",\"progress\":0.5}],\"ariaLabel\":{\"en\":\"Map\",\"zh-Hans\":\"Map 简\",\"zh-Hant\":\"Map 繁\"}},\"coverImage\":{\"url\":\"/api/media/cover.webp\",\"key\":\"cover.webp\",\"alt\":{\"en\":\"Cover\",\"zh-Hans\":\"Cover 简\",\"zh-Hant\":\"Cover 繁\"}}}"
+    },
+    "response": {
+      "status": 409,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "A journey with slug \"sample-coast\" already exists."
+      }
+    }
+  },
+  {
+    "operation": "createJourney",
+    "name": "invalid JSON",
+    "request": {
+      "method": "POST",
+      "path": "/api/admin/journeys",
+      "body": "{"
+    },
+    "response": {
+      "status": 400,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Invalid JSON body."
+      }
+    }
+  },
+  {
+    "operation": "createJourney",
+    "name": "invalid slug",
+    "request": {
+      "method": "POST",
+      "path": "/api/admin/journeys",
+      "body": "{\"slug\":\"Not A Slug\",\"status\":\"published\",\"featured\":true,\"sortOrder\":1,\"region\":{\"en\":\"Region\",\"zh-Hans\":\"Region 简\",\"zh-Hant\":\"Region 繁\"},\"duration\":{\"en\":\"Duration\",\"zh-Hans\":\"Duration 简\",\"zh-Hant\":\"Duration 繁\"},\"season\":{\"en\":\"Season\",\"zh-Hans\":\"Season 简\",\"zh-Hant\":\"Season 繁\"},\"groupSize\":{\"en\":\"Group\",\"zh-Hans\":\"Group 简\",\"zh-Hant\":\"Group 繁\"},\"eyebrow\":{\"en\":\"Eyebrow\",\"zh-Hans\":\"Eyebrow 简\",\"zh-Hant\":\"Eyebrow 繁\"},\"title\":{\"en\":\"Sample Coast\",\"zh-Hans\":\"Sample Coast 简\",\"zh-Hant\":\"Sample Coast 繁\"},\"subtitle\":{\"en\":\"Subtitle\",\"zh-Hans\":\"Subtitle 简\",\"zh-Hant\":\"Subtitle 繁\"},\"summary\":{\"en\":\"Summary\",\"zh-Hans\":\"Summary 简\",\"zh-Hant\":\"Summary 繁\"},\"mapEyebrow\":{\"en\":\"Map eyebrow\",\"zh-Hans\":\"Map eyebrow 简\",\"zh-Hant\":\"Map eyebrow 繁\"},\"mapHeading\":{\"en\":\"Map heading\",\"zh-Hans\":\"Map heading 简\",\"zh-Hant\":\"Map heading 繁\"},\"mapIntro\":{\"en\":\"Map intro\",\"zh-Hans\":\"Map intro 简\",\"zh-Hant\":\"Map intro 繁\"},\"metaTitle\":{\"en\":\"Meta title\",\"zh-Hans\":\"Meta title 简\",\"zh-Hant\":\"Meta title 繁\"},\"metaDescription\":{\"en\":\"Meta description\",\"zh-Hans\":\"Meta description 简\",\"zh-Hant\":\"Meta description 繁\"},\"touristTypes\":[\"Golfers\"],\"stops\":[{\"id\":\"stop-1\",\"number\":{\"en\":\"1\",\"zh-Hans\":\"1 简\",\"zh-Hant\":\"1 繁\"},\"region\":{\"en\":\"Stop region\",\"zh-Hans\":\"Stop region 简\",\"zh-Hant\":\"Stop region 繁\"},\"title\":{\"en\":\"Stop title\",\"zh-Hans\":\"Stop title 简\",\"zh-Hant\":\"Stop title 繁\"},\"summary\":{\"en\":\"Stop summary\",\"zh-Hans\":\"Stop summary 简\",\"zh-Hant\":\"Stop summary 繁\"},\"golf\":{\"en\":\"Golf\",\"zh-Hans\":\"Golf 简\",\"zh-Hant\":\"Golf 繁\"},\"culture\":{\"en\":\"Culture\",\"zh-Hans\":\"Culture 简\",\"zh-Hant\":\"Culture 繁\"},\"stay\":{\"en\":\"Stay\",\"zh-Hans\":\"Stay 简\",\"zh-Hant\":\"Stay 繁\"},\"image\":{\"url\":\"/images/sample.webp\",\"srcSet\":\"/images/sample.webp 640w\"}}],\"inclusions\":[{\"id\":\"inclusion-1\",\"title\":{\"en\":\"Inclusion\",\"zh-Hans\":\"Inclusion 简\",\"zh-Hant\":\"Inclusion 繁\"},\"body\":{\"en\":\"Inclusion body\",\"zh-Hans\":\"Inclusion body 简\",\"zh-Hant\":\"Inclusion body 繁\"}}],\"map\":{\"viewBox\":\"0 0 10 10\",\"landmassPath\":\"M0 0\",\"islandPaths\":[\"M1 1\"],\"borderPaths\":[\"M2 2\"],\"coordinateLabels\":[{\"x\":1,\"y\":2.5,\"text\":\"40°N\",\"anchor\":\"start\"},{\"x\":3,\"y\":4,\"text\":\"8°W\"}],\"routeCurvePath\":\"M3 3\",\"routeLength\":12.5,\"stops\":[{\"stopId\":\"stop-1\",\"x\":1,\"y\":2,\"labelX\":3,\"labelY\":4,\"labelAnchor\":\"end\",\"progress\":0.5}],\"ariaLabel\":{\"en\":\"Map\",\"zh-Hans\":\"Map 简\",\"zh-Hant\":\"Map 繁\"}},\"coverImage\":{\"url\":\"/api/media/cover.webp\",\"key\":\"cover.webp\",\"alt\":{\"en\":\"Cover\",\"zh-Hans\":\"Cover 简\",\"zh-Hant\":\"Cover 繁\"}}}"
+    },
+    "response": {
+      "status": 400,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "slug must be 2–80 characters of lowercase alphanumeric segments separated by hyphens.\n  at [\"slug\"]"
+      }
+    }
+  },
+  {
+    "operation": "listJourneys",
+    "name": "all statuses",
+    "request": {
+      "method": "GET",
+      "path": "/api/admin/journeys"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "journeys": [
+          {
+            "slug": "sample-coast",
+            "status": "published",
+            "featured": true,
+            "region": {
+              "en": "Region",
+              "zh-Hans": "Region 简",
+              "zh-Hant": "Region 繁"
+            },
+            "duration": {
+              "en": "Duration",
+              "zh-Hans": "Duration 简",
+              "zh-Hant": "Duration 繁"
+            },
+            "season": {
+              "en": "Season",
+              "zh-Hans": "Season 简",
+              "zh-Hant": "Season 繁"
+            },
+            "groupSize": {
+              "en": "Group",
+              "zh-Hans": "Group 简",
+              "zh-Hant": "Group 繁"
+            },
+            "eyebrow": {
+              "en": "Eyebrow",
+              "zh-Hans": "Eyebrow 简",
+              "zh-Hant": "Eyebrow 繁"
+            },
+            "title": {
+              "en": "Sample Coast",
+              "zh-Hans": "Sample Coast 简",
+              "zh-Hant": "Sample Coast 繁"
+            },
+            "subtitle": {
+              "en": "Subtitle",
+              "zh-Hans": "Subtitle 简",
+              "zh-Hant": "Subtitle 繁"
+            },
+            "summary": {
+              "en": "Summary",
+              "zh-Hans": "Summary 简",
+              "zh-Hant": "Summary 繁"
+            },
+            "mapEyebrow": {
+              "en": "Map eyebrow",
+              "zh-Hans": "Map eyebrow 简",
+              "zh-Hant": "Map eyebrow 繁"
+            },
+            "mapHeading": {
+              "en": "Map heading",
+              "zh-Hans": "Map heading 简",
+              "zh-Hant": "Map heading 繁"
+            },
+            "mapIntro": {
+              "en": "Map intro",
+              "zh-Hans": "Map intro 简",
+              "zh-Hant": "Map intro 繁"
+            },
+            "metaTitle": {
+              "en": "Meta title",
+              "zh-Hans": "Meta title 简",
+              "zh-Hant": "Meta title 繁"
+            },
+            "metaDescription": {
+              "en": "Meta description",
+              "zh-Hans": "Meta description 简",
+              "zh-Hant": "Meta description 繁"
+            },
+            "touristTypes": [
+              "Golfers"
+            ],
+            "stops": [
+              {
+                "id": "stop-1",
+                "number": {
+                  "en": "1",
+                  "zh-Hans": "1 简",
+                  "zh-Hant": "1 繁"
+                },
+                "region": {
+                  "en": "Stop region",
+                  "zh-Hans": "Stop region 简",
+                  "zh-Hant": "Stop region 繁"
+                },
+                "title": {
+                  "en": "Stop title",
+                  "zh-Hans": "Stop title 简",
+                  "zh-Hant": "Stop title 繁"
+                },
+                "summary": {
+                  "en": "Stop summary",
+                  "zh-Hans": "Stop summary 简",
+                  "zh-Hant": "Stop summary 繁"
+                },
+                "golf": {
+                  "en": "Golf",
+                  "zh-Hans": "Golf 简",
+                  "zh-Hant": "Golf 繁"
+                },
+                "culture": {
+                  "en": "Culture",
+                  "zh-Hans": "Culture 简",
+                  "zh-Hant": "Culture 繁"
+                },
+                "stay": {
+                  "en": "Stay",
+                  "zh-Hans": "Stay 简",
+                  "zh-Hant": "Stay 繁"
+                },
+                "image": {
+                  "url": "/images/sample.webp",
+                  "srcSet": "/images/sample.webp 640w"
+                }
+              }
+            ],
+            "inclusions": [
+              {
+                "id": "inclusion-1",
+                "title": {
+                  "en": "Inclusion",
+                  "zh-Hans": "Inclusion 简",
+                  "zh-Hant": "Inclusion 繁"
+                },
+                "body": {
+                  "en": "Inclusion body",
+                  "zh-Hans": "Inclusion body 简",
+                  "zh-Hant": "Inclusion body 繁"
+                }
+              }
+            ],
+            "map": {
+              "viewBox": "0 0 10 10",
+              "landmassPath": "M0 0",
+              "islandPaths": [
+                "M1 1"
+              ],
+              "borderPaths": [
+                "M2 2"
+              ],
+              "coordinateLabels": [
+                {
+                  "x": 1,
+                  "y": 2.5,
+                  "text": "40°N",
+                  "anchor": "start"
+                },
+                {
+                  "x": 3,
+                  "y": 4,
+                  "text": "8°W"
+                }
+              ],
+              "routeCurvePath": "M3 3",
+              "routeLength": 12.5,
+              "stops": [
+                {
+                  "stopId": "stop-1",
+                  "x": 1,
+                  "y": 2,
+                  "labelX": 3,
+                  "labelY": 4,
+                  "labelAnchor": "end",
+                  "progress": 0.5
+                }
+              ],
+              "ariaLabel": {
+                "en": "Map",
+                "zh-Hans": "Map 简",
+                "zh-Hant": "Map 繁"
+              }
+            },
+            "coverImage": {
+              "url": "/api/media/cover.webp",
+              "key": "cover.webp",
+              "alt": {
+                "en": "Cover",
+                "zh-Hans": "Cover 简",
+                "zh-Hant": "Cover 繁"
+              }
+            },
+            "id": "00000001-0000-4000-8000-000000000000",
+            "sortOrder": 1,
+            "createdAt": "2026-01-02T03:04:05.678Z",
+            "updatedAt": "2026-01-02T03:04:05.678Z"
+          },
+          {
+            "slug": "sample-draft",
+            "status": "draft",
+            "featured": true,
+            "region": {
+              "en": "Region",
+              "zh-Hans": "Region 简",
+              "zh-Hant": "Region 繁"
+            },
+            "duration": {
+              "en": "Duration",
+              "zh-Hans": "Duration 简",
+              "zh-Hant": "Duration 繁"
+            },
+            "season": {
+              "en": "Season",
+              "zh-Hans": "Season 简",
+              "zh-Hant": "Season 繁"
+            },
+            "groupSize": {
+              "en": "Group",
+              "zh-Hans": "Group 简",
+              "zh-Hant": "Group 繁"
+            },
+            "eyebrow": {
+              "en": "Eyebrow",
+              "zh-Hans": "Eyebrow 简",
+              "zh-Hant": "Eyebrow 繁"
+            },
+            "title": {
+              "en": "Sample Coast",
+              "zh-Hans": "Sample Coast 简",
+              "zh-Hant": "Sample Coast 繁"
+            },
+            "subtitle": {
+              "en": "Subtitle",
+              "zh-Hans": "Subtitle 简",
+              "zh-Hant": "Subtitle 繁"
+            },
+            "summary": {
+              "en": "Summary",
+              "zh-Hans": "Summary 简",
+              "zh-Hant": "Summary 繁"
+            },
+            "mapEyebrow": {
+              "en": "Map eyebrow",
+              "zh-Hans": "Map eyebrow 简",
+              "zh-Hant": "Map eyebrow 繁"
+            },
+            "mapHeading": {
+              "en": "Map heading",
+              "zh-Hans": "Map heading 简",
+              "zh-Hant": "Map heading 繁"
+            },
+            "mapIntro": {
+              "en": "Map intro",
+              "zh-Hans": "Map intro 简",
+              "zh-Hant": "Map intro 繁"
+            },
+            "metaTitle": {
+              "en": "Meta title",
+              "zh-Hans": "Meta title 简",
+              "zh-Hant": "Meta title 繁"
+            },
+            "metaDescription": {
+              "en": "Meta description",
+              "zh-Hans": "Meta description 简",
+              "zh-Hant": "Meta description 繁"
+            },
+            "touristTypes": [
+              "Golfers"
+            ],
+            "stops": [
+              {
+                "id": "stop-1",
+                "number": {
+                  "en": "1",
+                  "zh-Hans": "1 简",
+                  "zh-Hant": "1 繁"
+                },
+                "region": {
+                  "en": "Stop region",
+                  "zh-Hans": "Stop region 简",
+                  "zh-Hant": "Stop region 繁"
+                },
+                "title": {
+                  "en": "Stop title",
+                  "zh-Hans": "Stop title 简",
+                  "zh-Hant": "Stop title 繁"
+                },
+                "summary": {
+                  "en": "Stop summary",
+                  "zh-Hans": "Stop summary 简",
+                  "zh-Hant": "Stop summary 繁"
+                },
+                "golf": {
+                  "en": "Golf",
+                  "zh-Hans": "Golf 简",
+                  "zh-Hant": "Golf 繁"
+                },
+                "culture": {
+                  "en": "Culture",
+                  "zh-Hans": "Culture 简",
+                  "zh-Hant": "Culture 繁"
+                },
+                "stay": {
+                  "en": "Stay",
+                  "zh-Hans": "Stay 简",
+                  "zh-Hant": "Stay 繁"
+                },
+                "image": {
+                  "url": "/images/sample.webp",
+                  "srcSet": "/images/sample.webp 640w"
+                }
+              }
+            ],
+            "inclusions": [
+              {
+                "id": "inclusion-1",
+                "title": {
+                  "en": "Inclusion",
+                  "zh-Hans": "Inclusion 简",
+                  "zh-Hant": "Inclusion 繁"
+                },
+                "body": {
+                  "en": "Inclusion body",
+                  "zh-Hans": "Inclusion body 简",
+                  "zh-Hant": "Inclusion body 繁"
+                }
+              }
+            ],
+            "map": {
+              "viewBox": "0 0 10 10",
+              "landmassPath": "M0 0",
+              "islandPaths": [
+                "M1 1"
+              ],
+              "borderPaths": [
+                "M2 2"
+              ],
+              "coordinateLabels": [
+                {
+                  "x": 1,
+                  "y": 2.5,
+                  "text": "40°N",
+                  "anchor": "start"
+                },
+                {
+                  "x": 3,
+                  "y": 4,
+                  "text": "8°W"
+                }
+              ],
+              "routeCurvePath": "M3 3",
+              "routeLength": 12.5,
+              "stops": [
+                {
+                  "stopId": "stop-1",
+                  "x": 1,
+                  "y": 2,
+                  "labelX": 3,
+                  "labelY": 4,
+                  "labelAnchor": "end",
+                  "progress": 0.5
+                }
+              ],
+              "ariaLabel": {
+                "en": "Map",
+                "zh-Hans": "Map 简",
+                "zh-Hant": "Map 繁"
+              }
+            },
+            "id": "00000002-0000-4000-8000-000000000000",
+            "sortOrder": 2,
+            "createdAt": "2026-01-02T03:04:05.678Z",
+            "updatedAt": "2026-01-02T03:04:05.678Z"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "operation": "getJourney",
+    "name": "found",
+    "request": {
+      "method": "GET",
+      "path": "/api/admin/journeys/sample-coast"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "journey": {
+          "slug": "sample-coast",
+          "status": "published",
+          "featured": true,
+          "region": {
+            "en": "Region",
+            "zh-Hans": "Region 简",
+            "zh-Hant": "Region 繁"
+          },
+          "duration": {
+            "en": "Duration",
+            "zh-Hans": "Duration 简",
+            "zh-Hant": "Duration 繁"
+          },
+          "season": {
+            "en": "Season",
+            "zh-Hans": "Season 简",
+            "zh-Hant": "Season 繁"
+          },
+          "groupSize": {
+            "en": "Group",
+            "zh-Hans": "Group 简",
+            "zh-Hant": "Group 繁"
+          },
+          "eyebrow": {
+            "en": "Eyebrow",
+            "zh-Hans": "Eyebrow 简",
+            "zh-Hant": "Eyebrow 繁"
+          },
+          "title": {
+            "en": "Sample Coast",
+            "zh-Hans": "Sample Coast 简",
+            "zh-Hant": "Sample Coast 繁"
+          },
+          "subtitle": {
+            "en": "Subtitle",
+            "zh-Hans": "Subtitle 简",
+            "zh-Hant": "Subtitle 繁"
+          },
+          "summary": {
+            "en": "Summary",
+            "zh-Hans": "Summary 简",
+            "zh-Hant": "Summary 繁"
+          },
+          "mapEyebrow": {
+            "en": "Map eyebrow",
+            "zh-Hans": "Map eyebrow 简",
+            "zh-Hant": "Map eyebrow 繁"
+          },
+          "mapHeading": {
+            "en": "Map heading",
+            "zh-Hans": "Map heading 简",
+            "zh-Hant": "Map heading 繁"
+          },
+          "mapIntro": {
+            "en": "Map intro",
+            "zh-Hans": "Map intro 简",
+            "zh-Hant": "Map intro 繁"
+          },
+          "metaTitle": {
+            "en": "Meta title",
+            "zh-Hans": "Meta title 简",
+            "zh-Hant": "Meta title 繁"
+          },
+          "metaDescription": {
+            "en": "Meta description",
+            "zh-Hans": "Meta description 简",
+            "zh-Hant": "Meta description 繁"
+          },
+          "touristTypes": [
+            "Golfers"
+          ],
+          "stops": [
+            {
+              "id": "stop-1",
+              "number": {
+                "en": "1",
+                "zh-Hans": "1 简",
+                "zh-Hant": "1 繁"
+              },
+              "region": {
+                "en": "Stop region",
+                "zh-Hans": "Stop region 简",
+                "zh-Hant": "Stop region 繁"
+              },
+              "title": {
+                "en": "Stop title",
+                "zh-Hans": "Stop title 简",
+                "zh-Hant": "Stop title 繁"
+              },
+              "summary": {
+                "en": "Stop summary",
+                "zh-Hans": "Stop summary 简",
+                "zh-Hant": "Stop summary 繁"
+              },
+              "golf": {
+                "en": "Golf",
+                "zh-Hans": "Golf 简",
+                "zh-Hant": "Golf 繁"
+              },
+              "culture": {
+                "en": "Culture",
+                "zh-Hans": "Culture 简",
+                "zh-Hant": "Culture 繁"
+              },
+              "stay": {
+                "en": "Stay",
+                "zh-Hans": "Stay 简",
+                "zh-Hant": "Stay 繁"
+              },
+              "image": {
+                "url": "/images/sample.webp",
+                "srcSet": "/images/sample.webp 640w"
+              }
+            }
+          ],
+          "inclusions": [
+            {
+              "id": "inclusion-1",
+              "title": {
+                "en": "Inclusion",
+                "zh-Hans": "Inclusion 简",
+                "zh-Hant": "Inclusion 繁"
+              },
+              "body": {
+                "en": "Inclusion body",
+                "zh-Hans": "Inclusion body 简",
+                "zh-Hant": "Inclusion body 繁"
+              }
+            }
+          ],
+          "map": {
+            "viewBox": "0 0 10 10",
+            "landmassPath": "M0 0",
+            "islandPaths": [
+              "M1 1"
+            ],
+            "borderPaths": [
+              "M2 2"
+            ],
+            "coordinateLabels": [
+              {
+                "x": 1,
+                "y": 2.5,
+                "text": "40°N",
+                "anchor": "start"
+              },
+              {
+                "x": 3,
+                "y": 4,
+                "text": "8°W"
+              }
+            ],
+            "routeCurvePath": "M3 3",
+            "routeLength": 12.5,
+            "stops": [
+              {
+                "stopId": "stop-1",
+                "x": 1,
+                "y": 2,
+                "labelX": 3,
+                "labelY": 4,
+                "labelAnchor": "end",
+                "progress": 0.5
+              }
+            ],
+            "ariaLabel": {
+              "en": "Map",
+              "zh-Hans": "Map 简",
+              "zh-Hant": "Map 繁"
+            }
+          },
+          "coverImage": {
+            "url": "/api/media/cover.webp",
+            "key": "cover.webp",
+            "alt": {
+              "en": "Cover",
+              "zh-Hans": "Cover 简",
+              "zh-Hant": "Cover 繁"
+            }
+          },
+          "id": "00000001-0000-4000-8000-000000000000",
+          "sortOrder": 1,
+          "createdAt": "2026-01-02T03:04:05.678Z",
+          "updatedAt": "2026-01-02T03:04:05.678Z"
+        }
+      }
+    }
+  },
+  {
+    "operation": "getJourney",
+    "name": "missing",
+    "request": {
+      "method": "GET",
+      "path": "/api/admin/journeys/unknown"
+    },
+    "response": {
+      "status": 404,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Journey not found."
+      }
+    }
+  },
+  {
+    "operation": "updateJourney",
+    "name": "updated",
+    "request": {
+      "method": "PUT",
+      "path": "/api/admin/journeys/sample-coast",
+      "body": "{\"slug\":\"sample-coast\",\"status\":\"published\",\"featured\":false,\"sortOrder\":1,\"region\":{\"en\":\"Region\",\"zh-Hans\":\"Region 简\",\"zh-Hant\":\"Region 繁\"},\"duration\":{\"en\":\"Duration\",\"zh-Hans\":\"Duration 简\",\"zh-Hant\":\"Duration 繁\"},\"season\":{\"en\":\"Season\",\"zh-Hans\":\"Season 简\",\"zh-Hant\":\"Season 繁\"},\"groupSize\":{\"en\":\"Group\",\"zh-Hans\":\"Group 简\",\"zh-Hant\":\"Group 繁\"},\"eyebrow\":{\"en\":\"Eyebrow\",\"zh-Hans\":\"Eyebrow 简\",\"zh-Hant\":\"Eyebrow 繁\"},\"title\":{\"en\":\"Sample Coast\",\"zh-Hans\":\"Sample Coast 简\",\"zh-Hant\":\"Sample Coast 繁\"},\"subtitle\":{\"en\":\"Subtitle\",\"zh-Hans\":\"Subtitle 简\",\"zh-Hant\":\"Subtitle 繁\"},\"summary\":{\"en\":\"Summary\",\"zh-Hans\":\"Summary 简\",\"zh-Hant\":\"Summary 繁\"},\"mapEyebrow\":{\"en\":\"Map eyebrow\",\"zh-Hans\":\"Map eyebrow 简\",\"zh-Hant\":\"Map eyebrow 繁\"},\"mapHeading\":{\"en\":\"Map heading\",\"zh-Hans\":\"Map heading 简\",\"zh-Hant\":\"Map heading 繁\"},\"mapIntro\":{\"en\":\"Map intro\",\"zh-Hans\":\"Map intro 简\",\"zh-Hant\":\"Map intro 繁\"},\"metaTitle\":{\"en\":\"Meta title\",\"zh-Hans\":\"Meta title 简\",\"zh-Hant\":\"Meta title 繁\"},\"metaDescription\":{\"en\":\"Meta description\",\"zh-Hans\":\"Meta description 简\",\"zh-Hant\":\"Meta description 繁\"},\"touristTypes\":[\"Golfers\"],\"stops\":[{\"id\":\"stop-1\",\"number\":{\"en\":\"1\",\"zh-Hans\":\"1 简\",\"zh-Hant\":\"1 繁\"},\"region\":{\"en\":\"Stop region\",\"zh-Hans\":\"Stop region 简\",\"zh-Hant\":\"Stop region 繁\"},\"title\":{\"en\":\"Stop title\",\"zh-Hans\":\"Stop title 简\",\"zh-Hant\":\"Stop title 繁\"},\"summary\":{\"en\":\"Stop summary\",\"zh-Hans\":\"Stop summary 简\",\"zh-Hant\":\"Stop summary 繁\"},\"golf\":{\"en\":\"Golf\",\"zh-Hans\":\"Golf 简\",\"zh-Hant\":\"Golf 繁\"},\"culture\":{\"en\":\"Culture\",\"zh-Hans\":\"Culture 简\",\"zh-Hant\":\"Culture 繁\"},\"stay\":{\"en\":\"Stay\",\"zh-Hans\":\"Stay 简\",\"zh-Hant\":\"Stay 繁\"},\"image\":{\"url\":\"/images/sample.webp\",\"srcSet\":\"/images/sample.webp 640w\"}}],\"inclusions\":[{\"id\":\"inclusion-1\",\"title\":{\"en\":\"Inclusion\",\"zh-Hans\":\"Inclusion 简\",\"zh-Hant\":\"Inclusion 繁\"},\"body\":{\"en\":\"Inclusion body\",\"zh-Hans\":\"Inclusion body 简\",\"zh-Hant\":\"Inclusion body 繁\"}}],\"map\":{\"viewBox\":\"0 0 10 10\",\"landmassPath\":\"M0 0\",\"islandPaths\":[\"M1 1\"],\"borderPaths\":[\"M2 2\"],\"coordinateLabels\":[{\"x\":1,\"y\":2.5,\"text\":\"40°N\",\"anchor\":\"start\"},{\"x\":3,\"y\":4,\"text\":\"8°W\"}],\"routeCurvePath\":\"M3 3\",\"routeLength\":12.5,\"stops\":[{\"stopId\":\"stop-1\",\"x\":1,\"y\":2,\"labelX\":3,\"labelY\":4,\"labelAnchor\":\"end\",\"progress\":0.5}],\"ariaLabel\":{\"en\":\"Map\",\"zh-Hans\":\"Map 简\",\"zh-Hant\":\"Map 繁\"}},\"coverImage\":{\"url\":\"/api/media/cover.webp\",\"key\":\"cover.webp\",\"alt\":{\"en\":\"Cover\",\"zh-Hans\":\"Cover 简\",\"zh-Hant\":\"Cover 繁\"}}}"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "journey": {
+          "slug": "sample-coast",
+          "status": "published",
+          "featured": false,
+          "region": {
+            "en": "Region",
+            "zh-Hans": "Region 简",
+            "zh-Hant": "Region 繁"
+          },
+          "duration": {
+            "en": "Duration",
+            "zh-Hans": "Duration 简",
+            "zh-Hant": "Duration 繁"
+          },
+          "season": {
+            "en": "Season",
+            "zh-Hans": "Season 简",
+            "zh-Hant": "Season 繁"
+          },
+          "groupSize": {
+            "en": "Group",
+            "zh-Hans": "Group 简",
+            "zh-Hant": "Group 繁"
+          },
+          "eyebrow": {
+            "en": "Eyebrow",
+            "zh-Hans": "Eyebrow 简",
+            "zh-Hant": "Eyebrow 繁"
+          },
+          "title": {
+            "en": "Sample Coast",
+            "zh-Hans": "Sample Coast 简",
+            "zh-Hant": "Sample Coast 繁"
+          },
+          "subtitle": {
+            "en": "Subtitle",
+            "zh-Hans": "Subtitle 简",
+            "zh-Hant": "Subtitle 繁"
+          },
+          "summary": {
+            "en": "Summary",
+            "zh-Hans": "Summary 简",
+            "zh-Hant": "Summary 繁"
+          },
+          "mapEyebrow": {
+            "en": "Map eyebrow",
+            "zh-Hans": "Map eyebrow 简",
+            "zh-Hant": "Map eyebrow 繁"
+          },
+          "mapHeading": {
+            "en": "Map heading",
+            "zh-Hans": "Map heading 简",
+            "zh-Hant": "Map heading 繁"
+          },
+          "mapIntro": {
+            "en": "Map intro",
+            "zh-Hans": "Map intro 简",
+            "zh-Hant": "Map intro 繁"
+          },
+          "metaTitle": {
+            "en": "Meta title",
+            "zh-Hans": "Meta title 简",
+            "zh-Hant": "Meta title 繁"
+          },
+          "metaDescription": {
+            "en": "Meta description",
+            "zh-Hans": "Meta description 简",
+            "zh-Hant": "Meta description 繁"
+          },
+          "touristTypes": [
+            "Golfers"
+          ],
+          "stops": [
+            {
+              "id": "stop-1",
+              "number": {
+                "en": "1",
+                "zh-Hans": "1 简",
+                "zh-Hant": "1 繁"
+              },
+              "region": {
+                "en": "Stop region",
+                "zh-Hans": "Stop region 简",
+                "zh-Hant": "Stop region 繁"
+              },
+              "title": {
+                "en": "Stop title",
+                "zh-Hans": "Stop title 简",
+                "zh-Hant": "Stop title 繁"
+              },
+              "summary": {
+                "en": "Stop summary",
+                "zh-Hans": "Stop summary 简",
+                "zh-Hant": "Stop summary 繁"
+              },
+              "golf": {
+                "en": "Golf",
+                "zh-Hans": "Golf 简",
+                "zh-Hant": "Golf 繁"
+              },
+              "culture": {
+                "en": "Culture",
+                "zh-Hans": "Culture 简",
+                "zh-Hant": "Culture 繁"
+              },
+              "stay": {
+                "en": "Stay",
+                "zh-Hans": "Stay 简",
+                "zh-Hant": "Stay 繁"
+              },
+              "image": {
+                "url": "/images/sample.webp",
+                "srcSet": "/images/sample.webp 640w"
+              }
+            }
+          ],
+          "inclusions": [
+            {
+              "id": "inclusion-1",
+              "title": {
+                "en": "Inclusion",
+                "zh-Hans": "Inclusion 简",
+                "zh-Hant": "Inclusion 繁"
+              },
+              "body": {
+                "en": "Inclusion body",
+                "zh-Hans": "Inclusion body 简",
+                "zh-Hant": "Inclusion body 繁"
+              }
+            }
+          ],
+          "map": {
+            "viewBox": "0 0 10 10",
+            "landmassPath": "M0 0",
+            "islandPaths": [
+              "M1 1"
+            ],
+            "borderPaths": [
+              "M2 2"
+            ],
+            "coordinateLabels": [
+              {
+                "x": 1,
+                "y": 2.5,
+                "text": "40°N",
+                "anchor": "start"
+              },
+              {
+                "x": 3,
+                "y": 4,
+                "text": "8°W"
+              }
+            ],
+            "routeCurvePath": "M3 3",
+            "routeLength": 12.5,
+            "stops": [
+              {
+                "stopId": "stop-1",
+                "x": 1,
+                "y": 2,
+                "labelX": 3,
+                "labelY": 4,
+                "labelAnchor": "end",
+                "progress": 0.5
+              }
+            ],
+            "ariaLabel": {
+              "en": "Map",
+              "zh-Hans": "Map 简",
+              "zh-Hant": "Map 繁"
+            }
+          },
+          "coverImage": {
+            "url": "/api/media/cover.webp",
+            "key": "cover.webp",
+            "alt": {
+              "en": "Cover",
+              "zh-Hans": "Cover 简",
+              "zh-Hant": "Cover 繁"
+            }
+          },
+          "id": "00000001-0000-4000-8000-000000000000",
+          "sortOrder": 1,
+          "createdAt": "2026-01-02T03:04:05.678Z",
+          "updatedAt": "2026-01-02T03:04:05.678Z"
+        }
+      }
+    }
+  },
+  {
+    "operation": "updateJourney",
+    "name": "slug taken",
+    "request": {
+      "method": "PUT",
+      "path": "/api/admin/journeys/sample-coast",
+      "body": "{\"slug\":\"sample-draft\",\"status\":\"published\",\"featured\":true,\"sortOrder\":1,\"region\":{\"en\":\"Region\",\"zh-Hans\":\"Region 简\",\"zh-Hant\":\"Region 繁\"},\"duration\":{\"en\":\"Duration\",\"zh-Hans\":\"Duration 简\",\"zh-Hant\":\"Duration 繁\"},\"season\":{\"en\":\"Season\",\"zh-Hans\":\"Season 简\",\"zh-Hant\":\"Season 繁\"},\"groupSize\":{\"en\":\"Group\",\"zh-Hans\":\"Group 简\",\"zh-Hant\":\"Group 繁\"},\"eyebrow\":{\"en\":\"Eyebrow\",\"zh-Hans\":\"Eyebrow 简\",\"zh-Hant\":\"Eyebrow 繁\"},\"title\":{\"en\":\"Sample Coast\",\"zh-Hans\":\"Sample Coast 简\",\"zh-Hant\":\"Sample Coast 繁\"},\"subtitle\":{\"en\":\"Subtitle\",\"zh-Hans\":\"Subtitle 简\",\"zh-Hant\":\"Subtitle 繁\"},\"summary\":{\"en\":\"Summary\",\"zh-Hans\":\"Summary 简\",\"zh-Hant\":\"Summary 繁\"},\"mapEyebrow\":{\"en\":\"Map eyebrow\",\"zh-Hans\":\"Map eyebrow 简\",\"zh-Hant\":\"Map eyebrow 繁\"},\"mapHeading\":{\"en\":\"Map heading\",\"zh-Hans\":\"Map heading 简\",\"zh-Hant\":\"Map heading 繁\"},\"mapIntro\":{\"en\":\"Map intro\",\"zh-Hans\":\"Map intro 简\",\"zh-Hant\":\"Map intro 繁\"},\"metaTitle\":{\"en\":\"Meta title\",\"zh-Hans\":\"Meta title 简\",\"zh-Hant\":\"Meta title 繁\"},\"metaDescription\":{\"en\":\"Meta description\",\"zh-Hans\":\"Meta description 简\",\"zh-Hant\":\"Meta description 繁\"},\"touristTypes\":[\"Golfers\"],\"stops\":[{\"id\":\"stop-1\",\"number\":{\"en\":\"1\",\"zh-Hans\":\"1 简\",\"zh-Hant\":\"1 繁\"},\"region\":{\"en\":\"Stop region\",\"zh-Hans\":\"Stop region 简\",\"zh-Hant\":\"Stop region 繁\"},\"title\":{\"en\":\"Stop title\",\"zh-Hans\":\"Stop title 简\",\"zh-Hant\":\"Stop title 繁\"},\"summary\":{\"en\":\"Stop summary\",\"zh-Hans\":\"Stop summary 简\",\"zh-Hant\":\"Stop summary 繁\"},\"golf\":{\"en\":\"Golf\",\"zh-Hans\":\"Golf 简\",\"zh-Hant\":\"Golf 繁\"},\"culture\":{\"en\":\"Culture\",\"zh-Hans\":\"Culture 简\",\"zh-Hant\":\"Culture 繁\"},\"stay\":{\"en\":\"Stay\",\"zh-Hans\":\"Stay 简\",\"zh-Hant\":\"Stay 繁\"},\"image\":{\"url\":\"/images/sample.webp\",\"srcSet\":\"/images/sample.webp 640w\"}}],\"inclusions\":[{\"id\":\"inclusion-1\",\"title\":{\"en\":\"Inclusion\",\"zh-Hans\":\"Inclusion 简\",\"zh-Hant\":\"Inclusion 繁\"},\"body\":{\"en\":\"Inclusion body\",\"zh-Hans\":\"Inclusion body 简\",\"zh-Hant\":\"Inclusion body 繁\"}}],\"map\":{\"viewBox\":\"0 0 10 10\",\"landmassPath\":\"M0 0\",\"islandPaths\":[\"M1 1\"],\"borderPaths\":[\"M2 2\"],\"coordinateLabels\":[{\"x\":1,\"y\":2.5,\"text\":\"40°N\",\"anchor\":\"start\"},{\"x\":3,\"y\":4,\"text\":\"8°W\"}],\"routeCurvePath\":\"M3 3\",\"routeLength\":12.5,\"stops\":[{\"stopId\":\"stop-1\",\"x\":1,\"y\":2,\"labelX\":3,\"labelY\":4,\"labelAnchor\":\"end\",\"progress\":0.5}],\"ariaLabel\":{\"en\":\"Map\",\"zh-Hans\":\"Map 简\",\"zh-Hant\":\"Map 繁\"}},\"coverImage\":{\"url\":\"/api/media/cover.webp\",\"key\":\"cover.webp\",\"alt\":{\"en\":\"Cover\",\"zh-Hans\":\"Cover 简\",\"zh-Hant\":\"Cover 繁\"}}}"
+    },
+    "response": {
+      "status": 409,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "A journey with slug \"sample-draft\" already exists."
+      }
+    }
+  },
+  {
+    "operation": "updateJourney",
+    "name": "missing",
+    "request": {
+      "method": "PUT",
+      "path": "/api/admin/journeys/unknown",
+      "body": "{\"slug\":\"unknown\",\"status\":\"published\",\"featured\":true,\"sortOrder\":1,\"region\":{\"en\":\"Region\",\"zh-Hans\":\"Region 简\",\"zh-Hant\":\"Region 繁\"},\"duration\":{\"en\":\"Duration\",\"zh-Hans\":\"Duration 简\",\"zh-Hant\":\"Duration 繁\"},\"season\":{\"en\":\"Season\",\"zh-Hans\":\"Season 简\",\"zh-Hant\":\"Season 繁\"},\"groupSize\":{\"en\":\"Group\",\"zh-Hans\":\"Group 简\",\"zh-Hant\":\"Group 繁\"},\"eyebrow\":{\"en\":\"Eyebrow\",\"zh-Hans\":\"Eyebrow 简\",\"zh-Hant\":\"Eyebrow 繁\"},\"title\":{\"en\":\"Sample Coast\",\"zh-Hans\":\"Sample Coast 简\",\"zh-Hant\":\"Sample Coast 繁\"},\"subtitle\":{\"en\":\"Subtitle\",\"zh-Hans\":\"Subtitle 简\",\"zh-Hant\":\"Subtitle 繁\"},\"summary\":{\"en\":\"Summary\",\"zh-Hans\":\"Summary 简\",\"zh-Hant\":\"Summary 繁\"},\"mapEyebrow\":{\"en\":\"Map eyebrow\",\"zh-Hans\":\"Map eyebrow 简\",\"zh-Hant\":\"Map eyebrow 繁\"},\"mapHeading\":{\"en\":\"Map heading\",\"zh-Hans\":\"Map heading 简\",\"zh-Hant\":\"Map heading 繁\"},\"mapIntro\":{\"en\":\"Map intro\",\"zh-Hans\":\"Map intro 简\",\"zh-Hant\":\"Map intro 繁\"},\"metaTitle\":{\"en\":\"Meta title\",\"zh-Hans\":\"Meta title 简\",\"zh-Hant\":\"Meta title 繁\"},\"metaDescription\":{\"en\":\"Meta description\",\"zh-Hans\":\"Meta description 简\",\"zh-Hant\":\"Meta description 繁\"},\"touristTypes\":[\"Golfers\"],\"stops\":[{\"id\":\"stop-1\",\"number\":{\"en\":\"1\",\"zh-Hans\":\"1 简\",\"zh-Hant\":\"1 繁\"},\"region\":{\"en\":\"Stop region\",\"zh-Hans\":\"Stop region 简\",\"zh-Hant\":\"Stop region 繁\"},\"title\":{\"en\":\"Stop title\",\"zh-Hans\":\"Stop title 简\",\"zh-Hant\":\"Stop title 繁\"},\"summary\":{\"en\":\"Stop summary\",\"zh-Hans\":\"Stop summary 简\",\"zh-Hant\":\"Stop summary 繁\"},\"golf\":{\"en\":\"Golf\",\"zh-Hans\":\"Golf 简\",\"zh-Hant\":\"Golf 繁\"},\"culture\":{\"en\":\"Culture\",\"zh-Hans\":\"Culture 简\",\"zh-Hant\":\"Culture 繁\"},\"stay\":{\"en\":\"Stay\",\"zh-Hans\":\"Stay 简\",\"zh-Hant\":\"Stay 繁\"},\"image\":{\"url\":\"/images/sample.webp\",\"srcSet\":\"/images/sample.webp 640w\"}}],\"inclusions\":[{\"id\":\"inclusion-1\",\"title\":{\"en\":\"Inclusion\",\"zh-Hans\":\"Inclusion 简\",\"zh-Hant\":\"Inclusion 繁\"},\"body\":{\"en\":\"Inclusion body\",\"zh-Hans\":\"Inclusion body 简\",\"zh-Hant\":\"Inclusion body 繁\"}}],\"map\":{\"viewBox\":\"0 0 10 10\",\"landmassPath\":\"M0 0\",\"islandPaths\":[\"M1 1\"],\"borderPaths\":[\"M2 2\"],\"coordinateLabels\":[{\"x\":1,\"y\":2.5,\"text\":\"40°N\",\"anchor\":\"start\"},{\"x\":3,\"y\":4,\"text\":\"8°W\"}],\"routeCurvePath\":\"M3 3\",\"routeLength\":12.5,\"stops\":[{\"stopId\":\"stop-1\",\"x\":1,\"y\":2,\"labelX\":3,\"labelY\":4,\"labelAnchor\":\"end\",\"progress\":0.5}],\"ariaLabel\":{\"en\":\"Map\",\"zh-Hans\":\"Map 简\",\"zh-Hant\":\"Map 繁\"}},\"coverImage\":{\"url\":\"/api/media/cover.webp\",\"key\":\"cover.webp\",\"alt\":{\"en\":\"Cover\",\"zh-Hans\":\"Cover 简\",\"zh-Hant\":\"Cover 繁\"}}}"
+    },
+    "response": {
+      "status": 404,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Journey not found."
+      }
+    }
+  },
+  {
+    "operation": "updateJourney",
+    "name": "missing field",
+    "request": {
+      "method": "PUT",
+      "path": "/api/admin/journeys/sample-coast",
+      "body": "{\"slug\":\"sample-coast\"}"
+    },
+    "response": {
+      "status": 400,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Missing key\n  at [\"status\"]"
+      }
+    }
+  },
+  {
+    "operation": "listPublicJourneys",
+    "name": "without drafts",
+    "request": {
+      "method": "GET",
+      "path": "/api/journeys"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "public, max-age=60"
+      },
+      "setsCookies": [],
+      "json": {
+        "journeys": [
+          {
+            "slug": "sample-coast",
+            "status": "published",
+            "featured": false,
+            "region": {
+              "en": "Region",
+              "zh-Hans": "Region 简",
+              "zh-Hant": "Region 繁"
+            },
+            "duration": {
+              "en": "Duration",
+              "zh-Hans": "Duration 简",
+              "zh-Hant": "Duration 繁"
+            },
+            "season": {
+              "en": "Season",
+              "zh-Hans": "Season 简",
+              "zh-Hant": "Season 繁"
+            },
+            "groupSize": {
+              "en": "Group",
+              "zh-Hans": "Group 简",
+              "zh-Hant": "Group 繁"
+            },
+            "eyebrow": {
+              "en": "Eyebrow",
+              "zh-Hans": "Eyebrow 简",
+              "zh-Hant": "Eyebrow 繁"
+            },
+            "title": {
+              "en": "Sample Coast",
+              "zh-Hans": "Sample Coast 简",
+              "zh-Hant": "Sample Coast 繁"
+            },
+            "subtitle": {
+              "en": "Subtitle",
+              "zh-Hans": "Subtitle 简",
+              "zh-Hant": "Subtitle 繁"
+            },
+            "summary": {
+              "en": "Summary",
+              "zh-Hans": "Summary 简",
+              "zh-Hant": "Summary 繁"
+            },
+            "mapEyebrow": {
+              "en": "Map eyebrow",
+              "zh-Hans": "Map eyebrow 简",
+              "zh-Hant": "Map eyebrow 繁"
+            },
+            "mapHeading": {
+              "en": "Map heading",
+              "zh-Hans": "Map heading 简",
+              "zh-Hant": "Map heading 繁"
+            },
+            "mapIntro": {
+              "en": "Map intro",
+              "zh-Hans": "Map intro 简",
+              "zh-Hant": "Map intro 繁"
+            },
+            "metaTitle": {
+              "en": "Meta title",
+              "zh-Hans": "Meta title 简",
+              "zh-Hant": "Meta title 繁"
+            },
+            "metaDescription": {
+              "en": "Meta description",
+              "zh-Hans": "Meta description 简",
+              "zh-Hant": "Meta description 繁"
+            },
+            "touristTypes": [
+              "Golfers"
+            ],
+            "stops": [
+              {
+                "id": "stop-1",
+                "number": {
+                  "en": "1",
+                  "zh-Hans": "1 简",
+                  "zh-Hant": "1 繁"
+                },
+                "region": {
+                  "en": "Stop region",
+                  "zh-Hans": "Stop region 简",
+                  "zh-Hant": "Stop region 繁"
+                },
+                "title": {
+                  "en": "Stop title",
+                  "zh-Hans": "Stop title 简",
+                  "zh-Hant": "Stop title 繁"
+                },
+                "summary": {
+                  "en": "Stop summary",
+                  "zh-Hans": "Stop summary 简",
+                  "zh-Hant": "Stop summary 繁"
+                },
+                "golf": {
+                  "en": "Golf",
+                  "zh-Hans": "Golf 简",
+                  "zh-Hant": "Golf 繁"
+                },
+                "culture": {
+                  "en": "Culture",
+                  "zh-Hans": "Culture 简",
+                  "zh-Hant": "Culture 繁"
+                },
+                "stay": {
+                  "en": "Stay",
+                  "zh-Hans": "Stay 简",
+                  "zh-Hant": "Stay 繁"
+                },
+                "image": {
+                  "url": "/images/sample.webp",
+                  "srcSet": "/images/sample.webp 640w"
+                }
+              }
+            ],
+            "inclusions": [
+              {
+                "id": "inclusion-1",
+                "title": {
+                  "en": "Inclusion",
+                  "zh-Hans": "Inclusion 简",
+                  "zh-Hant": "Inclusion 繁"
+                },
+                "body": {
+                  "en": "Inclusion body",
+                  "zh-Hans": "Inclusion body 简",
+                  "zh-Hant": "Inclusion body 繁"
+                }
+              }
+            ],
+            "map": {
+              "viewBox": "0 0 10 10",
+              "landmassPath": "M0 0",
+              "islandPaths": [
+                "M1 1"
+              ],
+              "borderPaths": [
+                "M2 2"
+              ],
+              "coordinateLabels": [
+                {
+                  "x": 1,
+                  "y": 2.5,
+                  "text": "40°N",
+                  "anchor": "start"
+                },
+                {
+                  "x": 3,
+                  "y": 4,
+                  "text": "8°W"
+                }
+              ],
+              "routeCurvePath": "M3 3",
+              "routeLength": 12.5,
+              "stops": [
+                {
+                  "stopId": "stop-1",
+                  "x": 1,
+                  "y": 2,
+                  "labelX": 3,
+                  "labelY": 4,
+                  "labelAnchor": "end",
+                  "progress": 0.5
+                }
+              ],
+              "ariaLabel": {
+                "en": "Map",
+                "zh-Hans": "Map 简",
+                "zh-Hant": "Map 繁"
+              }
+            },
+            "coverImage": {
+              "url": "/api/media/cover.webp",
+              "key": "cover.webp",
+              "alt": {
+                "en": "Cover",
+                "zh-Hans": "Cover 简",
+                "zh-Hant": "Cover 繁"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "operation": "listPublicJourneys",
+    "name": "headers only",
+    "request": {
+      "method": "HEAD",
+      "path": "/api/journeys"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "public, max-age=60"
+      },
+      "setsCookies": [],
+      "bytes": 0
+    }
+  },
+  {
+    "operation": "listPublicJourneys",
+    "name": "wrong method",
+    "request": {
+      "method": "POST",
+      "path": "/api/journeys"
+    },
+    "response": {
+      "status": 405,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Method not allowed"
+      }
+    }
+  },
+  {
+    "operation": "createInquiry",
+    "name": "created",
+    "request": {
+      "method": "POST",
+      "path": "/api/inquiries",
+      "body": "{\"name\":\"Test Traveler\",\"email\":\"traveler@example.com\",\"journeySlug\":\"sample-coast\",\"groupSize\":\"couple\",\"preferredSeason\":\"spring\",\"message\":\"Synthetic message.\",\"locale\":\"zh-Hant\",\"website\":\"\",\"elapsedMs\":3000}"
+    },
+    "response": {
+      "status": 201,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "setsCookies": [],
+      "json": {
+        "ok": true,
+        "id": "00000003-0000-4000-8000-000000000000"
+      }
+    }
+  },
+  {
+    "operation": "createInquiry",
+    "name": "invalid JSON",
+    "request": {
+      "method": "POST",
+      "path": "/api/inquiries",
+      "body": "{"
+    },
+    "response": {
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Invalid JSON body."
+      }
+    }
+  },
+  {
+    "operation": "createInquiry",
+    "name": "too fast",
+    "request": {
+      "method": "POST",
+      "path": "/api/inquiries",
+      "body": "{\"name\":\"Test Traveler\",\"email\":\"traveler@example.com\",\"journeySlug\":\"sample-coast\",\"groupSize\":\"couple\",\"preferredSeason\":\"spring\",\"message\":\"Synthetic message.\",\"locale\":\"zh-Hant\",\"website\":\"\",\"elapsedMs\":10}"
+    },
+    "response": {
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "elapsedMs must be at least 3000.\n  at [\"elapsedMs\"]"
+      }
+    }
+  },
+  {
+    "operation": "createInquiry",
+    "name": "foreign origin",
+    "request": {
+      "method": "POST",
+      "path": "/api/inquiries",
+      "body": "{\"name\":\"Test Traveler\",\"email\":\"traveler@example.com\",\"journeySlug\":\"sample-coast\",\"groupSize\":\"couple\",\"preferredSeason\":\"spring\",\"message\":\"Synthetic message.\",\"locale\":\"zh-Hant\",\"website\":\"\",\"elapsedMs\":3000}"
+    },
+    "response": {
+      "status": 403,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Forbidden: invalid request origin"
+      }
+    }
+  },
+  {
+    "operation": "createInquiry",
+    "name": "too large",
+    "request": {
+      "method": "POST",
+      "path": "/api/inquiries",
+      "body": "{\"name\":\"Test Traveler\",\"email\":\"traveler@example.com\",\"journeySlug\":\"sample-coast\",\"groupSize\":\"couple\",\"preferredSeason\":\"spring\",\"message\":\"Synthetic message.\",\"locale\":\"zh-Hant\",\"website\":\"\",\"elapsedMs\":3000}"
+    },
+    "response": {
+      "status": 413,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Request body is too large."
+      }
+    }
+  },
+  {
+    "operation": "createInquiry",
+    "name": "quota used up",
+    "request": {
+      "method": "POST",
+      "path": "/api/inquiries",
+      "body": "{\"name\":\"Test Traveler\",\"email\":\"traveler@example.com\",\"journeySlug\":\"sample-coast\",\"groupSize\":\"couple\",\"preferredSeason\":\"spring\",\"message\":\"Synthetic message.\",\"locale\":\"zh-Hant\",\"website\":\"\",\"elapsedMs\":3000}"
+    },
+    "response": {
+      "status": 429,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store",
+        "retry-after": "60"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Too many requests. Please try again in a minute."
+      }
+    }
+  },
+  {
+    "operation": "createInquiry",
+    "name": "limiter missing",
+    "request": {
+      "method": "POST",
+      "path": "/api/inquiries",
+      "body": "{\"name\":\"Test Traveler\",\"email\":\"traveler@example.com\",\"journeySlug\":\"sample-coast\",\"groupSize\":\"couple\",\"preferredSeason\":\"spring\",\"message\":\"Synthetic message.\",\"locale\":\"zh-Hant\",\"website\":\"\",\"elapsedMs\":3000}"
+    },
+    "response": {
+      "status": 503,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Request protection unavailable."
+      }
+    }
+  },
+  {
+    "operation": "createInquiry",
+    "name": "database missing",
+    "request": {
+      "method": "POST",
+      "path": "/api/inquiries",
+      "body": "{\"name\":\"Test Traveler\",\"email\":\"traveler@example.com\",\"journeySlug\":\"sample-coast\",\"groupSize\":\"couple\",\"preferredSeason\":\"spring\",\"message\":\"Synthetic message.\",\"locale\":\"zh-Hant\",\"website\":\"\",\"elapsedMs\":3000}"
+    },
+    "response": {
+      "status": 503,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Database unavailable"
+      }
+    }
+  },
+  {
+    "operation": "listInquiries",
+    "name": "with notification",
+    "request": {
+      "method": "GET",
+      "path": "/api/admin/inquiries?status=new"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "inquiries": [
+          {
+            "id": "00000003-0000-4000-8000-000000000000",
+            "name": "Test Traveler",
+            "email": "traveler@example.com",
+            "journeySlug": "sample-coast",
+            "groupSize": "couple",
+            "preferredSeason": "spring",
+            "message": "Synthetic message.",
+            "locale": "zh-Hant",
+            "status": "new",
+            "adminNotes": "",
+            "createdAt": "2026-01-02T03:04:05.678Z",
+            "updatedAt": "2026-01-02T03:04:05.678Z",
+            "notification": {
+              "state": "sent",
+              "attempts": 1,
+              "lastError": null
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "operation": "listInquiries",
+    "name": "before notifications existed",
+    "request": {
+      "method": "GET",
+      "path": "/api/admin/inquiries"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "inquiries": [
+          {
+            "id": "00000003-0000-4000-8000-000000000000",
+            "name": "Test Traveler",
+            "email": "traveler@example.com",
+            "journeySlug": "sample-coast",
+            "groupSize": "couple",
+            "preferredSeason": "spring",
+            "message": "Synthetic message.",
+            "locale": "zh-Hant",
+            "status": "new",
+            "adminNotes": "",
+            "createdAt": "2026-01-02T03:04:05.678Z",
+            "updatedAt": "2026-01-02T03:04:05.678Z",
+            "notification": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "operation": "listInquiries",
+    "name": "unknown status",
+    "request": {
+      "method": "GET",
+      "path": "/api/admin/inquiries?status=other"
+    },
+    "response": {
+      "status": 400,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Invalid status filter. Must be \"new\", \"contacted\", or \"archived\"."
+      }
+    }
+  },
+  {
+    "operation": "updateInquiry",
+    "name": "updated",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/admin/inquiries/00000003-0000-4000-8000-000000000000",
+      "body": "{\"status\":\"contacted\",\"adminNotes\":\"Synthetic note.\"}"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "inquiry": {
+          "id": "00000003-0000-4000-8000-000000000000",
+          "name": "Test Traveler",
+          "email": "traveler@example.com",
+          "journeySlug": "sample-coast",
+          "groupSize": "couple",
+          "preferredSeason": "spring",
+          "message": "Synthetic message.",
+          "locale": "zh-Hant",
+          "status": "contacted",
+          "adminNotes": "Synthetic note.",
+          "createdAt": "2026-01-02T03:04:05.678Z",
+          "updatedAt": "2026-01-02T03:04:05.678Z"
+        }
+      }
+    }
+  },
+  {
+    "operation": "updateInquiry",
+    "name": "nothing to change",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/admin/inquiries/00000003-0000-4000-8000-000000000000",
+      "body": "{}"
+    },
+    "response": {
+      "status": 400,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "At least one of status or adminNotes must be provided."
+      }
+    }
+  },
+  {
+    "operation": "updateInquiry",
+    "name": "missing",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/admin/inquiries/x",
+      "body": "{\"status\":\"contacted\",\"adminNotes\":\"Synthetic note.\"}"
+    },
+    "response": {
+      "status": 404,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Inquiry not found."
+      }
+    }
+  },
+  {
+    "operation": "listInquiries",
+    "name": "unreadable row",
+    "request": {
+      "method": "GET",
+      "path": "/api/admin/inquiries"
+    },
+    "response": {
+      "status": 503,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Stored data could not be read."
+      }
+    }
+  },
+  {
+    "operation": "deleteInquiry",
+    "name": "deleted",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/admin/inquiries/00000003-0000-4000-8000-000000000000"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "operation": "deleteInquiry",
+    "name": "missing",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/admin/inquiries/00000003-0000-4000-8000-000000000000"
+    },
+    "response": {
+      "status": 404,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Inquiry not found."
+      }
+    }
+  },
+  {
+    "operation": "uploadMedia",
+    "name": "uploaded",
+    "request": {
+      "method": "POST",
+      "path": "/api/admin/media"
+    },
+    "response": {
+      "status": 201,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "asset": {
+          "key": "sample-photo-mjwaidke-00000004.webp",
+          "url": "/api/media/sample-photo-mjwaidke-00000004.webp",
+          "contentType": "image/webp",
+          "size": 16,
+          "uploadedAt": "2026-01-02T03:04:05.678Z",
+          "originalName": "Sample Photo.webp"
+        }
+      }
+    }
+  },
+  {
+    "operation": "uploadMedia",
+    "name": "unsupported type",
+    "request": {
+      "method": "POST",
+      "path": "/api/admin/media"
+    },
+    "response": {
+      "status": 400,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Unsupported file type. Allowed formats: WebP, JPEG, PNG, and AVIF."
+      }
+    }
+  },
+  {
+    "operation": "uploadMedia",
+    "name": "not a form",
+    "request": {
+      "method": "POST",
+      "path": "/api/admin/media",
+      "body": "{}"
+    },
+    "response": {
+      "status": 400,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Expected multipart/form-data payload."
+      }
+    }
+  },
+  {
+    "operation": "uploadMedia",
+    "name": "too large",
+    "request": {
+      "method": "POST",
+      "path": "/api/admin/media"
+    },
+    "response": {
+      "status": 413,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "File exceeds the 10 MB maximum upload size."
+      }
+    }
+  },
+  {
+    "operation": "listMedia",
+    "name": "with asset",
+    "request": {
+      "method": "GET",
+      "path": "/api/admin/media"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "assets": [
+          {
+            "key": "sample-photo-mjwaidke-00000004.webp",
+            "url": "/api/media/sample-photo-mjwaidke-00000004.webp",
+            "contentType": "image/webp",
+            "size": 16,
+            "uploadedAt": "2026-01-02T03:04:05.678Z",
+            "originalName": "Sample Photo.webp"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "operation": "getMedia",
+    "name": "original",
+    "request": {
+      "method": "GET",
+      "path": "/api/media/sample-photo-mjwaidke-00000004.webp"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "image/webp",
+        "cache-control": "public, max-age=31536000, immutable",
+        "etag": "\"374708fff7719dd5979ec875d56cd228\"",
+        "x-content-type-options": "nosniff"
+      },
+      "setsCookies": [],
+      "bytes": 16
+    }
+  },
+  {
+    "operation": "getMedia",
+    "name": "headers only",
+    "request": {
+      "method": "HEAD",
+      "path": "/api/media/sample-photo-mjwaidke-00000004.webp"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "image/webp",
+        "cache-control": "public, max-age=31536000, immutable",
+        "etag": "\"374708fff7719dd5979ec875d56cd228\"",
+        "x-content-type-options": "nosniff"
+      },
+      "setsCookies": [],
+      "bytes": 0
+    }
+  },
+  {
+    "operation": "getMedia",
+    "name": "not modified",
+    "request": {
+      "method": "GET",
+      "path": "/api/media/sample-photo-mjwaidke-00000004.webp"
+    },
+    "response": {
+      "status": 304,
+      "headers": {
+        "content-type": "image/webp",
+        "cache-control": "public, max-age=31536000, immutable",
+        "etag": "\"374708fff7719dd5979ec875d56cd228\"",
+        "x-content-type-options": "nosniff"
+      },
+      "setsCookies": [],
+      "bytes": 0
+    }
+  },
+  {
+    "operation": "getMedia",
+    "name": "resized",
+    "request": {
+      "method": "GET",
+      "path": "/api/media/sample-photo-mjwaidke-00000004.webp?q=80"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "image/webp",
+        "cache-control": "public, max-age=31536000, immutable",
+        "etag": "\"374708fff7719dd5979ec875d56cd228-orig-q80-webp\"",
+        "vary": "Accept",
+        "x-content-type-options": "nosniff"
+      },
+      "setsCookies": [],
+      "bytes": 4
+    }
+  },
+  {
+    "operation": "getMedia",
+    "name": "invalid key",
+    "request": {
+      "method": "GET",
+      "path": "/api/media/key.txt"
+    },
+    "response": {
+      "status": 400,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Invalid media key."
+      }
+    }
+  },
+  {
+    "operation": "getMedia",
+    "name": "missing",
+    "request": {
+      "method": "GET",
+      "path": "/api/media/missing.webp"
+    },
+    "response": {
+      "status": 404,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Media object not found."
+      }
+    }
+  },
+  {
+    "operation": "deleteMedia",
+    "name": "deleted",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/admin/media/sample-photo-mjwaidke-00000004.webp"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "deleted": true,
+        "key": "sample-photo-mjwaidke-00000004.webp"
+      }
+    }
+  },
+  {
+    "operation": "deleteMedia",
+    "name": "missing",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/admin/media/sample-photo-mjwaidke-00000004.webp"
+    },
+    "response": {
+      "status": 404,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Media object not found."
+      }
+    }
+  },
+  {
+    "operation": "deleteMedia",
+    "name": "invalid key",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/admin/media/key.txt"
+    },
+    "response": {
+      "status": 400,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Invalid media key."
+      }
+    }
+  },
+  {
+    "operation": "updateSiteMedia",
+    "name": "updated",
+    "request": {
+      "method": "PUT",
+      "path": "/api/admin/site-media/home.hero",
+      "body": "{\"imageUrl\":\"/api/media/hero.webp\",\"imageKey\":\"hero.webp\",\"alt\":{\"en\":\"Hero\",\"zh-Hans\":\"Hero 简\",\"zh-Hant\":\"Hero 繁\"}}"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "slot": {
+          "slot": "home.hero",
+          "group": "home",
+          "label": "Home Hero",
+          "description": "Full-bleed opening photograph on the homepage.",
+          "image": {
+            "url": "/api/media/hero.webp",
+            "key": "hero.webp",
+            "alt": {
+              "en": "Hero",
+              "zh-Hans": "Hero 简",
+              "zh-Hant": "Hero 繁"
+            }
+          },
+          "defaultImage": {
+            "url": "/images/hero-iberia-golf.webp",
+            "srcSet": "/images/hero-iberia-golf-mobile.webp 800w, /images/hero-iberia-golf.webp 1600w"
+          },
+          "isCustomized": true,
+          "updatedAt": "2026-01-02T03:04:05.678Z"
+        }
+      }
+    }
+  },
+  {
+    "operation": "updateSiteMedia",
+    "name": "unsafe address",
+    "request": {
+      "method": "PUT",
+      "path": "/api/admin/site-media/home.hero",
+      "body": "{\"imageUrl\":\"javascript:alert(1)\",\"imageKey\":\"hero.webp\",\"alt\":{\"en\":\"Hero\",\"zh-Hans\":\"Hero 简\",\"zh-Hant\":\"Hero 繁\"}}"
+    },
+    "response": {
+      "status": 400,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "imageUrl must be a valid relative /images/ or /api/media/ path, or an https:// URL.\n  at [\"imageUrl\"]"
+      }
+    }
+  },
+  {
+    "operation": "updateSiteMedia",
+    "name": "unknown slot",
+    "request": {
+      "method": "PUT",
+      "path": "/api/admin/site-media/other",
+      "body": "{\"imageUrl\":\"/api/media/hero.webp\",\"imageKey\":\"hero.webp\",\"alt\":{\"en\":\"Hero\",\"zh-Hans\":\"Hero 简\",\"zh-Hant\":\"Hero 繁\"}}"
+    },
+    "response": {
+      "status": 400,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Invalid site media slot."
+      }
+    }
+  },
+  {
+    "operation": "listSiteMedia",
+    "name": "one customized slot",
+    "request": {
+      "method": "GET",
+      "path": "/api/admin/site-media"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "slots": [
+          {
+            "slot": "home.hero",
+            "group": "home",
+            "label": "Home Hero",
+            "description": "Full-bleed opening photograph on the homepage.",
+            "image": {
+              "url": "/api/media/hero.webp",
+              "key": "hero.webp",
+              "alt": {
+                "en": "Hero",
+                "zh-Hans": "Hero 简",
+                "zh-Hant": "Hero 繁"
+              }
+            },
+            "defaultImage": {
+              "url": "/images/hero-iberia-golf.webp",
+              "srcSet": "/images/hero-iberia-golf-mobile.webp 800w, /images/hero-iberia-golf.webp 1600w"
+            },
+            "isCustomized": true,
+            "updatedAt": "2026-01-02T03:04:05.678Z"
+          },
+          {
+            "slot": "home.featured",
+            "group": "home",
+            "label": "Home Featured Journey",
+            "description": "Editorial feature photograph for the highlighted journey on the homepage.",
+            "image": {
+              "url": "/images/iberia-comporta-dunes.webp",
+              "srcSet": "/images/iberia-comporta-dunes-sm.webp 640w, /images/iberia-comporta-dunes.webp 960w"
+            },
+            "defaultImage": {
+              "url": "/images/iberia-comporta-dunes.webp",
+              "srcSet": "/images/iberia-comporta-dunes-sm.webp 640w, /images/iberia-comporta-dunes.webp 960w"
+            },
+            "isCustomized": false
+          },
+          {
+            "slot": "home.pillar.golf",
+            "group": "home",
+            "label": "Home Pillar — Championship Golf",
+            "description": "Pillar card photograph for Championship Golf on the homepage.",
+            "image": {
+              "url": "/images/iberia-fairway-morning.webp",
+              "srcSet": "/images/iberia-fairway-morning-sm.webp 640w, /images/iberia-fairway-morning.webp 960w"
+            },
+            "defaultImage": {
+              "url": "/images/iberia-fairway-morning.webp",
+              "srcSet": "/images/iberia-fairway-morning-sm.webp 640w, /images/iberia-fairway-morning.webp 960w"
+            },
+            "isCustomized": false
+          },
+          {
+            "slot": "home.pillar.culture",
+            "group": "home",
+            "label": "Home Pillar — Cultural Access",
+            "description": "Pillar card photograph for Cultural Access on the homepage.",
+            "image": {
+              "url": "/images/iberia-culture-valencia.webp",
+              "srcSet": "/images/iberia-culture-valencia-sm.webp 640w, /images/iberia-culture-valencia.webp 960w"
+            },
+            "defaultImage": {
+              "url": "/images/iberia-culture-valencia.webp",
+              "srcSet": "/images/iberia-culture-valencia-sm.webp 640w, /images/iberia-culture-valencia.webp 960w"
+            },
+            "isCustomized": false
+          },
+          {
+            "slot": "home.pillar.gastronomy",
+            "group": "home",
+            "label": "Home Pillar — Gastronomy & Wine",
+            "description": "Pillar card photograph for Gastronomy & Wine on the homepage.",
+            "image": {
+              "url": "/images/iberia-vineyard-dinner.webp",
+              "srcSet": "/images/iberia-vineyard-dinner-sm.webp 640w, /images/iberia-vineyard-dinner.webp 960w"
+            },
+            "defaultImage": {
+              "url": "/images/iberia-vineyard-dinner.webp",
+              "srcSet": "/images/iberia-vineyard-dinner-sm.webp 640w, /images/iberia-vineyard-dinner.webp 960w"
+            },
+            "isCustomized": false
+          },
+          {
+            "slot": "home.pillar.hospitality",
+            "group": "home",
+            "label": "Home Pillar — Boutique Hospitality",
+            "description": "Pillar card photograph for Boutique Hospitality on the homepage.",
+            "image": {
+              "url": "/images/iberia-boutique-estate.webp",
+              "srcSet": "/images/iberia-boutique-estate-sm.webp 640w, /images/iberia-boutique-estate.webp 960w"
+            },
+            "defaultImage": {
+              "url": "/images/iberia-boutique-estate.webp",
+              "srcSet": "/images/iberia-boutique-estate-sm.webp 640w, /images/iberia-boutique-estate.webp 960w"
+            },
+            "isCustomized": false
+          },
+          {
+            "slot": "experiences.golf",
+            "group": "experiences",
+            "label": "Experiences — Championship Golf",
+            "description": "Editorial photograph for the Championship Golf section on the Experiences page.",
+            "image": {
+              "url": "/images/iberia-lisbon-sintra.webp",
+              "srcSet": "/images/iberia-lisbon-sintra-sm.webp 640w, /images/iberia-lisbon-sintra.webp 960w"
+            },
+            "defaultImage": {
+              "url": "/images/iberia-lisbon-sintra.webp",
+              "srcSet": "/images/iberia-lisbon-sintra-sm.webp 640w, /images/iberia-lisbon-sintra.webp 960w"
+            },
+            "isCustomized": false
+          },
+          {
+            "slot": "experiences.culture",
+            "group": "experiences",
+            "label": "Experiences — Cultural Immersion",
+            "description": "Editorial photograph for the Cultural Immersion section on the Experiences page.",
+            "image": {
+              "url": "/images/iberia-culture-valencia.webp",
+              "srcSet": "/images/iberia-culture-valencia-sm.webp 640w, /images/iberia-culture-valencia.webp 960w"
+            },
+            "defaultImage": {
+              "url": "/images/iberia-culture-valencia.webp",
+              "srcSet": "/images/iberia-culture-valencia-sm.webp 640w, /images/iberia-culture-valencia.webp 960w"
+            },
+            "isCustomized": false
+          },
+          {
+            "slot": "experiences.gastronomy",
+            "group": "experiences",
+            "label": "Experiences — Gastronomy & Wine",
+            "description": "Editorial photograph for the Gastronomy & Wine section on the Experiences page.",
+            "image": {
+              "url": "/images/iberia-vineyard-dinner.webp",
+              "srcSet": "/images/iberia-vineyard-dinner-sm.webp 640w, /images/iberia-vineyard-dinner.webp 960w"
+            },
+            "defaultImage": {
+              "url": "/images/iberia-vineyard-dinner.webp",
+              "srcSet": "/images/iberia-vineyard-dinner-sm.webp 640w, /images/iberia-vineyard-dinner.webp 960w"
+            },
+            "isCustomized": false
+          },
+          {
+            "slot": "experiences.hospitality",
+            "group": "experiences",
+            "label": "Experiences — Boutique Hospitality",
+            "description": "Editorial photograph for the Boutique Hospitality section on the Experiences page.",
+            "image": {
+              "url": "/images/iberia-boutique-estate.webp",
+              "srcSet": "/images/iberia-boutique-estate-sm.webp 640w, /images/iberia-boutique-estate.webp 960w"
+            },
+            "defaultImage": {
+              "url": "/images/iberia-boutique-estate.webp",
+              "srcSet": "/images/iberia-boutique-estate-sm.webp 640w, /images/iberia-boutique-estate.webp 960w"
+            },
+            "isCustomized": false
+          },
+          {
+            "slot": "about.editorial",
+            "group": "about",
+            "label": "About — Editorial Feature",
+            "description": "Editorial feature photograph on the About page.",
+            "image": {
+              "url": "/images/iberia-sotogrande-courtyard.webp",
+              "srcSet": "/images/iberia-sotogrande-courtyard-sm.webp 640w, /images/iberia-sotogrande-courtyard.webp 960w"
+            },
+            "defaultImage": {
+              "url": "/images/iberia-sotogrande-courtyard.webp",
+              "srcSet": "/images/iberia-sotogrande-courtyard-sm.webp 640w, /images/iberia-sotogrande-courtyard.webp 960w"
+            },
+            "isCustomized": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "operation": "getPublicSiteMedia",
+    "name": "one customized slot",
+    "request": {
+      "method": "GET",
+      "path": "/api/site-media"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "public, max-age=60"
+      },
+      "setsCookies": [],
+      "json": {
+        "slots": {
+          "home.hero": {
+            "url": "/api/media/hero.webp",
+            "key": "hero.webp",
+            "alt": {
+              "en": "Hero",
+              "zh-Hans": "Hero 简",
+              "zh-Hant": "Hero 繁"
+            }
+          },
+          "home.featured": {
+            "url": "/images/iberia-comporta-dunes.webp",
+            "srcSet": "/images/iberia-comporta-dunes-sm.webp 640w, /images/iberia-comporta-dunes.webp 960w"
+          },
+          "home.pillar.golf": {
+            "url": "/images/iberia-fairway-morning.webp",
+            "srcSet": "/images/iberia-fairway-morning-sm.webp 640w, /images/iberia-fairway-morning.webp 960w"
+          },
+          "home.pillar.culture": {
+            "url": "/images/iberia-culture-valencia.webp",
+            "srcSet": "/images/iberia-culture-valencia-sm.webp 640w, /images/iberia-culture-valencia.webp 960w"
+          },
+          "home.pillar.gastronomy": {
+            "url": "/images/iberia-vineyard-dinner.webp",
+            "srcSet": "/images/iberia-vineyard-dinner-sm.webp 640w, /images/iberia-vineyard-dinner.webp 960w"
+          },
+          "home.pillar.hospitality": {
+            "url": "/images/iberia-boutique-estate.webp",
+            "srcSet": "/images/iberia-boutique-estate-sm.webp 640w, /images/iberia-boutique-estate.webp 960w"
+          },
+          "experiences.golf": {
+            "url": "/images/iberia-lisbon-sintra.webp",
+            "srcSet": "/images/iberia-lisbon-sintra-sm.webp 640w, /images/iberia-lisbon-sintra.webp 960w"
+          },
+          "experiences.culture": {
+            "url": "/images/iberia-culture-valencia.webp",
+            "srcSet": "/images/iberia-culture-valencia-sm.webp 640w, /images/iberia-culture-valencia.webp 960w"
+          },
+          "experiences.gastronomy": {
+            "url": "/images/iberia-vineyard-dinner.webp",
+            "srcSet": "/images/iberia-vineyard-dinner-sm.webp 640w, /images/iberia-vineyard-dinner.webp 960w"
+          },
+          "experiences.hospitality": {
+            "url": "/images/iberia-boutique-estate.webp",
+            "srcSet": "/images/iberia-boutique-estate-sm.webp 640w, /images/iberia-boutique-estate.webp 960w"
+          },
+          "about.editorial": {
+            "url": "/images/iberia-sotogrande-courtyard.webp",
+            "srcSet": "/images/iberia-sotogrande-courtyard-sm.webp 640w, /images/iberia-sotogrande-courtyard.webp 960w"
+          }
+        }
+      }
+    }
+  },
+  {
+    "operation": "resetSiteMedia",
+    "name": "reset",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/admin/site-media/home.hero"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "slot": {
+          "slot": "home.hero",
+          "group": "home",
+          "label": "Home Hero",
+          "description": "Full-bleed opening photograph on the homepage.",
+          "image": {
+            "url": "/images/hero-iberia-golf.webp",
+            "srcSet": "/images/hero-iberia-golf-mobile.webp 800w, /images/hero-iberia-golf.webp 1600w"
+          },
+          "defaultImage": {
+            "url": "/images/hero-iberia-golf.webp",
+            "srcSet": "/images/hero-iberia-golf-mobile.webp 800w, /images/hero-iberia-golf.webp 1600w"
+          },
+          "isCustomized": false
+        }
+      }
+    }
+  },
+  {
+    "operation": "resetSiteMedia",
+    "name": "unknown slot",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/admin/site-media/other"
+    },
+    "response": {
+      "status": 400,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Invalid site media slot."
+      }
+    }
+  },
+  {
+    "operation": "logout",
+    "name": "foreign origin",
+    "request": {
+      "method": "POST",
+      "path": "/api/auth/logout"
+    },
+    "response": {
+      "status": 403,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Forbidden: invalid request origin"
+      }
+    }
+  },
+  {
+    "operation": "logout",
+    "name": "signed out",
+    "request": {
+      "method": "POST",
+      "path": "/api/auth/logout"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [
+        "__Secure-better-auth.session_token",
+        "__Secure-better-auth.session_data",
+        "__Secure-better-auth.dont_remember"
+      ],
+      "json": {
+        "ok": true,
+        "logoutUrl": "/admin/login"
+      }
+    }
+  },
+  {
+    "operation": "listJourneys",
+    "name": "signed out",
+    "request": {
+      "method": "GET",
+      "path": "/api/admin/journeys"
+    },
+    "response": {
+      "status": 401,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [],
+      "json": {
+        "error": "Unauthorized"
+      }
+    }
+  },
+  {
+    "operation": "signInWithGoogle",
+    "name": "fifth start",
+    "request": {
+      "method": "POST",
+      "path": "/api/auth/sign-in/google"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store"
+      },
+      "setsCookies": [
+        "__Secure-better-auth.state"
+      ],
+      "json": {
+        "url": "https://accounts.google.com/o/oauth2/v2/auth?response_type=code&client_id=test-client&state=test&scope=test&redirect_uri=https%3A%2F%2Fexample.com%2Fapi%2Fauth%2Fcallback%2Fgoogle&prompt=select_account&code_challenge_method=S256&code_challenge=test&include_granted_scopes=true",
+        "redirect": false
+      }
+    }
+  },
+  {
+    "operation": "signInWithGoogle",
+    "name": "limited by Better Auth",
+    "request": {
+      "method": "POST",
+      "path": "/api/auth/sign-in/google"
+    },
+    "response": {
+      "status": 429,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store",
+        "x-retry-after": "60"
+      },
+      "setsCookies": [],
+      "json": {
+        "message": "Too many requests. Please try again later."
+      }
+    }
+  }
+]

@@ -164,6 +164,29 @@ describe("siteMediaStore and dynamic public media", () => {
     expect(aboutImg?.getAttribute("alt")).toBe("Courtyard morning light");
   });
 
+  it("keeps the default of an unreadable slot, and all defaults without a list", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      Response.json({
+        slots: { "home.hero": { url: 7 }, "about.editorial": { url: "/api/media/new.webp" } },
+      }),
+    );
+    const first = render(() => <DualMediaConsumer />);
+    await waitFor(() => {
+      expect(first.getByTestId("about-url").textContent).toBe("/api/media/new.webp");
+    });
+    expect(first.getByTestId("hero-url").textContent).toBe(DEFAULT_SITE_MEDIA["home.hero"].url);
+    cleanup();
+    resetSiteMediaStoreForTests();
+
+    fetchMock.mockClear().mockImplementation(async () => Response.json({ slots: [] }));
+    const second = render(() => <DualMediaConsumer />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    await fetchMock.mock.results[0]?.value;
+    expect(second.getByTestId("about-url").textContent).toBe(
+      DEFAULT_SITE_MEDIA["about.editorial"].url,
+    );
+  });
+
   it("ignores a response that arrives after the store was reset", async () => {
     const pending: ((response: Response) => void)[] = [];
     vi.spyOn(globalThis, "fetch").mockImplementation(

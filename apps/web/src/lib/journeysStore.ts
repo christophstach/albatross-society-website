@@ -1,6 +1,8 @@
 import { getRequestEvent, isServer } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, type Accessor } from "solid-js";
+import { isJourneyList } from "@albatross/contracts/guards";
 import { JOURNEYS, type Journey } from "../content/journeys";
+import { publicApi } from "./api/public.ts";
 
 const [cachedJourneys, setCachedJourneys] = createSignal<readonly Journey[]>(JOURNEYS);
 
@@ -9,61 +11,59 @@ let hasFetched = false;
 // Raised by the test reset, so a response requested before it is ignored.
 let generation = 0;
 
-function ensureJourneysLoaded(): void {
-  if (
-    isServer ||
-    typeof window === "undefined" ||
-    typeof fetch !== "function" ||
-    hasFetched ||
-    inFlightRequest !== null
-  ) {
-    return;
-  }
+async function ensureJourneysLoaded(): Promise<void> {
+  if (isServer || typeof window === "undefined" || hasFetched) return;
+  if (inFlightRequest !== null) return inFlightRequest;
 
   const started = generation;
   inFlightRequest = (async () => {
     try {
-      const response = await fetch("/api/journeys", {
-        headers: { Accept: "application/json" },
-      });
-
-      if (!response.ok) {
-        return;
-      }
-
-      const payload = (await response.json()) as { journeys?: Journey[] };
-      if (started !== generation) return;
-      if (Array.isArray(payload.journeys)) {
-        setCachedJourneys(payload.journeys);
-      }
+      const result = await publicApi.listJourneys();
+      // Keep the built-in journeys when offline, or when the response breaks the contract.
+      if (!result.ok || started !== generation) return;
+      setCachedJourneys(result.data.journeys);
       hasFetched = true;
-    } catch {
-      // Keep static fallback journeys when offline or in tests.
     } finally {
       if (started === generation) inFlightRequest = null;
     }
   })();
+  return inFlightRequest;
+}
+
+function readSnapshot(): readonly Journey[] | undefined {
+  const serialized = document.getElementById("public-journeys")?.textContent;
+  if (!serialized) return undefined;
+  try {
+    const snapshot: unknown = JSON.parse(serialized);
+    return isJourneyList(snapshot) ? snapshot : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Runs before hydration. When the embedded snapshot is unreadable, this fetches the journeys that
+ * the server rendered, because hydrating with other journeys would leave wrong content on the page.
+ */
+export async function recoverUnreadableSnapshot(): Promise<void> {
+  if (document.getElementById("public-journeys") && !readSnapshot()) await ensureJourneysLoaded();
 }
 
 export function useJourneys(): Accessor<readonly Journey[]> {
+  // Read the same snapshot synchronously without queuing a reactive update during hydration.
+  const embedded = isServer ? undefined : readSnapshot();
   // Register the effect on both paths to keep Solid hydration keys aligned.
   createEffect(
     () => !isServer,
     (client) => {
-      if (client && !document.getElementById("public-journeys")) ensureJourneysLoaded();
+      if (client && !embedded) void ensureJourneysLoaded();
     },
   );
   if (isServer) {
     const snapshot = getRequestEvent()?.locals.publicJourneys;
     return () => snapshot ?? JOURNEYS;
   }
-  const serialized = document.getElementById("public-journeys")?.textContent;
-  if (serialized) {
-    // Read the same snapshot synchronously without queuing a reactive update during hydration.
-    const snapshot = JSON.parse(serialized) as readonly Journey[];
-    return () => snapshot;
-  }
-  return cachedJourneys;
+  return embedded ? () => embedded : cachedJourneys;
 }
 
 export function usePublishedJourneys(): Accessor<readonly Journey[]> {

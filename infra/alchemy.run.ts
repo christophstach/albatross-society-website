@@ -71,7 +71,7 @@ export const Website = Cloudflare.Website.Vite(
       main: "src/worker.ts",
       crons: ["*/5 * * * *"],
       memo: {
-        include: ["**/*", "../../packages/ui/src/**"],
+        include: ["**/*", "../../packages/contracts/src/**", "../../packages/ui/src/**"],
         lockfile: true,
       },
       ...(stage === "staging" ? { workersDev: !customDomain } : {}),

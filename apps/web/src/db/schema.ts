@@ -87,8 +87,6 @@ export const siteMedia = sqliteTable("site_media", {
 export type NewJourneyRow = typeof journeys.$inferInsert;
 export type InquiryRow = typeof inquiries.$inferSelect;
 export type NewInquiryRow = typeof inquiries.$inferInsert;
-export type InquiryStatus = InquiryRow["status"];
-export type NotificationState = (typeof inquiryNotifications.$inferSelect)["state"];
 export type NewSiteMediaRow = typeof siteMedia.$inferInsert;
 
 export { user, session, account, verification, rateLimit } from "./auth.ts";

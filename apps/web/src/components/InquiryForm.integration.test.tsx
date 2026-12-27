@@ -228,6 +228,7 @@ describe("InquiryForm", () => {
           return Response.json({ journeys: [ACROSS_IBERIA_JOURNEY] });
         }
         if (status === 0) throw new TypeError("offline");
+        if (status === 429) return new Response("error code: 1015", { status });
         return Response.json({ error: "server text" }, { status });
       });
       const { container, getByLabelText, getByRole, queryByRole } = render(() => (
@@ -251,6 +252,9 @@ describe("InquiryForm", () => {
         [429, copy.errorTooMany],
         [503, copy.errorSubmitFailed],
         [403, copy.errorSubmitFailed],
+        [500, copy.errorSubmitFailed],
+        // A success without a confirmation is not a success.
+        [201, copy.errorSubmitFailed],
         [0, copy.errorSubmitFailed],
       ] as const) {
         status = code;

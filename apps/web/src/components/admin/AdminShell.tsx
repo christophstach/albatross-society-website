@@ -2,9 +2,10 @@ import { BrandMark } from "@albatross/ui";
 import { isServer } from "@solidjs/web";
 import { For, Show, createEffect, createMemo, createSignal, type ParentProps } from "solid-js";
 import { useI18n } from "../../i18n";
-import { inquiryQuery } from "../../lib/inquiry-link.ts";
+import { returnToSignIn } from "../../lib/api/admin-failure.ts";
+import { adminApi } from "../../lib/api/admin.ts";
 import { useOptionalLocation } from "../../lib/router-hooks";
-import type { AdminUserDto } from "./types";
+import type { AdminUser } from "@albatross/contracts/schemas";
 
 export interface AdminShellProps extends ParentProps {
   readonly activePath?: string;
@@ -31,22 +32,12 @@ function getInitials(name: string, email: string): string {
   return source.slice(0, 2).toUpperCase();
 }
 
-function redirectToLogin(unauthorized = false): void {
-  if (typeof window !== "undefined") {
-    window.location.replace(
-      unauthorized
-        ? "/admin/login?error=unauthorized"
-        : "/admin/login" + inquiryQuery(window.location.search),
-    );
-  }
-}
-
 export function AdminShell(props: AdminShellProps) {
   const { t } = useI18n();
   const location = useOptionalLocation();
 
   const [authState, setAuthState] = createSignal<AuthState>("loading");
-  const [user, setUser] = createSignal<AdminUserDto | null>(null);
+  const [user, setUser] = createSignal<AdminUser | null>(null);
   const [signOutFailed, setSignOutFailed] = createSignal(false);
   const [signingOut, setSigningOut] = createSignal(false);
   const [retryToken, setRetryToken] = createSignal(0);
@@ -75,42 +66,22 @@ export function AdminShell(props: AdminShellProps) {
       setSignOutFailed(false);
 
       void (async () => {
-        try {
-          const response = await fetch("/api/auth/me", {
-            credentials: "same-origin",
-            headers: { Accept: "application/json" },
-            signal: controller.signal,
-          });
+        const result = await adminApi.getCurrentAdmin(controller.signal);
+        if (controller.signal.aborted) {
+          return;
+        }
 
-          if (controller.signal.aborted) {
-            return;
-          }
-
-          if (response.status === 401 || response.status === 403) {
-            setUser(null);
-            setAuthState("redirecting");
-            redirectToLogin(response.status === 403);
-            return;
-          }
-
-          if (!response.ok) {
-            throw new Error(`Unable to verify session (HTTP ${response.status}).`);
-          }
-
-          const payload = (await response.json()) as { user?: AdminUserDto };
-          if (!payload.user) {
-            setUser(null);
-            setAuthState("redirecting");
-            redirectToLogin();
-            return;
-          }
-
-          setUser(payload.user);
+        if (result.ok) {
+          setUser(result.data.user);
           setAuthState("authenticated");
-        } catch {
-          if (controller.signal.aborted) {
-            return;
-          }
+        } else if (result.failure.name === "Unauthorized") {
+          setUser(null);
+          setAuthState("redirecting");
+        } else if (result.failure.name === "Forbidden") {
+          setUser(null);
+          setAuthState("redirecting");
+          window.location.replace("/admin/login?error=unauthorized");
+        } else {
           setAuthState("error");
         }
       })();
@@ -128,25 +99,15 @@ export function AdminShell(props: AdminShellProps) {
 
     setSigningOut(true);
     setSignOutFailed(false);
-    try {
-      const response = await fetch("/api/auth/logout", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { Accept: "application/json" },
-      });
-      const payload = (await response.json()) as { ok?: unknown };
-      if (!response.ok || payload.ok !== true) {
-        setSignOutFailed(true);
-        return;
-      }
+    const result = await adminApi.logout();
+    if (result.ok) {
       setUser(null);
       setAuthState("redirecting");
-      redirectToLogin();
-    } catch {
+      returnToSignIn();
+    } else {
       setSignOutFailed(true);
-    } finally {
-      setSigningOut(false);
     }
+    setSigningOut(false);
   };
 
   return (

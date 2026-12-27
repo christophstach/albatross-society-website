@@ -30,6 +30,7 @@ interface RouteHandlers {
 }
 
 interface RouteDefinition {
+  readonly path: string;
   readonly pattern: RegExp;
   readonly paramNames: readonly string[];
   readonly handlers: RouteHandlers;
@@ -49,6 +50,7 @@ function compileRoute(path: string, handlers: RouteHandlers): RouteDefinition {
     .join("/");
 
   return {
+    path,
     pattern: new RegExp(`^${escaped}$`),
     paramNames,
     handlers,
@@ -57,7 +59,7 @@ function compileRoute(path: string, handlers: RouteHandlers): RouteDefinition {
 
 const { inquiry, auth, admin, upload } = WRITE_POLICIES;
 
-const API_ROUTES: readonly RouteDefinition[] = [
+export const API_ROUTES: readonly RouteDefinition[] = [
   compileRoute("/sitemap.xml", sitemap),
   compileRoute("/api/inquiries", {
     POST: { handler: publicInquiries.POST, policy: inquiry },

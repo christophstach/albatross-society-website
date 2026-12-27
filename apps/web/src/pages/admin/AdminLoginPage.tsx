@@ -3,8 +3,15 @@ import { isServer } from "@solidjs/web";
 import { Show, createMemo, createSignal } from "solid-js";
 import { useI18n } from "../../i18n";
 import { SeoHead } from "../../lib/SeoHead";
+import { adminApi } from "../../lib/api/admin.ts";
+import type { ApiFailure } from "../../lib/api/request.ts";
 import { inquiryQuery } from "../../lib/inquiry-link.ts";
 import { useOptionalLocation } from "../../lib/router-hooks";
+
+function signInError({ name }: ApiFailure): string {
+  if (name === "RateLimited") return "too_many";
+  return name === "ServiceUnavailable" ? "not_configured" : "failed";
+}
 
 export default function AdminLoginPage() {
   const { t, localizePath } = useI18n();
@@ -23,6 +30,8 @@ export default function AdminLoginPage() {
         return t("adminAuth.cancelled");
       case "not_configured":
         return t("adminAuth.unavailable");
+      case "too_many":
+        return t("adminAuth.tooMany");
       default:
         return t("adminAuth.failed");
     }
@@ -31,31 +40,10 @@ export default function AdminLoginPage() {
   async function signIn() {
     if (pending()) return;
     setPending(true);
-    try {
-      const response = await fetch(
-        "/api/auth/sign-in/google" + inquiryQuery(window.location.search),
-        {
-          method: "POST",
-          credentials: "same-origin",
-          redirect: "error",
-          headers: { Accept: "application/json" },
-        },
-      );
-      if (!response.ok) {
-        setError(response.status === 503 || response.status === 429 ? "not_configured" : "failed");
-        return;
-      }
-      const { url } = (await response.json()) as { url?: unknown };
-      if (typeof url !== "string" || new URL(url).origin !== "https://accounts.google.com") {
-        setError("failed");
-        return;
-      }
-      window.location.replace(url);
-    } catch {
-      setError("failed");
-    } finally {
-      setPending(false);
-    }
+    const result = await adminApi.signIn(inquiryQuery(window.location.search));
+    if (result.ok) window.location.replace(result.data.url);
+    else setError(signInError(result.failure));
+    setPending(false);
   }
 
   return (

@@ -1,3 +1,4 @@
+import type { AdminUser } from "@albatross/contracts/schemas";
 import { inquiryQuery } from "../lib/inquiry-link.ts";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth/minimal";
@@ -9,12 +10,7 @@ import { createDb, type AppDb } from "../db/client.ts";
 import { approvedAdminEmails } from "./approved-admins.ts";
 import { extractD1Binding, extractRuntimeEnv, getAuthConfig } from "./env.ts";
 
-export interface AdminUser {
-  readonly id: string;
-  readonly email: string;
-  readonly name: string;
-  readonly avatarUrl: string | null;
-}
+export type { AdminUser };
 
 type AuthEvent = { readonly request: Request };
 const noStore = { "Cache-Control": "no-store" };

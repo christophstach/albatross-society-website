@@ -1,7 +1,12 @@
 import { cleanup, render, waitFor } from "@solidjs/testing-library";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACROSS_IBERIA_JOURNEY } from "../content/journeys";
-import { resetJourneysCacheForTests, useJourneys, usePublishedJourneys } from "./journeysStore";
+import {
+  recoverUnreadableSnapshot,
+  resetJourneysCacheForTests,
+  useJourneys,
+  usePublishedJourneys,
+} from "./journeysStore";
 
 function DualConsumer() {
   const all = useJourneys();
@@ -14,7 +19,61 @@ function DualConsumer() {
   );
 }
 
+function journeyTitled(en: string) {
+  return { ...ACROSS_IBERIA_JOURNEY, title: { ...ACROSS_IBERIA_JOURNEY.title, en } };
+}
+
+function embedSnapshot(content: string) {
+  const script = document.createElement("script");
+  script.type = "application/json";
+  script.id = "public-journeys";
+  script.textContent = content;
+  document.body.append(script);
+}
+
+const UNREADABLE = ["{", "{}", JSON.stringify([{ ...journeyTitled("Broken"), stops: null }])];
+
 describe("journeysStore", () => {
+  afterEach(() => {
+    document.getElementById("public-journeys")?.remove();
+  });
+
+  it("reads the embedded snapshot in the first render without a request", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch");
+    embedSnapshot(JSON.stringify([journeyTitled("Embedded")]));
+    await recoverUnreadableSnapshot();
+    const { getByTestId } = render(() => <DualConsumer />);
+    expect(getByTestId("all-title").textContent).toBe("Embedded");
+    expect(getByTestId("published-title").textContent).toBe("Embedded");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each(UNREADABLE)("fetches the journeys before hydration when it reads %.20s", async (text) => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => Response.json({ journeys: [journeyTitled("Fetched")] }));
+    embedSnapshot(text);
+    await recoverUnreadableSnapshot();
+    const { getByTestId } = render(() => <DualConsumer />);
+    expect(getByTestId("all-title").textContent).toBe("Fetched");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["malformed", { journeys: [{ slug: "broken" }] }, 200],
+    ["failed", { error: "Unavailable" }, 503],
+  ])("keeps the built-in journeys after a %s response", async (_case, body, status) => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => Response.json(body, { status }));
+    embedSnapshot("{");
+    await recoverUnreadableSnapshot();
+    const { getByTestId } = render(() => <DualConsumer />);
+    // The store asks once more after hydration.
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(getByTestId("all-title").textContent).toBe(ACROSS_IBERIA_JOURNEY.title.en);
+  });
+
   it("deduplicates concurrent /api/journeys fetches across multiple consumers", async () => {
     resetJourneysCacheForTests();
 

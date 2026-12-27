@@ -232,6 +232,30 @@ describe("admitted requests", () => {
     expect(send).toHaveBeenCalledOnce();
   });
 
+  it("answers 400 to malformed input and changes nothing", async () => {
+    const id = String(sqlite.db.prepare("SELECT id FROM inquiries").get()?.id);
+    const alt = { en: "Hero", "zh-Hans": "Hero", "zh-Hant": "Hero" };
+    const malformed: readonly (readonly [string, string, unknown])[] = [
+      ["POST", "/api/inquiries", { ...inquiry, email: "nobody" }],
+      ["PATCH", `/api/admin/inquiries/${id}`, { status: "unknown" }],
+      ["POST", "/api/admin/journeys", { ...ACROSS_IBERIA_JOURNEY, slug: "new", stops: [{}] }],
+      ["PUT", "/api/admin/journeys/across-iberia", { ...ACROSS_IBERIA_JOURNEY, map: null }],
+      ["PUT", "/api/admin/site-media/home.hero", { imageUrl: "javascript:alert(1)", alt }],
+      ["POST", "/api/admin/media", { file: "not a form" }],
+    ];
+    const before = snapshot();
+    for (const [method, path, valid] of malformed) {
+      for (const body of [JSON.stringify(valid), "[]", "null", "{"]) {
+        // oxlint-disable-next-line no-await-in-loop
+        const response = await call(path, { method, body });
+        expect([method, path, body, response.status]).toEqual([method, path, body, 400]);
+        // oxlint-disable-next-line no-await-in-loop
+        expect(await response.json()).toEqual({ error: expect.any(String) });
+      }
+    }
+    expect(snapshot()).toEqual(before);
+  });
+
   it("saves nothing when a form check fails", async () => {
     const before = snapshot();
     expect((await call("/api/inquiries", post({ ...inquiry, elapsedMs: 2999 }))).status).toBe(400);

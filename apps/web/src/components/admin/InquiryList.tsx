@@ -1,9 +1,11 @@
 import { isServer } from "@solidjs/web";
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 import { useI18n } from "../../i18n";
-import type { AdminInquiryDto, AdminInquiryStatus } from "./types";
+import { describeAdminFailure } from "../../lib/api/admin-failure.ts";
+import { adminApi } from "../../lib/api/admin.ts";
+import type { InquiryListItem, InquiryStatus } from "@albatross/contracts/schemas";
 
-type InquiryFilter = "all" | AdminInquiryStatus;
+type InquiryFilter = "all" | InquiryStatus;
 
 const FILTER_TABS: readonly { readonly value: InquiryFilter; readonly label: string }[] = [
   { value: "all", label: "All" },
@@ -12,7 +14,7 @@ const FILTER_TABS: readonly { readonly value: InquiryFilter; readonly label: str
   { value: "archived", label: "Archived" },
 ];
 
-const STATUS_OPTIONS: readonly { readonly value: AdminInquiryStatus; readonly label: string }[] = [
+const STATUS_OPTIONS: readonly { readonly value: InquiryStatus; readonly label: string }[] = [
   { value: "new", label: "New" },
   { value: "contacted", label: "Contacted" },
   { value: "archived", label: "Archived" },
@@ -32,7 +34,7 @@ const NOTIFICATION_PROBLEMS = {
   },
 } as const;
 
-function findNotificationProblem({ notification }: AdminInquiryDto) {
+function findNotificationProblem({ notification }: InquiryListItem) {
   if (notification?.state !== "uncertain" && notification?.state !== "failed") return undefined;
   const { state, attempts, lastError } = notification;
   return { ...NOTIFICATION_PROBLEMS[state], state, attempts, code: lastError ?? "none" };
@@ -57,15 +59,6 @@ function formatDate(iso: string, locale: string): string {
   }).format(new Date(parsed));
 }
 
-async function extractErrorMessage(response: Response, fallback: string): Promise<string> {
-  try {
-    const body = (await response.json()) as { error?: string; message?: string };
-    return body.error ?? body.message ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
-
 export function InquiryList() {
   const { locale } = useI18n();
   const initialParams =
@@ -77,7 +70,7 @@ export function InquiryList() {
     isInquiryFilter(initialStatus) ? initialStatus : "all",
   );
   const [searchQuery, setSearchQuery] = createSignal(initialParams?.get("q") ?? "");
-  const [inquiries, setInquiries] = createSignal<AdminInquiryDto[]>([]);
+  const [inquiries, setInquiries] = createSignal<readonly InquiryListItem[]>([]);
   const [loading, setLoading] = createSignal(true);
   const [errorMessage, setErrorMessage] = createSignal<string | null>(null);
   const [feedbackMessage, setFeedbackMessage] = createSignal<string | null>(null);
@@ -86,7 +79,7 @@ export function InquiryList() {
 
   // Selected inquiry editing state
   const [selectedId, setSelectedId] = createSignal<string | null>(null);
-  const [draftStatus, setDraftStatus] = createSignal<AdminInquiryStatus>("new");
+  const [draftStatus, setDraftStatus] = createSignal<InquiryStatus>("new");
   const [draftNotes, setDraftNotes] = createSignal("");
   const [savingId, setSavingId] = createSignal<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = createSignal<string | null>(null);
@@ -169,58 +162,38 @@ export function InquiryList() {
       setErrorMessage(null);
 
       void (async () => {
-        try {
-          const response = await fetch("/api/admin/inquiries", {
-            credentials: "same-origin",
-            headers: { Accept: "application/json" },
-            signal: controller.signal,
-          });
+        const result = await adminApi.listInquiries(controller.signal);
+        if (controller.signal.aborted) {
+          return;
+        }
+        setLoading(false);
+        if (!result.ok) {
+          setErrorMessage(describeAdminFailure(result.failure, "load inquiries"));
+          return;
+        }
 
-          if (controller.signal.aborted) {
-            return;
-          }
+        const items = result.data.inquiries;
+        setInquiries(items);
 
-          if (!response.ok) {
-            const message = await extractErrorMessage(
-              response,
-              `Failed to load inquiries (HTTP ${response.status}).`,
-            );
-            throw new Error(message);
-          }
-
-          const payload = (await response.json()) as { inquiries?: AdminInquiryDto[] };
-          const items = payload.inquiries ?? [];
-          setInquiries(items);
-
-          const linkedId =
-            token === 0 ? new URLSearchParams(window.location.search).get("inquiry") : null;
-          const currentSelected = linkedId ?? selectedId();
-          if (currentSelected) {
-            const found = items.find((item) => item.id === currentSelected);
-            if (found) {
-              if (linkedId) {
-                setSelectedId(found.id);
-                requestAnimationFrame(() =>
-                  document
-                    .getElementById("inquiry-detail-" + found.id)
-                    ?.scrollIntoView?.({ block: "center" }),
-                );
-              }
-              setDraftStatus(found.status);
-              setDraftNotes(found.adminNotes);
-            } else {
-              setSelectedId(null);
-              setConfirmDeleteId(null);
+        const linkedId =
+          token === 0 ? new URLSearchParams(window.location.search).get("inquiry") : null;
+        const currentSelected = linkedId ?? selectedId();
+        if (currentSelected) {
+          const found = items.find((item) => item.id === currentSelected);
+          if (found) {
+            if (linkedId) {
+              setSelectedId(found.id);
+              requestAnimationFrame(() =>
+                document
+                  .getElementById("inquiry-detail-" + found.id)
+                  ?.scrollIntoView?.({ block: "center" }),
+              );
             }
-          }
-        } catch (error) {
-          if (controller.signal.aborted) {
-            return;
-          }
-          setErrorMessage(error instanceof Error ? error.message : "Unable to load inquiries.");
-        } finally {
-          if (!controller.signal.aborted) {
-            setLoading(false);
+            setDraftStatus(found.status);
+            setDraftNotes(found.adminNotes);
+          } else {
+            setSelectedId(null);
+            setConfirmDeleteId(null);
           }
         }
       })();
@@ -281,7 +254,7 @@ export function InquiryList() {
     });
   });
 
-  const handleToggleSelect = (inquiry: AdminInquiryDto) => {
+  const handleToggleSelect = (inquiry: InquiryListItem) => {
     setFeedbackMessage(null);
     setConfirmDeleteId(null);
 
@@ -336,52 +309,28 @@ export function InquiryList() {
     setErrorMessage(null);
     setFeedbackMessage(null);
 
-    try {
-      const response = await fetch(`/api/admin/inquiries/${encodeURIComponent(inquiryId)}`, {
-        method: "PATCH",
-        credentials: "same-origin",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          status: draftStatus(),
-          adminNotes: draftNotes(),
-        }),
-      });
-
-      if (!response.ok) {
-        const message = await extractErrorMessage(
-          response,
-          `Failed to update inquiry (HTTP ${response.status}).`,
-        );
-        setErrorMessage(message);
-        return;
-      }
-
-      const payload = (await response.json()) as {
-        inquiry?: Omit<AdminInquiryDto, "notification">;
-      };
-      const updated = payload.inquiry;
-      if (updated) {
-        setInquiries((prev) =>
-          prev.map((item) => (item.id === inquiryId ? { ...item, ...updated } : item)),
-        );
-        const activeFilter = filter();
-        if (activeFilter !== "all" && updated.status !== activeFilter) {
-          setSelectedId(null);
-        } else {
-          setDraftStatus(updated.status);
-          setDraftNotes(updated.adminNotes);
-        }
-      }
-
-      setFeedbackMessage("Inquiry updated.");
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Unable to update inquiry.");
-    } finally {
-      setSavingId(null);
+    const result = await adminApi.updateInquiry(inquiryId, {
+      status: draftStatus(),
+      adminNotes: draftNotes(),
+    });
+    setSavingId(null);
+    if (!result.ok) {
+      setErrorMessage(describeAdminFailure(result.failure, "update inquiry"));
+      return;
     }
+
+    const updated = result.data.inquiry;
+    setInquiries((prev) =>
+      prev.map((item) => (item.id === inquiryId ? { ...item, ...updated } : item)),
+    );
+    const activeFilter = filter();
+    if (activeFilter !== "all" && updated.status !== activeFilter) {
+      setSelectedId(null);
+    } else {
+      setDraftStatus(updated.status);
+      setDraftNotes(updated.adminNotes);
+    }
+    setFeedbackMessage("Inquiry updated.");
   };
 
   const handleDelete = async (inquiryId: string) => {
@@ -393,34 +342,20 @@ export function InquiryList() {
     setErrorMessage(null);
     setFeedbackMessage(null);
 
-    try {
-      const response = await fetch(`/api/admin/inquiries/${encodeURIComponent(inquiryId)}`, {
-        method: "DELETE",
-        credentials: "same-origin",
-        headers: { Accept: "application/json" },
-      });
-
-      if (!response.ok) {
-        const message = await extractErrorMessage(
-          response,
-          `Failed to delete inquiry (HTTP ${response.status}).`,
-        );
-        setErrorMessage(message);
-        return;
-      }
-
-      setInquiries((prev) => prev.filter((item) => item.id !== inquiryId));
-      if (selectedId() === inquiryId) {
-        setSelectedId(null);
-        syncUrlParams({ inquiry: null });
-      }
-      setConfirmDeleteId(null);
-      setFeedbackMessage("Inquiry deleted.");
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Unable to delete inquiry.");
-    } finally {
-      setDeletingId(null);
+    const result = await adminApi.deleteInquiry(inquiryId);
+    setDeletingId(null);
+    if (!result.ok) {
+      setErrorMessage(describeAdminFailure(result.failure, "delete inquiry"));
+      return;
     }
+
+    setInquiries((prev) => prev.filter((item) => item.id !== inquiryId));
+    if (selectedId() === inquiryId) {
+      setSelectedId(null);
+      syncUrlParams({ inquiry: null });
+    }
+    setConfirmDeleteId(null);
+    setFeedbackMessage("Inquiry deleted.");
   };
 
   return (
@@ -637,9 +572,13 @@ export function InquiryList() {
                                 name="status"
                                 class="admin-select"
                                 value={draftStatus()}
-                                onChange={(event) =>
-                                  setDraftStatus(event.currentTarget.value as AdminInquiryStatus)
-                                }
+                                onChange={(event) => {
+                                  const { value } = event.currentTarget;
+                                  const option = STATUS_OPTIONS.find(
+                                    (item) => item.value === value,
+                                  );
+                                  if (option) setDraftStatus(option.value);
+                                }}
                               >
                                 <For each={STATUS_OPTIONS}>
                                   {(option) => <option value={option.value}>{option.label}</option>}

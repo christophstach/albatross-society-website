@@ -13,6 +13,7 @@ describe("AdminLoginPage", () => {
     ["unauthorized", "does not have admin access"],
     ["access_denied", "Google sign-in was cancelled"],
     ["not_configured", "temporarily unavailable"],
+    ["too_many", "Too many sign-in attempts"],
     ["unknown-error", "Unable to sign in"],
   ])("explains the %s callback error", (error, message) => {
     window.history.replaceState(null, "", "/admin/login?error=" + error);
@@ -37,37 +38,37 @@ describe("AdminLoginPage", () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith(url));
   });
 
-  it.each([429, 503, 500, 200])(
-    "handles failed or unsafe sign-in responses (%i)",
-    async (status) => {
-      const fetchMock = vi
-        .spyOn(globalThis, "fetch")
-        .mockResolvedValueOnce(
-          Response.json(
-            { url: "https://accounts.google.com.example.org", error: "Private details" },
-            { status },
-          ),
-        );
-      const { getByRole } = render(() => <AdminLoginPage />);
-      const button = getByRole("button", { name: "Sign in with Google" });
-      fireEvent.click(button);
-      expect(fetchMock).toHaveBeenCalledWith(
-        "/api/auth/sign-in/google",
-        expect.objectContaining({
-          method: "POST",
-          credentials: "same-origin",
-          redirect: "error",
-        }),
+  it.each([
+    [429, "Too many sign-in attempts"],
+    [503, "temporarily unavailable"],
+    [500, "Unable to sign in"],
+    [200, "Unable to sign in"],
+  ])("handles failed or unsafe sign-in responses (%i)", async (status, message) => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        Response.json(
+          { url: "https://accounts.google.com.example.org", error: "Private details" },
+          { status },
+        ),
       );
-      await waitFor(() => {
-        expect(getByRole("alert").textContent).toContain(
-          status === 503 || status === 429 ? "temporarily unavailable" : "Unable to sign in",
-        );
-        expect(getByRole("alert").textContent).not.toContain("Private details");
-        expect(button.hasAttribute("disabled")).toBe(false);
-      });
-    },
-  );
+    const { getByRole } = render(() => <AdminLoginPage />);
+    const button = getByRole("button", { name: "Sign in with Google" });
+    fireEvent.click(button);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/auth/sign-in/google",
+      expect.objectContaining({
+        method: "POST",
+        credentials: "same-origin",
+        redirect: "error",
+      }),
+    );
+    await waitFor(() => {
+      expect(getByRole("alert").textContent).toContain(message);
+      expect(getByRole("alert").textContent).not.toContain("Private details");
+      expect(button.hasAttribute("disabled")).toBe(false);
+    });
+  });
 
   it("renders a single h1, Google sign-in button, and noindex/nofollow metadata", async () => {
     const { container, getAllByRole, getByRole } = render(() => (

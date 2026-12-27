@@ -4,7 +4,7 @@ import { flush } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
 import { jsonResponse, SAMPLE_INQUIRIES } from "./admin-test-fixtures";
 import { InquiryList } from "./InquiryList";
-import type { AdminInquiryDto } from "./types";
+import type { InquiryListItem } from "@albatross/contracts/schemas";
 
 describe("InquiryList", () => {
   it("opens the inquiry linked in the notification", async () => {
@@ -21,6 +21,34 @@ describe("InquiryList", () => {
     } finally {
       window.history.replaceState(null, "", original);
     }
+  });
+
+  it("shows an error instead of an unreadable list, and recovers on refresh", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse({ inquiries: [{ ...SAMPLE_INQUIRIES[0], status: 1 }] }))
+      .mockResolvedValueOnce(jsonResponse({ inquiries: SAMPLE_INQUIRIES }));
+    const { getByRole, getByText, queryByText } = render(() => <InquiryList />);
+    await waitFor(() =>
+      expect(getByRole("alert").textContent).toContain("The server sent an unexpected response."),
+    );
+    expect(queryByText("Claire Lin")).toBeNull();
+    fireEvent.click(getByRole("button", { name: /Refresh|Retry/ }));
+    await waitFor(() => expect(getByText("Claire Lin")).toBeTruthy());
+  });
+
+  it("returns to sign-in when the session expired before saving", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse({ inquiries: SAMPLE_INQUIRIES }))
+      .mockResolvedValueOnce(jsonResponse({ error: "Unauthorized" }, 401));
+    const { getByRole, getByText } = render(() => <InquiryList />);
+    fireEvent.click(await waitFor(() => getByRole("button", { name: /Claire Lin/ })));
+    flush();
+    const replace = vi.fn();
+    const location = { replace, search: "?inquiry=inq-1", href: window.location.href };
+    vi.stubGlobal("window", Object.create(window, { location: { value: location } }));
+    fireEvent.click(getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/admin/login?inquiry=inq-1"));
+    expect(getByText("Your session has expired. Sign in again to continue.")).toBeTruthy();
   });
 
   it("loads inquiries, expands detail, saves PATCH updates, and deletes with inline confirmation", async () => {
@@ -76,7 +104,7 @@ describe("InquiryList", () => {
   });
 
   it("shows live status counts on filter tabs and filters client-side by status and search query", async () => {
-    const multiInquiries: AdminInquiryDto[] = [
+    const multiInquiries: InquiryListItem[] = [
       SAMPLE_INQUIRIES[0]!,
       {
         id: "inq-2",

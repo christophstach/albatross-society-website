@@ -1,3 +1,8 @@
+import {
+  LocalizedTextInputSchema,
+  SiteMediaPayloadSchema,
+  type SiteMediaSlot,
+} from "@albatross/contracts/schemas";
 import { eq } from "drizzle-orm";
 import { createSelectSchema } from "drizzle-orm/effect-schema";
 import * as Context from "effect/Context";
@@ -9,10 +14,8 @@ import type { LocalizedText } from "../content/journeys/types.ts";
 import {
   DEFAULT_SITE_MEDIA,
   SITE_MEDIA_SLOTS,
-  isSafeImageUrl,
   isSiteMediaSlotId,
   type MediaImage,
-  type SiteMediaSlotGroup,
   type SiteMediaSlotId,
 } from "../content/media.ts";
 import type { AppDb } from "../db/client.ts";
@@ -23,7 +26,6 @@ import {
   ValidationError,
   validationErrorFromSchema,
 } from "./errors.ts";
-import { isValidMediaKey } from "./media.ts";
 import { recordColumns, recordDecoder, repositoryEffect, StoredDateSchema } from "./records.ts";
 
 export interface SiteMediaInput {
@@ -32,16 +34,7 @@ export interface SiteMediaInput {
   readonly alt?: LocalizedText | null;
 }
 
-export interface SiteMediaSlotEntry {
-  readonly slot: SiteMediaSlotId;
-  readonly group: SiteMediaSlotGroup;
-  readonly label: string;
-  readonly description: string;
-  readonly image: MediaImage;
-  readonly defaultImage: MediaImage;
-  readonly isCustomized: boolean;
-  readonly updatedAt?: string;
-}
+export type SiteMediaSlotEntry = SiteMediaSlot;
 
 export type SiteMediaValidationResult<T> =
   | { readonly ok: true; readonly data: T }
@@ -60,33 +53,6 @@ const inMemorySiteMediaStore = new Map<SiteMediaSlotId, InMemorySiteMediaRecord>
 export function resetInMemorySiteMediaStore(): void {
   inMemorySiteMediaStore.clear();
 }
-
-const TrimmedString = Schema.String.pipe(Schema.decodeTo(Schema.Trim));
-
-export const LocalizedTextSchema = Schema.Struct({
-  en: TrimmedString,
-  "zh-Hans": TrimmedString,
-  "zh-Hant": TrimmedString,
-});
-
-export const SiteMediaPayloadSchema = Schema.Struct({
-  imageUrl: TrimmedString.check(
-    Schema.makeFilter((value) => isSafeImageUrl(value), {
-      message:
-        "imageUrl must be a valid relative /images/ or /api/media/ path, or an https:// URL.",
-    }),
-  ),
-  imageKey: Schema.optional(
-    Schema.NullOr(
-      TrimmedString.check(
-        Schema.makeFilter((value) => value.length === 0 || isValidMediaKey(value), {
-          message: "imageKey is not a valid media key.",
-        }),
-      ),
-    ),
-  ),
-  alt: Schema.optional(Schema.NullOr(LocalizedTextSchema)),
-});
 
 function normalizeSiteMediaInput(
   decoded: Schema.Schema.Type<typeof SiteMediaPayloadSchema>,
@@ -125,7 +91,7 @@ export function validateSiteMediaInput(raw: unknown): SiteMediaValidationResult<
 }
 
 export const SiteMediaRecordSchema = createSelectSchema(siteMedia, {
-  alt: Schema.NullOr(Schema.fromJsonString(Schema.NullOr(LocalizedTextSchema))),
+  alt: Schema.NullOr(Schema.fromJsonString(Schema.NullOr(LocalizedTextInputSchema))),
   updatedAt: StoredDateSchema,
 });
 

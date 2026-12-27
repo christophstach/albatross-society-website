@@ -10,6 +10,7 @@ export const zhHans = {
     connecting: "正在登录…",
     back: "返回 Albatross Society",
     unavailable: "管理员登录暂时无法使用，请稍后再试。",
+    tooMany: "登录尝试次数过多，请等一分钟后再试。",
     failed: "登录失败，请重试。",
     loading: "正在加载管理后台…",
     redirecting: "正在跳转至管理员登录页面…",

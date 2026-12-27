@@ -6,12 +6,12 @@ import {
   SAMPLE_JOURNEY,
   SAMPLE_USER,
 } from "../../components/admin/admin-test-fixtures";
-import type { AdminJourneyDto } from "../../components/admin/types";
+import type { AdminJourney } from "@albatross/contracts/schemas";
 import AdminDashboardPage from "./AdminDashboardPage";
 
 describe("AdminDashboardPage", () => {
   it("renders journeys, duplicates a journey as a draft copy, and shows an Edit Copy link", async () => {
-    const duplicatedJourney: AdminJourneyDto = {
+    const duplicatedJourney: AdminJourney = {
       ...SAMPLE_JOURNEY,
       id: "journey-2",
       slug: "across-iberia-copy",

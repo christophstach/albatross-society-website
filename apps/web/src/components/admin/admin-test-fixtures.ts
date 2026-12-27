@@ -1,20 +1,20 @@
 import { ACROSS_IBERIA_JOURNEY } from "../../content/journeys/across-iberia";
 import type {
-  AdminInquiryDto,
-  AdminJourneyDto,
-  AdminMediaAssetDto,
-  AdminSiteMediaSlotDto,
-  AdminUserDto,
-} from "./types";
+  InquiryListItem,
+  AdminJourney,
+  MediaAsset,
+  SiteMediaSlot,
+  AdminUser,
+} from "@albatross/contracts/schemas";
 
-export const SAMPLE_USER: AdminUserDto = {
+export const SAMPLE_USER: AdminUser = {
   id: "user-1",
   email: "admin@albatross-society.com",
   name: "Christoph Stach",
   avatarUrl: null,
 };
 
-export const SAMPLE_JOURNEY: AdminJourneyDto = {
+export const SAMPLE_JOURNEY: AdminJourney = {
   ...ACROSS_IBERIA_JOURNEY,
   id: "journey-1",
   sortOrder: 1,
@@ -22,7 +22,7 @@ export const SAMPLE_JOURNEY: AdminJourneyDto = {
   updatedAt: "2026-12-02T12:00:00.000Z",
 };
 
-export const SAMPLE_INQUIRIES: AdminInquiryDto[] = [
+export const SAMPLE_INQUIRIES: InquiryListItem[] = [
   {
     id: "inq-1",
     name: "Claire Lin",
@@ -47,7 +47,7 @@ export function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-export const SAMPLE_ASSET_1: AdminMediaAssetDto = {
+export const SAMPLE_ASSET_1: MediaAsset = {
   key: "comporta-dunes-1.webp",
   url: "/api/media/comporta-dunes-1.webp",
   contentType: "image/webp",
@@ -56,7 +56,7 @@ export const SAMPLE_ASSET_1: AdminMediaAssetDto = {
   originalName: "comporta-dunes.webp",
 };
 
-export const SAMPLE_ASSET_2: AdminMediaAssetDto = {
+export const SAMPLE_ASSET_2: MediaAsset = {
   key: "valencia-club-2.jpg",
   url: "/api/media/valencia-club-2.jpg",
   contentType: "image/jpeg",
@@ -65,7 +65,7 @@ export const SAMPLE_ASSET_2: AdminMediaAssetDto = {
   originalName: "valencia-club.jpg",
 };
 
-export const SAMPLE_SITE_SLOTS: AdminSiteMediaSlotDto[] = [
+export const SAMPLE_SITE_SLOTS: SiteMediaSlot[] = [
   {
     slot: "home.hero",
     group: "home",

@@ -1,28 +1,7 @@
-import type { Locale } from "../i18n";
+import type { MediaImage, SiteMediaSlotGroup, SiteMediaSlotId } from "@albatross/contracts/schemas";
 
-type LocalizedText = Readonly<Record<Locale, string>>;
-
-export interface MediaImage {
-  readonly url: string;
-  readonly key?: string;
-  readonly alt?: LocalizedText;
-  readonly srcSet?: string;
-}
-
-export type SiteMediaSlotId =
-  | "home.hero"
-  | "home.featured"
-  | "home.pillar.golf"
-  | "home.pillar.culture"
-  | "home.pillar.gastronomy"
-  | "home.pillar.hospitality"
-  | "experiences.golf"
-  | "experiences.culture"
-  | "experiences.gastronomy"
-  | "experiences.hospitality"
-  | "about.editorial";
-
-export type SiteMediaSlotGroup = "home" | "experiences" | "about";
+export { isSafeImageUrl } from "@albatross/contracts/limits";
+export type { MediaImage, SiteMediaSlotGroup, SiteMediaSlotId };
 
 export interface SiteMediaSlotDefinition {
   readonly slot: SiteMediaSlotId;
@@ -164,43 +143,6 @@ const SITE_MEDIA_SLOT_SET: ReadonlySet<string> = new Set(
 
 export function isSiteMediaSlotId(value: string): value is SiteMediaSlotId {
   return SITE_MEDIA_SLOT_SET.has(value);
-}
-
-const MAX_IMAGE_URL_LENGTH = 2048;
-
-export function isSafeImageUrl(url: string): boolean {
-  const trimmed = url.trim();
-  if (trimmed.length === 0 || trimmed.length > MAX_IMAGE_URL_LENGTH) {
-    return false;
-  }
-
-  // Disallow whitespace or ASCII control characters
-  for (let i = 0; i < trimmed.length; i += 1) {
-    const code = trimmed.codePointAt(i) ?? 0;
-    if (code <= 0x20 || code === 0x7f) {
-      return false;
-    }
-  }
-
-  if (trimmed.startsWith("/images/") || trimmed.startsWith("/api/media/")) {
-    if (trimmed.includes("..") || trimmed.includes("\\")) {
-      return false;
-    }
-    return (
-      trimmed.length > (trimmed.startsWith("/images/") ? "/images/".length : "/api/media/".length)
-    );
-  }
-
-  if (trimmed.startsWith("https://")) {
-    try {
-      const parsed = new URL(trimmed);
-      return parsed.protocol === "https:" && parsed.hostname.length > 0;
-    } catch {
-      return false;
-    }
-  }
-
-  return false;
 }
 
 export const RESPONSIVE_MEDIA_WIDTHS = [640, 960, 1200, 1600] as const;

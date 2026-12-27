@@ -17,6 +17,7 @@
 - **Repository Layout:** `pnpm@12` ESM monorepo (`pnpm-workspace.yaml`: `apps/*`, `packages/*`, `infra`):
   - `apps/web` (`@albatross/web`) — primary SolidJS 2 SSR web application + admin workspace + HTTP API
   - `packages/ui` (`@albatross/ui`) — source-only shared design tokens, `@layer` CSS cascade, and UI primitives (`BrandMark`, `Button`, `SectionHeading`)
+  - `packages/contracts` (`@albatross/contracts`) — source-only API contracts shared by server and browser: addresses, limits, `effect/Schema` schemas and the `HttpApi` definition
   - `infra` (`@albatross/infra`) — Alchemy v2 + Effect-TS Cloudflare infrastructure (`infra/alchemy.run.ts`)
 - **UI & SSR:** SolidJS 2 (`solid-js@^2`, `@solidjs/web@^2`), `@solidjs/vite-plugin@^3` in Start mode (`ssr: true`, `middleware: ./src/middleware.ts`, `serverRenderSetup: ./src/server-render-setup.tsx`), and `useHead` from `@solidjs/web` (no `@solidjs/meta`).
 - **Routing:** `@tanstack/solid-router@^2` + `@tanstack/router-plugin` (`target: "solid"`, `autoCodeSplitting: true`, generated `apps/web/src/routeTree.gen.ts`).
@@ -46,9 +47,9 @@
 | `pnpm lint:design`      | `designmd lint --format=markdown DESIGN.md`                                                       | Validate `DESIGN.md` tokens, references, and WCAG contrast           |
 | `pnpm lint:fix`         | `oxlint --type-aware --fix`                                                                       | Auto-fix safe lint issues                                            |
 | `pnpm typecheck`        | `pnpm -r typecheck`                                                                               | Run strict TypeScript 7 + `@effect/tsgo` typechecking                |
-| `pnpm test`             | `pnpm --filter @albatross/web test`                                                               | Run every unit and integration test                                  |
-| `pnpm test:unit`        | `pnpm --filter @albatross/web test:unit`                                                          | Run unit tests: pure logic in Node without jsdom, database or server |
-| `pnpm test:integration` | `pnpm --filter @albatross/web test:integration`                                                   | Run database, route, component, hydration and `axe-core` WCAG tests  |
+| `pnpm test`             | `pnpm -r test`                                                                                    | Run every unit and integration test                                  |
+| `pnpm test:unit`        | `pnpm -r test:unit`                                                                               | Run unit tests: pure logic in Node without jsdom, database or server |
+| `pnpm test:integration` | `pnpm -r test:integration`                                                                        | Run database, route, component, hydration and `axe-core` WCAG tests  |
 | `pnpm check`            | `pnpm format:check && pnpm lint && pnpm lint:design && pnpm typecheck && pnpm test && pnpm build` | Run all formatting, lint, design, typecheck, test, and build gates   |
 
 ## Coding & Architecture Rules
@@ -70,6 +71,19 @@
 - Use `Cloudflare.state()` for remote stages (`State.localState()` in `alchemy dev`), and single-level staging subdomains (`staging.<domain>`) for Free Universal SSL.
 - Generate each D1 migration with `pnpm db:generate --name <name>` and commit its whole folder. Never edit an applied `migration.sql`. Keep `drizzle-orm` and `drizzle-kit` pinned to the same exact version.
 - Never commit secrets or `.env` files to Git, and never expose private secrets via `VITE_*` environment variables.
+
+### API Contracts
+
+To add or change an API operation:
+
+1. Add its method and path to `packages/contracts/src/operations.ts`.
+2. Define its input and response in `packages/contracts/src/schemas/`, and the endpoint with its failures in `packages/contracts/src/api.ts`.
+3. Add the handler to `apps/web/src/server/api/router.ts`. Validate input with the shared schema.
+4. Record its responses in `apps/web/src/server/api/contract.integration.test.ts` with synthetic data, then run `pnpm --filter @albatross/web exec vitest run src/server/api/contract.integration.test.ts -u`. The diff of `packages/contracts/fixtures/responses.json` shows every wire format change.
+5. Run `pnpm --filter @albatross/contracts test`. It checks every recorded response against the contract, and fails for an operation without one.
+6. Call it through `apps/web/src/lib/api/admin.ts` or `public.ts`. Lint rejects `fetch` anywhere else in browser code.
+
+Public pages must not import `@albatross/contracts/schemas` or `api` at runtime, because the Schema runtime adds about 28 KiB of gzip. Import types only, and check responses with `@albatross/contracts/guards`.
 
 ### Token-Based CSS & Fonts
 

@@ -2,7 +2,9 @@ import { isServer } from "@solidjs/web";
 import { Show, createEffect, createMemo, createSignal } from "solid-js";
 import { AdminShell } from "../../../components/admin/AdminShell";
 import { JourneyEditor } from "../../../components/admin/JourneyEditor";
-import type { AdminJourneyDto } from "../../../components/admin/types";
+import type { AdminJourney } from "@albatross/contracts/schemas";
+import { describeAdminFailure } from "../../../lib/api/admin-failure.ts";
+import { adminApi } from "../../../lib/api/admin.ts";
 import { SeoHead } from "../../../lib/SeoHead";
 import { useOptionalNavigate, useOptionalParams } from "../../../lib/router-hooks";
 
@@ -16,7 +18,7 @@ export default function AdminEditJourneyPage(props: AdminEditJourneyPageProps) {
 
   const slug = createMemo(() => props.slug ?? params?.().slug ?? "");
 
-  const [journey, setJourney] = createSignal<AdminJourneyDto | undefined>(undefined);
+  const [journey, setJourney] = createSignal<AdminJourney | undefined>(undefined);
   const [loading, setLoading] = createSignal(true);
   const [errorMessage, setErrorMessage] = createSignal<string | null>(null);
   const [refreshToken, setRefreshToken] = createSignal(0);
@@ -40,48 +42,20 @@ export default function AdminEditJourneyPage(props: AdminEditJourneyPageProps) {
       setErrorMessage(null);
 
       void (async () => {
-        try {
-          const response = await fetch(
-            `/api/admin/journeys/${encodeURIComponent(query.currentSlug)}`,
-            {
-              credentials: "same-origin",
-              headers: { Accept: "application/json" },
-              signal: controller.signal,
-            },
-          );
-
-          if (controller.signal.aborted) {
-            return;
-          }
-
-          if (response.status === 404) {
-            setJourney(undefined);
-            setErrorMessage(`Journey "${query.currentSlug}" was not found.`);
-            return;
-          }
-
-          if (!response.ok) {
-            throw new Error(`Failed to load journey (HTTP ${response.status}).`);
-          }
-
-          const payload = (await response.json()) as { journey?: AdminJourneyDto };
-          if (!payload.journey) {
-            setJourney(undefined);
-            setErrorMessage(`Journey "${query.currentSlug}" was not found.`);
-            return;
-          }
-
-          setJourney(payload.journey);
-        } catch (error) {
-          if (controller.signal.aborted) {
-            return;
-          }
-          setErrorMessage(error instanceof Error ? error.message : "Unable to load journey.");
-        } finally {
-          if (!controller.signal.aborted) {
-            setLoading(false);
-          }
+        const result = await adminApi.getJourney(query.currentSlug, controller.signal);
+        if (controller.signal.aborted) {
+          return;
         }
+
+        if (result.ok) {
+          setJourney(result.data.journey);
+        } else if (result.failure.name === "NotFound") {
+          setJourney(undefined);
+          setErrorMessage(`Journey "${query.currentSlug}" was not found.`);
+        } else {
+          setErrorMessage(describeAdminFailure(result.failure, "load journey"));
+        }
+        setLoading(false);
       })();
 
       return () => {

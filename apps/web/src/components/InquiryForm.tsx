@@ -1,13 +1,15 @@
-import { isServer } from "@solidjs/web";
-import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 import {
   EMAIL_PATTERN,
   MAX_NAME_LENGTH,
   MAX_EMAIL_LENGTH,
   MAX_MESSAGE_LENGTH,
-} from "../content/inquiry";
+} from "@albatross/contracts/limits";
+import { isServer } from "@solidjs/web";
+import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 import { getLocalizedText } from "../content/journeys";
 import { useI18n } from "../i18n";
+import { publicApi } from "../lib/api/public.ts";
+import type { ApiFailure } from "../lib/api/request.ts";
 import { usePublishedJourneys } from "../lib/journeysStore";
 import { useOptionalLocation, useReplaceSearchParam } from "../lib/router-hooks";
 
@@ -40,18 +42,12 @@ export interface InquiryFormProps {
   readonly initialJourney?: string;
 }
 
-function submitErrorKey(status: number) {
-  switch (status) {
-    case 400:
-      // The form already checks every visible field, so a spam check failed, usually timing.
-      return "inquiry.errorTooSoon";
-    case 413:
-      return "inquiry.errorTooLarge";
-    case 429:
-      return "inquiry.errorTooMany";
-    default:
-      return "inquiry.errorSubmitFailed";
-  }
+function submitErrorKey({ name }: ApiFailure) {
+  // The form already checks every visible field, so a spam check failed, usually timing.
+  if (name === "InvalidInput") return "inquiry.errorTooSoon";
+  if (name === "PayloadTooLarge") return "inquiry.errorTooLarge";
+  if (name === "RateLimited") return "inquiry.errorTooMany";
+  return "inquiry.errorSubmitFailed";
 }
 
 function resolveJourneySelection(
@@ -198,37 +194,20 @@ export function InquiryForm(props: InquiryFormProps) {
 
     setSubmitting(true);
 
-    try {
-      const response = await fetch("/api/inquiries", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          name: trimmedName,
-          email: trimmedEmail,
-          journeySlug,
-          groupSize: party(),
-          preferredSeason: season(),
-          message: submittedMessage,
-          locale: locale(),
-          website: honeypotRef?.value ?? "",
-          elapsedMs: Math.floor(performance.now() - formShownAt),
-        }),
-      });
-
-      if (!response.ok) {
-        setSubmitError(t(submitErrorKey(response.status)));
-        return;
-      }
-
-      setSubmitted(true);
-    } catch {
-      setSubmitError(t("inquiry.errorSubmitFailed"));
-    } finally {
-      setSubmitting(false);
-    }
+    const result = await publicApi.createInquiry({
+      name: trimmedName,
+      email: trimmedEmail,
+      journeySlug,
+      groupSize: party(),
+      preferredSeason: season(),
+      message: submittedMessage,
+      locale: locale(),
+      website: honeypotRef?.value ?? "",
+      elapsedMs: Math.floor(performance.now() - formShownAt),
+    });
+    setSubmitting(false);
+    if (result.ok) setSubmitted(true);
+    else setSubmitError(t(submitErrorKey(result.failure)));
   };
 
   const handleReset = () => {

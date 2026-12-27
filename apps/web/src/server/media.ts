@@ -1,6 +1,9 @@
-import { isValidMediaKey } from "../content/mediaKey";
-export { isValidMediaKey };
+import { isValidMediaKey } from "@albatross/contracts/limits";
+import type { MediaAsset } from "@albatross/contracts/schemas";
 import type { R2Bucket } from "@cloudflare/workers-types";
+
+export { isValidMediaKey };
+export type { MediaAsset };
 
 export const MAX_MEDIA_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 
@@ -27,15 +30,6 @@ const EXTENSION_TO_MIME: Readonly<Record<string, AllowedMediaMimeType>> = {
   png: "image/png",
   avif: "image/avif",
 };
-
-export interface MediaAsset {
-  readonly key: string;
-  readonly url: string;
-  readonly contentType: string;
-  readonly size: number;
-  readonly uploadedAt: string;
-  readonly originalName?: string;
-}
 
 export interface MediaObjectResult {
   readonly key: string;

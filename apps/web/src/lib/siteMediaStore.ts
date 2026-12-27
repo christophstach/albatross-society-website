@@ -1,3 +1,4 @@
+import { isMediaImage } from "@albatross/contracts/guards";
 import { isServer } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, type Accessor } from "solid-js";
 import {
@@ -8,6 +9,7 @@ import {
   type SiteMediaSlotId,
 } from "../content/media";
 import type { Locale } from "../i18n";
+import { publicApi } from "./api/public.ts";
 
 export type SiteMediaMap = Readonly<Record<SiteMediaSlotId, MediaImage>>;
 
@@ -18,104 +20,30 @@ let hasFetched = false;
 // Raised by the test reset, so a response requested before it is ignored.
 let generation = 0;
 
-function sanitizeLocalizedAlt(value: unknown): MediaImage["alt"] {
-  if (!value || typeof value !== "object") {
-    return undefined;
+/** The default stays wherever a slot is unknown, unreadable or points to an unsafe address. */
+function mergeSlots(slots: Readonly<Record<string, unknown>>): SiteMediaMap {
+  const merged: Record<SiteMediaSlotId, MediaImage> = { ...DEFAULT_SITE_MEDIA };
+  for (const [slot, image] of Object.entries(slots)) {
+    if (isSiteMediaSlotId(slot) && isMediaImage(image) && isSafeImageUrl(image.url)) {
+      merged[slot] = image;
+    }
   }
-
-  const record = value as Record<string, unknown>;
-  const en = typeof record.en === "string" ? record.en.trim() : "";
-  const zhHans = typeof record["zh-Hans"] === "string" ? record["zh-Hans"].trim() : "";
-  const zhHant = typeof record["zh-Hant"] === "string" ? record["zh-Hant"].trim() : "";
-
-  if (!en && !zhHans && !zhHant) {
-    return undefined;
-  }
-
-  return {
-    en,
-    "zh-Hans": zhHans,
-    "zh-Hant": zhHant,
-  };
-}
-
-function sanitizeMediaImage(value: unknown): MediaImage | undefined {
-  if (!value || typeof value !== "object") {
-    return undefined;
-  }
-
-  const record = value as Record<string, unknown>;
-  if (typeof record.url !== "string") {
-    return undefined;
-  }
-
-  const url = record.url.trim();
-  if (!isSafeImageUrl(url)) {
-    return undefined;
-  }
-
-  const key =
-    typeof record.key === "string" && record.key.trim().length > 0 ? record.key.trim() : undefined;
-  const srcSet =
-    typeof record.srcSet === "string" && record.srcSet.trim().length > 0
-      ? record.srcSet.trim()
-      : undefined;
-  const alt = sanitizeLocalizedAlt(record.alt);
-
-  return {
-    url,
-    ...(key !== undefined ? { key } : {}),
-    ...(alt !== undefined ? { alt } : {}),
-    ...(srcSet !== undefined ? { srcSet } : {}),
-  };
+  return merged;
 }
 
 function ensureSiteMediaLoaded(): void {
-  if (
-    isServer ||
-    typeof window === "undefined" ||
-    typeof fetch !== "function" ||
-    hasFetched ||
-    inFlightRequest !== null
-  ) {
+  if (isServer || typeof window === "undefined" || hasFetched || inFlightRequest !== null) {
     return;
   }
 
   const started = generation;
   inFlightRequest = (async () => {
     try {
-      const response = await fetch("/api/site-media", {
-        headers: { Accept: "application/json" },
-      });
-
-      if (!response.ok) {
-        return;
-      }
-
-      const payload = (await response.json()) as { slots?: Record<string, unknown> };
-      if (started !== generation) return;
-      if (payload.slots && typeof payload.slots === "object") {
-        const next: Record<SiteMediaSlotId, MediaImage> = { ...DEFAULT_SITE_MEDIA };
-        let hasUpdates = false;
-
-        for (const [slot, candidate] of Object.entries(payload.slots)) {
-          if (!isSiteMediaSlotId(slot)) {
-            continue;
-          }
-          const sanitized = sanitizeMediaImage(candidate);
-          if (sanitized) {
-            next[slot] = sanitized;
-            hasUpdates = true;
-          }
-        }
-
-        if (hasUpdates) {
-          setCachedSiteMedia(next);
-        }
-      }
+      const result = await publicApi.getSiteMedia();
+      // Keep the default images when offline, or when the response breaks the contract.
+      if (!result.ok || started !== generation) return;
+      setCachedSiteMedia(mergeSlots(result.data.slots));
       hasFetched = true;
-    } catch {
-      // Keep static fallback media when offline or in tests.
     } finally {
       if (started === generation) inFlightRequest = null;
     }

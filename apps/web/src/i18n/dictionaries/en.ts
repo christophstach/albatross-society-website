@@ -8,6 +8,7 @@ export const en = {
     connecting: "Signing in…",
     back: "Return to Albatross Society",
     unavailable: "Admin sign-in is temporarily unavailable. Please try again later.",
+    tooMany: "Too many sign-in attempts. Please wait a minute, then try again.",
     failed: "Unable to sign in. Please try again.",
     loading: "Loading admin workspace…",
     redirecting: "Redirecting to admin sign-in…",

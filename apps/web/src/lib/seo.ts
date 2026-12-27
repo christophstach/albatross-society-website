@@ -1,4 +1,4 @@
-import { isValidMediaKey } from "../content/mediaKey";
+import { isValidMediaKey } from "@albatross/contracts/limits";
 import { DEFAULT_LOCALE, getAlternatePaths, localizePath, type Locale } from "../i18n";
 
 function readEnvString(key: "VITE_SITE_NAME" | "VITE_SITE_URL"): string | undefined {

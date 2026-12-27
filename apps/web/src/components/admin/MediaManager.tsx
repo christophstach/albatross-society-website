@@ -1,8 +1,10 @@
 import { isServer } from "@solidjs/web";
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 import type { MediaImage, SiteMediaSlotGroup, SiteMediaSlotId } from "../../content/media";
+import { describeAdminFailure } from "../../lib/api/admin-failure.ts";
+import { adminApi } from "../../lib/api/admin.ts";
 import { ImageUploadField } from "./ImageUploadField";
-import type { AdminMediaAssetDto, AdminSiteMediaSlotDto } from "./types";
+import type { MediaAsset, SiteMediaSlot } from "@albatross/contracts/schemas";
 
 const ACCEPTED_IMAGE_TYPES = "image/webp,image/jpeg,image/png,image/avif";
 
@@ -28,15 +30,6 @@ const SITE_MEDIA_GROUPS: readonly {
   },
 ];
 
-async function extractErrorMessage(response: Response, fallback: string): Promise<string> {
-  try {
-    const body = (await response.json()) as { error?: string; message?: string };
-    return body.error ?? body.message ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
-
 function formatFileSize(bytes: number): string {
   const intFmt = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
   const decFmt = new Intl.NumberFormat(undefined, {
@@ -57,9 +50,9 @@ function formatFileSize(bytes: number): string {
 }
 
 interface SiteMediaSlotCardProps {
-  readonly slot: AdminSiteMediaSlotDto;
-  readonly onUpdated: (slot: AdminSiteMediaSlotDto) => void;
-  readonly onAssetUploaded: (asset: AdminMediaAssetDto) => void;
+  readonly slot: SiteMediaSlot;
+  readonly onUpdated: (slot: SiteMediaSlot) => void;
+  readonly onAssetUploaded: (asset: MediaAsset) => void;
 }
 
 function SiteMediaSlotCard(props: SiteMediaSlotCardProps) {
@@ -88,40 +81,19 @@ function SiteMediaSlotCard(props: SiteMediaSlotCardProps) {
     setStatusMessage(null);
     setErrorMessage(null);
 
-    try {
-      const response = await fetch(`/api/admin/site-media/${encodeURIComponent(props.slot.slot)}`, {
-        method: "PUT",
-        credentials: "same-origin",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          imageUrl,
-          imageKey: current?.key ?? null,
-          alt: current?.alt ?? null,
-        }),
-      });
-
-      if (!response.ok) {
-        const message = await extractErrorMessage(
-          response,
-          `Failed to save slot (HTTP ${response.status}).`,
-        );
-        setErrorMessage(message);
-        return;
-      }
-
-      const data = (await response.json()) as { slot?: AdminSiteMediaSlotDto };
-      if (data.slot) {
-        props.onUpdated(data.slot);
-      }
-      setStatusMessage("Slot image saved.");
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Unable to save slot image.");
-    } finally {
-      setSaving(false);
+    const result = await adminApi.updateSiteMedia(props.slot.slot, {
+      imageUrl,
+      imageKey: current?.key ?? null,
+      alt: current?.alt ?? null,
+    });
+    setSaving(false);
+    if (!result.ok) {
+      setErrorMessage(describeAdminFailure(result.failure, "save slot image"));
+      return;
     }
+
+    props.onUpdated(result.data.slot);
+    setStatusMessage("Slot image saved.");
   };
 
   const handleReset = async (): Promise<void> => {
@@ -133,33 +105,16 @@ function SiteMediaSlotCard(props: SiteMediaSlotCardProps) {
     setStatusMessage(null);
     setErrorMessage(null);
 
-    try {
-      const response = await fetch(`/api/admin/site-media/${encodeURIComponent(props.slot.slot)}`, {
-        method: "DELETE",
-        credentials: "same-origin",
-        headers: { Accept: "application/json" },
-      });
-
-      if (!response.ok) {
-        const message = await extractErrorMessage(
-          response,
-          `Failed to reset slot (HTTP ${response.status}).`,
-        );
-        setErrorMessage(message);
-        return;
-      }
-
-      const data = (await response.json()) as { slot?: AdminSiteMediaSlotDto };
-      if (data.slot) {
-        props.onUpdated(data.slot);
-      }
-      setConfirmReset(false);
-      setStatusMessage("Slot reset to default image.");
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Unable to reset slot image.");
-    } finally {
-      setResetting(false);
+    const result = await adminApi.resetSiteMedia(props.slot.slot);
+    setResetting(false);
+    if (!result.ok) {
+      setErrorMessage(describeAdminFailure(result.failure, "reset slot image"));
+      return;
     }
+
+    props.onUpdated(result.data.slot);
+    setConfirmReset(false);
+    setStatusMessage("Slot reset to default image.");
   };
 
   return (
@@ -269,12 +224,12 @@ export function MediaManager() {
   let libraryFileInputRef: HTMLInputElement | undefined;
 
   // Site media state
-  const [slots, setSlots] = createSignal<readonly AdminSiteMediaSlotDto[]>([]);
+  const [slots, setSlots] = createSignal<readonly SiteMediaSlot[]>([]);
   const [slotsLoading, setSlotsLoading] = createSignal(true);
   const [slotsError, setSlotsError] = createSignal<string | null>(null);
 
   // Media library state
-  const [assets, setAssets] = createSignal<readonly AdminMediaAssetDto[]>([]);
+  const [assets, setAssets] = createSignal<readonly MediaAsset[]>([]);
   const [libraryLoading, setLibraryLoading] = createSignal(true);
   const [libraryError, setLibraryError] = createSignal<string | null>(null);
   const [libraryStatus, setLibraryStatus] = createSignal<string | null>(null);
@@ -284,7 +239,7 @@ export function MediaManager() {
   const [copiedKey, setCopiedKey] = createSignal<string | null>(null);
 
   const slotMap = createMemo(() => {
-    const map = new Map<SiteMediaSlotId, AdminSiteMediaSlotDto>();
+    const map = new Map<SiteMediaSlotId, SiteMediaSlot>();
     for (const slot of slots()) {
       map.set(slot.slot, slot);
     }
@@ -307,56 +262,20 @@ export function MediaManager() {
     setSlotsLoading(true);
     setSlotsError(null);
 
-    try {
-      const response = await fetch("/api/admin/site-media", {
-        credentials: "same-origin",
-        headers: { Accept: "application/json" },
-      });
-
-      if (!response.ok) {
-        const message = await extractErrorMessage(
-          response,
-          `Failed to load site images (HTTP ${response.status}).`,
-        );
-        setSlotsError(message);
-        return;
-      }
-
-      const data = (await response.json()) as { slots?: AdminSiteMediaSlotDto[] };
-      setSlots(data.slots ?? []);
-    } catch (error) {
-      setSlotsError(error instanceof Error ? error.message : "Unable to load site images.");
-    } finally {
-      setSlotsLoading(false);
-    }
+    const result = await adminApi.listSiteMedia();
+    setSlotsLoading(false);
+    if (result.ok) setSlots(result.data.slots);
+    else setSlotsError(describeAdminFailure(result.failure, "load site images"));
   };
 
   const loadMediaLibrary = async (): Promise<void> => {
     setLibraryLoading(true);
     setLibraryError(null);
 
-    try {
-      const response = await fetch("/api/admin/media", {
-        credentials: "same-origin",
-        headers: { Accept: "application/json" },
-      });
-
-      if (!response.ok) {
-        const message = await extractErrorMessage(
-          response,
-          `Failed to load media library (HTTP ${response.status}).`,
-        );
-        setLibraryError(message);
-        return;
-      }
-
-      const data = (await response.json()) as { assets?: AdminMediaAssetDto[] };
-      setAssets(data.assets ?? []);
-    } catch (error) {
-      setLibraryError(error instanceof Error ? error.message : "Unable to load media library.");
-    } finally {
-      setLibraryLoading(false);
-    }
+    const result = await adminApi.listMedia();
+    setLibraryLoading(false);
+    if (result.ok) setAssets(result.data.assets);
+    else setLibraryError(describeAdminFailure(result.failure, "load media library"));
   };
 
   createEffect(
@@ -370,11 +289,11 @@ export function MediaManager() {
     },
   );
 
-  const handleSlotUpdated = (updated: AdminSiteMediaSlotDto): void => {
+  const handleSlotUpdated = (updated: SiteMediaSlot): void => {
     setSlots((prev) => prev.map((entry) => (entry.slot === updated.slot ? updated : entry)));
   };
 
-  const handleAssetPrepend = (asset: AdminMediaAssetDto): void => {
+  const handleAssetPrepend = (asset: MediaAsset): void => {
     setAssets((prev) => [asset, ...prev.filter((entry) => entry.key !== asset.key)]);
   };
 
@@ -389,40 +308,17 @@ export function MediaManager() {
     setLibraryError(null);
     setLibraryStatus(null);
 
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const response = await fetch("/api/admin/media", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { Accept: "application/json" },
-        body: formData,
-      });
-
-      if (!response.ok) {
-        const message = await extractErrorMessage(
-          response,
-          `Upload failed (HTTP ${response.status}).`,
-        );
-        setLibraryError(message);
-        return;
-      }
-
-      const data = (await response.json()) as { asset?: AdminMediaAssetDto };
-      if (!data.asset) {
-        setLibraryError("Upload succeeded but server returned no asset metadata.");
-        return;
-      }
-
-      handleAssetPrepend(data.asset);
-      setLibraryStatus(`Uploaded ${data.asset.originalName ?? data.asset.key} to media library.`);
-    } catch (error) {
-      setLibraryError(error instanceof Error ? error.message : "Unable to upload image.");
-    } finally {
-      input.value = "";
-      setUploadingAsset(false);
+    const result = await adminApi.uploadMedia(file);
+    input.value = "";
+    setUploadingAsset(false);
+    if (!result.ok) {
+      setLibraryError(describeAdminFailure(result.failure, "upload image"));
+      return;
     }
+
+    const { asset } = result.data;
+    handleAssetPrepend(asset);
+    setLibraryStatus(`Uploaded ${asset.originalName ?? asset.key} to media library.`);
   };
 
   const handleDeleteAsset = async (key: string): Promise<void> => {
@@ -434,33 +330,19 @@ export function MediaManager() {
     setLibraryError(null);
     setLibraryStatus(null);
 
-    try {
-      const response = await fetch(`/api/admin/media/${encodeURIComponent(key)}`, {
-        method: "DELETE",
-        credentials: "same-origin",
-        headers: { Accept: "application/json" },
-      });
-
-      if (!response.ok) {
-        const message = await extractErrorMessage(
-          response,
-          `Failed to delete asset (HTTP ${response.status}).`,
-        );
-        setLibraryError(message);
-        return;
-      }
-
-      setAssets((prev) => prev.filter((entry) => entry.key !== key));
-      setConfirmDeleteKey(null);
-      setLibraryStatus(`Deleted ${key} from media library.`);
-    } catch (error) {
-      setLibraryError(error instanceof Error ? error.message : "Unable to delete asset.");
-    } finally {
-      setDeletingKey(null);
+    const result = await adminApi.deleteMedia(key);
+    setDeletingKey(null);
+    if (!result.ok) {
+      setLibraryError(describeAdminFailure(result.failure, "delete asset"));
+      return;
     }
+
+    setAssets((prev) => prev.filter((entry) => entry.key !== key));
+    setConfirmDeleteKey(null);
+    setLibraryStatus(`Deleted ${key} from media library.`);
   };
 
-  const handleCopyUrl = async (asset: AdminMediaAssetDto): Promise<void> => {
+  const handleCopyUrl = async (asset: MediaAsset): Promise<void> => {
     try {
       if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(asset.url);

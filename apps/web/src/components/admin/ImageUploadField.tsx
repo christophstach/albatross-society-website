@@ -2,7 +2,9 @@ import { For, Show, createMemo, createSignal, createUniqueId } from "solid-js";
 import type { LocalizedText } from "../../content/journeys/types";
 import type { MediaImage } from "../../content/media";
 import type { Locale } from "../../i18n";
-import type { AdminMediaAssetDto } from "./types";
+import { describeAdminFailure } from "../../lib/api/admin-failure.ts";
+import { adminApi } from "../../lib/api/admin.ts";
+import type { MediaAsset } from "@albatross/contracts/schemas";
 
 export interface ImageUploadFieldProps {
   readonly value: MediaImage | undefined;
@@ -14,7 +16,7 @@ export interface ImageUploadFieldProps {
   readonly showReset?: boolean;
   readonly onReset?: () => void;
   readonly disabled?: boolean;
-  readonly onUploaded?: (asset: AdminMediaAssetDto) => void;
+  readonly onUploaded?: (asset: MediaAsset) => void;
 }
 
 const ACCEPTED_IMAGE_TYPES = "image/webp,image/jpeg,image/png,image/avif";
@@ -24,15 +26,6 @@ const ALT_LOCALES: readonly { readonly locale: Locale; readonly label: string }[
   { locale: "zh-Hans", label: "简体中文" },
   { locale: "zh-Hant", label: "繁體中文" },
 ];
-
-async function extractErrorMessage(response: Response, fallback: string): Promise<string> {
-  try {
-    const body = (await response.json()) as { error?: string; message?: string };
-    return body.error ?? body.message ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
 
 function formatFileSize(bytes: number): string {
   const intFmt = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
@@ -75,7 +68,7 @@ export function ImageUploadField(props: ImageUploadFieldProps) {
   const [libraryOpen, setLibraryOpen] = createSignal(false);
   const [libraryLoading, setLibraryLoading] = createSignal(false);
   const [libraryError, setLibraryError] = createSignal<string | null>(null);
-  const [libraryAssets, setLibraryAssets] = createSignal<readonly AdminMediaAssetDto[]>([]);
+  const [libraryAssets, setLibraryAssets] = createSignal<readonly MediaAsset[]>([]);
 
   const previewUrl = createMemo(() => props.value?.url?.trim() || props.fallbackPreviewUrl || "");
   const isShowingFallback = createMemo(
@@ -87,28 +80,10 @@ export function ImageUploadField(props: ImageUploadFieldProps) {
     setLibraryLoading(true);
     setLibraryError(null);
 
-    try {
-      const response = await fetch("/api/admin/media", {
-        credentials: "same-origin",
-        headers: { Accept: "application/json" },
-      });
-
-      if (!response.ok) {
-        const message = await extractErrorMessage(
-          response,
-          `Failed to load media library (HTTP ${response.status}).`,
-        );
-        setLibraryError(message);
-        return;
-      }
-
-      const data = (await response.json()) as { assets?: AdminMediaAssetDto[] };
-      setLibraryAssets(data.assets ?? []);
-    } catch (error) {
-      setLibraryError(error instanceof Error ? error.message : "Unable to load media library.");
-    } finally {
-      setLibraryLoading(false);
-    }
+    const result = await adminApi.listMedia();
+    setLibraryLoading(false);
+    if (result.ok) setLibraryAssets(result.data.assets);
+    else setLibraryError(describeAdminFailure(result.failure, "load media library"));
   };
 
   const handleToggleLibrary = (): void => {
@@ -119,7 +94,7 @@ export function ImageUploadField(props: ImageUploadFieldProps) {
     }
   };
 
-  const handleSelectAsset = (asset: AdminMediaAssetDto): void => {
+  const handleSelectAsset = (asset: MediaAsset): void => {
     const existingAlt = normalizeAlt(props.value?.alt);
     props.onChange({
       url: asset.url,
@@ -142,47 +117,24 @@ export function ImageUploadField(props: ImageUploadFieldProps) {
     setUploadError(null);
     setUploadNotice(null);
 
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const response = await fetch("/api/admin/media", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { Accept: "application/json" },
-        body: formData,
-      });
-
-      if (!response.ok) {
-        const message = await extractErrorMessage(
-          response,
-          `Upload failed (HTTP ${response.status}).`,
-        );
-        setUploadError(message);
-        return;
-      }
-
-      const data = (await response.json()) as { asset?: AdminMediaAssetDto };
-      if (!data.asset) {
-        setUploadError("Upload succeeded but server returned no asset metadata.");
-        return;
-      }
-
-      const existingAlt = normalizeAlt(props.value?.alt);
-      props.onChange({
-        url: data.asset.url,
-        key: data.asset.key,
-        ...(existingAlt ? { alt: existingAlt } : {}),
-      });
-      setLibraryAssets((prev) => [data.asset!, ...prev.filter((a) => a.key !== data.asset!.key)]);
-      setUploadNotice(`Uploaded ${data.asset.originalName ?? data.asset.key}.`);
-      props.onUploaded?.(data.asset);
-    } catch (error) {
-      setUploadError(error instanceof Error ? error.message : "Unable to upload image.");
-    } finally {
-      input.value = "";
-      setUploading(false);
+    const result = await adminApi.uploadMedia(file);
+    input.value = "";
+    setUploading(false);
+    if (!result.ok) {
+      setUploadError(describeAdminFailure(result.failure, "upload image"));
+      return;
     }
+
+    const { asset } = result.data;
+    const existingAlt = normalizeAlt(props.value?.alt);
+    props.onChange({
+      url: asset.url,
+      key: asset.key,
+      ...(existingAlt ? { alt: existingAlt } : {}),
+    });
+    setLibraryAssets((prev) => [asset, ...prev.filter((entry) => entry.key !== asset.key)]);
+    setUploadNotice(`Uploaded ${asset.originalName ?? asset.key}.`);
+    props.onUploaded?.(asset);
   };
 
   const handleUrlInput = (nextUrl: string): void => {

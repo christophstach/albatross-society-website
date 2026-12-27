@@ -1,3 +1,13 @@
+import {
+  JourneyInclusionPayloadSchema,
+  JourneyMapPayloadSchema,
+  JourneyPayloadSchema,
+  JourneyStopPayloadSchema,
+  LocalizedTextInputSchema,
+  MediaImagePayloadSchema,
+  TrimmedString,
+  type AdminJourney,
+} from "@albatross/contracts/schemas";
 import { and, asc, eq, ne } from "drizzle-orm";
 import { createSelectSchema } from "drizzle-orm/effect-schema";
 import * as Context from "effect/Context";
@@ -17,7 +27,6 @@ import {
   type LocalizedText,
 } from "../content/journeys/index.ts";
 import type { JourneyMapCoordinateLabel, MediaImage } from "../content/journeys/types.ts";
-import { isSafeImageUrl } from "../content/media.ts";
 import type { AppDb } from "../db/client.ts";
 import { journeys } from "../db/schema.ts";
 import { ensureSeededJourneys } from "../db/seed.ts";
@@ -27,15 +36,9 @@ import {
   ValidationError,
   validationErrorFromSchema,
 } from "./errors.ts";
-import { isValidMediaKey } from "./media.ts";
 import { recordColumns, recordDecoder, repositoryEffect, StoredDateSchema } from "./records.ts";
 
-export interface JourneyRecord extends Journey {
-  readonly id: string;
-  readonly sortOrder: number;
-  readonly createdAt: string;
-  readonly updatedAt: string;
-}
+export type JourneyRecord = AdminJourney;
 
 export interface JourneyInput extends Journey {
   readonly sortOrder: number;
@@ -45,154 +48,7 @@ export type ValidationResult<T> =
   | { readonly ok: true; readonly data: T }
   | { readonly ok: false; readonly error: string };
 
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const MIN_SLUG_LENGTH = 2;
-const MAX_SLUG_LENGTH = 80;
-
-const TrimmedString = Schema.String.pipe(Schema.decodeTo(Schema.Trim));
-const NonEmptyTrimmedString = TrimmedString.check(Schema.isMinLength(1));
-
-export const JourneyStatusSchema = Schema.Literals(["draft", "published", "coming-soon"]);
-export const LabelAnchorSchema = Schema.Literals(["start", "middle", "end"]);
-
-export const LocalizedTextSchema = Schema.Struct({
-  en: TrimmedString,
-  "zh-Hans": TrimmedString,
-  "zh-Hant": TrimmedString,
-});
-
-export const MediaImagePayloadSchema = Schema.Struct({
-  url: TrimmedString.check(
-    Schema.makeFilter((value) => isSafeImageUrl(value), {
-      message: "url must be a valid relative /images/ or /api/media/ path, or an https:// URL.",
-    }),
-  ),
-  key: Schema.optional(
-    Schema.NullOr(
-      TrimmedString.check(
-        Schema.makeFilter((value) => value.length === 0 || isValidMediaKey(value), {
-          message: "key is not a valid media key.",
-        }),
-      ),
-    ),
-  ),
-  alt: Schema.optional(Schema.NullOr(LocalizedTextSchema)),
-  srcSet: Schema.optional(Schema.NullOr(TrimmedString)),
-});
-
-const OptionalMediaImagePayloadSchema = Schema.optional(Schema.NullOr(MediaImagePayloadSchema));
-
-export const JourneyStopPayloadSchema = Schema.Struct({
-  id: NonEmptyTrimmedString,
-  number: LocalizedTextSchema,
-  region: LocalizedTextSchema,
-  title: LocalizedTextSchema,
-  summary: LocalizedTextSchema,
-  golf: LocalizedTextSchema,
-  culture: LocalizedTextSchema,
-  stay: LocalizedTextSchema,
-  image: OptionalMediaImagePayloadSchema,
-});
-
-export const JourneyInclusionPayloadSchema = Schema.Struct({
-  id: NonEmptyTrimmedString,
-  title: LocalizedTextSchema,
-  body: LocalizedTextSchema,
-});
-
-export const JourneyMapCoordinateLabelPayloadSchema = Schema.Struct({
-  x: Schema.Finite,
-  y: Schema.Finite,
-  text: Schema.String,
-  anchor: Schema.optionalKey(LabelAnchorSchema),
-});
-
-export const JourneyMapStopPayloadSchema = Schema.Struct({
-  stopId: NonEmptyTrimmedString,
-  x: Schema.Finite,
-  y: Schema.Finite,
-  labelX: Schema.Finite,
-  labelY: Schema.Finite,
-  labelAnchor: LabelAnchorSchema,
-  progress: Schema.Finite,
-});
-
-export const JourneyMapPayloadSchema = Schema.Struct({
-  viewBox: NonEmptyTrimmedString,
-  landmassPath: TrimmedString,
-  islandPaths: Schema.optionalKey(Schema.Array(TrimmedString)),
-  borderPaths: Schema.Array(TrimmedString),
-  coordinateLabels: Schema.optionalKey(Schema.Array(JourneyMapCoordinateLabelPayloadSchema)),
-  routeCurvePath: TrimmedString,
-  routeLength: Schema.Finite.check(
-    Schema.isGreaterThanOrEqualTo(0, {
-      message: "map.routeLength must be a non-negative finite number.",
-    }),
-  ),
-  stops: Schema.Array(JourneyMapStopPayloadSchema),
-  ariaLabel: LocalizedTextSchema,
-});
-
-export const JourneyPayloadSchema = Schema.Struct({
-  slug: TrimmedString.check(
-    Schema.isMinLength(MIN_SLUG_LENGTH, {
-      message:
-        "slug must be 2–80 characters of lowercase alphanumeric segments separated by hyphens.",
-    }),
-    Schema.isMaxLength(MAX_SLUG_LENGTH, {
-      message:
-        "slug must be 2–80 characters of lowercase alphanumeric segments separated by hyphens.",
-    }),
-    Schema.isPattern(SLUG_PATTERN, {
-      message:
-        "slug must be 2–80 characters of lowercase alphanumeric segments separated by hyphens.",
-    }),
-  ),
-  status: JourneyStatusSchema,
-  featured: Schema.Boolean,
-  sortOrder: Schema.Int,
-  region: LocalizedTextSchema,
-  duration: LocalizedTextSchema,
-  season: LocalizedTextSchema,
-  groupSize: LocalizedTextSchema,
-  eyebrow: LocalizedTextSchema,
-  title: LocalizedTextSchema,
-  subtitle: LocalizedTextSchema,
-  summary: LocalizedTextSchema,
-  mapEyebrow: LocalizedTextSchema,
-  mapHeading: LocalizedTextSchema,
-  mapIntro: LocalizedTextSchema,
-  metaTitle: LocalizedTextSchema,
-  metaDescription: LocalizedTextSchema,
-  touristTypes: Schema.Array(TrimmedString),
-  stops: Schema.Array(JourneyStopPayloadSchema),
-  inclusions: Schema.Array(JourneyInclusionPayloadSchema),
-  map: JourneyMapPayloadSchema,
-  coverImage: OptionalMediaImagePayloadSchema,
-}).check(
-  Schema.makeFilter(
-    (value) =>
-      value.status !== "draft" ||
-      value.title.en.length > 0 ||
-      value.title["zh-Hans"].length > 0 ||
-      value.title["zh-Hant"].length > 0,
-    {
-      message: "title must be non-empty in at least one locale (en, zh-Hans, or zh-Hant).",
-    },
-  ),
-  Schema.makeFilter(
-    (value) =>
-      value.status === "draft" ||
-      (value.title.en.length > 0 &&
-        value.title["zh-Hans"].length > 0 &&
-        value.title["zh-Hant"].length > 0),
-    {
-      message: "title must be non-empty in en, zh-Hans, and zh-Hant.",
-    },
-  ),
-);
-
-const StoredText = Schema.fromJsonString(LocalizedTextSchema);
+const StoredText = Schema.fromJsonString(LocalizedTextInputSchema);
 
 export const JourneyRecordSchema = createSelectSchema(journeys, {
   region: StoredText,

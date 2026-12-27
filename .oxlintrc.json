@@ -67,6 +67,24 @@
   },
   "overrides": [
     {
+      "files": ["apps/web/src/**/*.ts", "apps/web/src/**/*.tsx"],
+      "excludeFiles": ["apps/web/src/server/**", "**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "fetch",
+            "message": "Call the API through apps/web/src/lib/api, which checks every response."
+          }
+        ],
+        "no-restricted-properties": [
+          "error",
+          { "object": "window", "property": "fetch", "message": "Use apps/web/src/lib/api." },
+          { "object": "globalThis", "property": "fetch", "message": "Use apps/web/src/lib/api." }
+        ]
+      }
+    },
+    {
       "files": ["**/*.mjs", "**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],
       "rules": {
         "typescript/no-base-to-string": "off",

@@ -1,6 +1,9 @@
-export const SUPPORTED_LOCALES = ["en", "zh-Hans", "zh-Hant"] as const;
+import { LOCALES } from "@albatross/contracts/limits";
+import type { Locale } from "@albatross/contracts/schemas";
 
-export type Locale = (typeof SUPPORTED_LOCALES)[number];
+export const SUPPORTED_LOCALES = LOCALES;
+
+export type { Locale };
 
 export const DEFAULT_LOCALE: Locale = "en";
 

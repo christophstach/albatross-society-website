@@ -1,13 +1,14 @@
+import { MAX_SLUG_LENGTH } from "@albatross/contracts/limits";
+import type { AdminJourney, InquiryListItem } from "@albatross/contracts/schemas";
 import { isServer } from "@solidjs/web";
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 import { AdminShell } from "../../components/admin/AdminShell";
-import type { AdminInquiryDto, AdminJourneyDto } from "../../components/admin/types";
 import { useI18n } from "../../i18n";
+import { describeAdminFailure } from "../../lib/api/admin-failure.ts";
+import { adminApi } from "../../lib/api/admin.ts";
 import { SeoHead } from "../../lib/SeoHead";
 
-const MAX_SLUG_LENGTH = 80;
-
-function formatStatusLabel(status: AdminJourneyDto["status"]): string {
+function formatStatusLabel(status: AdminJourney["status"]): string {
   if (status === "coming-soon") {
     return "Coming Soon";
   }
@@ -36,19 +37,10 @@ function buildUniqueCopySlug(baseSlug: string, existingSlugs: ReadonlySet<string
   return buildCandidate(`-copy-${Date.now().toString(36)}`);
 }
 
-async function extractErrorMessage(response: Response, fallback: string): Promise<string> {
-  try {
-    const body = (await response.json()) as { error?: string; message?: string };
-    return body.error ?? body.message ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
-
 export default function AdminDashboardPage() {
   const { formatNumber } = useI18n();
-  const [journeys, setJourneys] = createSignal<AdminJourneyDto[]>([]);
-  const [inquiries, setInquiries] = createSignal<AdminInquiryDto[]>([]);
+  const [journeys, setJourneys] = createSignal<readonly AdminJourney[]>([]);
+  const [inquiries, setInquiries] = createSignal<readonly InquiryListItem[]>([]);
   const [loading, setLoading] = createSignal(true);
   const [errorMessage, setErrorMessage] = createSignal<string | null>(null);
   const [duplicatingSlug, setDuplicatingSlug] = createSignal<string | null>(null);
@@ -67,48 +59,23 @@ export default function AdminDashboardPage() {
       setErrorMessage(null);
 
       void (async () => {
-        try {
-          const [journeysRes, inquiriesRes] = await Promise.all([
-            fetch("/api/admin/journeys", {
-              credentials: "same-origin",
-              headers: { Accept: "application/json" },
-              signal: controller.signal,
-            }),
-            fetch("/api/admin/inquiries", {
-              credentials: "same-origin",
-              headers: { Accept: "application/json" },
-              signal: controller.signal,
-            }),
-          ]);
-
-          if (controller.signal.aborted) {
-            return;
-          }
-
-          if (!journeysRes.ok) {
-            throw new Error(`Failed to load journeys (HTTP ${journeysRes.status}).`);
-          }
-          if (!inquiriesRes.ok) {
-            throw new Error(`Failed to load inquiries (HTTP ${inquiriesRes.status}).`);
-          }
-
-          const journeysData = (await journeysRes.json()) as { journeys?: AdminJourneyDto[] };
-          const inquiriesData = (await inquiriesRes.json()) as { inquiries?: AdminInquiryDto[] };
-
-          setJourneys(journeysData.journeys ?? []);
-          setInquiries(inquiriesData.inquiries ?? []);
-        } catch (error) {
-          if (controller.signal.aborted) {
-            return;
-          }
-          setErrorMessage(
-            error instanceof Error ? error.message : "Unable to load admin dashboard data.",
-          );
-        } finally {
-          if (!controller.signal.aborted) {
-            setLoading(false);
-          }
+        const [journeysResult, inquiriesResult] = await Promise.all([
+          adminApi.listJourneys(controller.signal),
+          adminApi.listInquiries(controller.signal),
+        ]);
+        if (controller.signal.aborted) {
+          return;
         }
+
+        if (!journeysResult.ok) {
+          setErrorMessage(describeAdminFailure(journeysResult.failure, "load journeys"));
+        } else if (!inquiriesResult.ok) {
+          setErrorMessage(describeAdminFailure(inquiriesResult.failure, "load inquiries"));
+        } else {
+          setJourneys(journeysResult.data.journeys);
+          setInquiries(inquiriesResult.data.inquiries);
+        }
+        setLoading(false);
       })();
 
       return () => {
@@ -117,7 +84,7 @@ export default function AdminDashboardPage() {
     },
   );
 
-  const handleDuplicate = async (journey: AdminJourneyDto) => {
+  const handleDuplicate = async (journey: AdminJourney) => {
     if (duplicatingSlug() !== null) {
       return;
     }
@@ -132,66 +99,42 @@ export default function AdminDashboardPage() {
     setErrorMessage(null);
     setDuplicatedSlug(null);
 
-    try {
-      const response = await fetch("/api/admin/journeys", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          slug: nextSlug,
-          status: "draft",
-          featured: false,
-          sortOrder: nextSortOrder,
-          title: {
-            en: journey.title.en ? `${journey.title.en} (Copy)` : "",
-            "zh-Hans": journey.title["zh-Hans"] ? `${journey.title["zh-Hans"]}（副本）` : "",
-            "zh-Hant": journey.title["zh-Hant"] ? `${journey.title["zh-Hant"]}（副本）` : "",
-          },
-          subtitle: journey.subtitle,
-          eyebrow: journey.eyebrow,
-          region: journey.region,
-          duration: journey.duration,
-          season: journey.season,
-          groupSize: journey.groupSize,
-          summary: journey.summary,
-          mapEyebrow: journey.mapEyebrow,
-          mapHeading: journey.mapHeading,
-          mapIntro: journey.mapIntro,
-          metaTitle: journey.metaTitle,
-          metaDescription: journey.metaDescription,
-          touristTypes: journey.touristTypes,
-          stops: journey.stops,
-          inclusions: journey.inclusions,
-          map: journey.map,
-        }),
-      });
-
-      if (!response.ok) {
-        const message = await extractErrorMessage(
-          response,
-          `Failed to duplicate journey (HTTP ${response.status}).`,
-        );
-        setErrorMessage(message);
-        return;
-      }
-
-      const payload = (await response.json()) as { journey?: AdminJourneyDto };
-      if (payload.journey) {
-        const created = payload.journey;
-        setJourneys((prev) => [...prev, created]);
-        setDuplicatedSlug(created.slug);
-      } else {
-        setDuplicatedSlug(nextSlug);
-        setRefreshToken((count) => count + 1);
-      }
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Unable to duplicate journey.");
-    } finally {
-      setDuplicatingSlug(null);
+    const result = await adminApi.createJourney({
+      slug: nextSlug,
+      status: "draft",
+      featured: false,
+      sortOrder: nextSortOrder,
+      title: {
+        en: journey.title.en ? `${journey.title.en} (Copy)` : "",
+        "zh-Hans": journey.title["zh-Hans"] ? `${journey.title["zh-Hans"]}（副本）` : "",
+        "zh-Hant": journey.title["zh-Hant"] ? `${journey.title["zh-Hant"]}（副本）` : "",
+      },
+      subtitle: journey.subtitle,
+      eyebrow: journey.eyebrow,
+      region: journey.region,
+      duration: journey.duration,
+      season: journey.season,
+      groupSize: journey.groupSize,
+      summary: journey.summary,
+      mapEyebrow: journey.mapEyebrow,
+      mapHeading: journey.mapHeading,
+      mapIntro: journey.mapIntro,
+      metaTitle: journey.metaTitle,
+      metaDescription: journey.metaDescription,
+      touristTypes: journey.touristTypes,
+      stops: journey.stops,
+      inclusions: journey.inclusions,
+      map: journey.map,
+    });
+    setDuplicatingSlug(null);
+    if (!result.ok) {
+      setErrorMessage(describeAdminFailure(result.failure, "duplicate journey"));
+      return;
     }
+
+    const created = result.data.journey;
+    setJourneys((prev) => [...prev, created]);
+    setDuplicatedSlug(created.slug);
   };
 
   const publishedCount = createMemo(
