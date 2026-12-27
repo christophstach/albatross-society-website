@@ -1,3 +1,4 @@
+import { PublicJourneysResponseSchema } from "@albatross/contracts/schemas";
 import * as Effect from "effect/Effect";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACROSS_IBERIA_JOURNEY } from "@albatross/web/content/journeys";
@@ -16,6 +17,7 @@ import {
   updateJourney,
   type JourneyInput,
 } from "./journeys.ts";
+import { readJson } from "./response.mock.ts";
 import { createTestDb } from "./sqlite-d1.mock.ts";
 
 const input: JourneyInput = { ...ACROSS_IBERIA_JOURNEY, slug: "douro-valley", sortOrder: 1 };
@@ -33,6 +35,7 @@ describe("src/server/journeys", () => {
 
     it("seeds an empty database and reads the same journey through every query", async () => {
       const { db } = database;
+      const timestamp: unknown = expect.stringMatching(/Z$/);
 
       expect(await listPublicJourneys(db)).toEqual([ACROSS_IBERIA_JOURNEY]);
       expect(await getPublicJourneyBySlug("across-iberia", db)).toEqual(ACROSS_IBERIA_JOURNEY);
@@ -42,8 +45,8 @@ describe("src/server/journeys", () => {
           ...ACROSS_IBERIA_JOURNEY,
           id: "across-iberia",
           sortOrder: 0,
-          createdAt: expect.stringMatching(/Z$/),
-          updatedAt: expect.stringMatching(/Z$/),
+          createdAt: timestamp,
+          updatedAt: timestamp,
         },
       ]);
     });
@@ -107,7 +110,7 @@ describe("src/server/journeys", () => {
       );
       expect(response.status).toBe(200);
 
-      const body = (await response.json()) as { journeys: readonly { slug: string }[] };
+      const body = await readJson(response, PublicJourneysResponseSchema);
       expect(body.journeys.map((j) => j.slug)).toEqual(["across-iberia"]);
     });
   });

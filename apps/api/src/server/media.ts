@@ -1,6 +1,6 @@
 import { isValidMediaKey } from "@albatross/contracts/limits";
 import type { MediaAsset } from "@albatross/contracts/schemas";
-import type { R2Bucket } from "@cloudflare/workers-types";
+import type { MediaBucket } from "./env.ts";
 
 export { isValidMediaKey };
 export type { MediaAsset };
@@ -33,7 +33,7 @@ const EXTENSION_TO_MIME: Readonly<Record<string, AllowedMediaMimeType>> = {
 
 export interface MediaObjectResult {
   readonly key: string;
-  readonly body: ArrayBuffer | ReadableStream;
+  readonly body: ArrayBuffer | ReadableStream<Uint8Array>;
   readonly contentType: string;
   readonly size: number;
   readonly etag: string;
@@ -117,7 +117,7 @@ async function computeSimpleEtag(bytes: ArrayBuffer): Promise<string> {
 }
 
 export async function uploadMedia(
-  bucket: R2Bucket | undefined,
+  bucket: MediaBucket | undefined,
   file: File | Blob,
   options: UploadMediaOptions = {},
 ): Promise<UploadMediaResult> {
@@ -225,7 +225,7 @@ function toInMemoryAsset(entry: StoredMediaEntry): MediaAsset {
 }
 
 async function collectR2Assets(
-  bucket: R2Bucket,
+  bucket: MediaBucket,
   cursor: string | undefined,
   acc: MediaAsset[],
 ): Promise<readonly MediaAsset[]> {
@@ -265,7 +265,7 @@ async function collectR2Assets(
   return acc.toSorted((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
 }
 
-export async function listMedia(bucket: R2Bucket | undefined): Promise<readonly MediaAsset[]> {
+export async function listMedia(bucket: MediaBucket | undefined): Promise<readonly MediaAsset[]> {
   if (!bucket) {
     return [...inMemoryMediaStore.values()]
       .toSorted((a, b) => b.uploadedAt.localeCompare(a.uploadedAt))
@@ -276,7 +276,7 @@ export async function listMedia(bucket: R2Bucket | undefined): Promise<readonly 
 }
 
 export async function getMediaObject(
-  bucket: R2Bucket | undefined,
+  bucket: MediaBucket | undefined,
   key: string,
 ): Promise<MediaObjectResult | undefined> {
   if (!isValidMediaKey(key)) {
@@ -308,14 +308,14 @@ export async function getMediaObject(
 
   return {
     key: object.key,
-    body: object.body as unknown as ReadableStream,
+    body: object.body,
     contentType,
     size: object.size,
     etag,
   };
 }
 
-export async function deleteMedia(bucket: R2Bucket | undefined, key: string): Promise<boolean> {
+export async function deleteMedia(bucket: MediaBucket | undefined, key: string): Promise<boolean> {
   if (!isValidMediaKey(key)) {
     return false;
   }

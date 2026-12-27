@@ -1,6 +1,6 @@
-import type { ImagesBinding, R2Bucket, R2Object, R2ObjectBody } from "@cloudflare/workers-types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { handleApi } from "./api/router.ts";
+import type { MediaBucket } from "./env.ts";
 import {
   deleteMedia,
   getMediaObject,
@@ -9,81 +9,54 @@ import {
   uploadMedia,
 } from "./media.ts";
 
+interface UploadOptions {
+  readonly httpMetadata?: { contentType?: string; cacheControl?: string };
+  readonly customMetadata?: Record<string, string>;
+}
+
 function createMockR2Bucket() {
   const store = new Map<
     string,
-    {
-      body: ArrayBuffer;
-      httpMetadata?: { contentType?: string; cacheControl?: string };
-      customMetadata?: Record<string, string>;
-      uploaded: Date;
-      etag: string;
-    }
+    UploadOptions & { readonly bytes: ArrayBuffer; readonly uploaded: Date; readonly etag: string }
   >();
 
-  const bucket = {
-    put: vi.fn(
-      async (
-        key: string,
-        value: ArrayBuffer,
-        options?: {
-          httpMetadata?: { contentType?: string; cacheControl?: string };
-          customMetadata?: Record<string, string>;
-        },
-      ) => {
-        store.set(key, {
-          body: value,
-          ...(options?.httpMetadata !== undefined ? { httpMetadata: options.httpMetadata } : {}),
-          ...(options?.customMetadata !== undefined
-            ? { customMetadata: options.customMetadata }
-            : {}),
-          uploaded: new Date("2026-06-01T12:00:00.000Z"),
-          etag: `etag-${key}`,
-        });
-        return {} as R2Object;
-      },
-    ),
+  return {
+    put: vi.fn(async (key: string, bytes: ArrayBuffer, options?: UploadOptions) => {
+      store.set(key, {
+        ...options,
+        bytes,
+        uploaded: new Date("2026-06-01T12:00:00.000Z"),
+        etag: `etag-${key}`,
+      });
+    }),
     get: vi.fn(async (key: string) => {
       const entry = store.get(key);
       if (!entry) return null;
+      const { bytes, ...object } = entry;
       return {
+        ...object,
         key,
-        body: new ReadableStream({
+        body: new ReadableStream<Uint8Array>({
           start(controller) {
-            controller.enqueue(new Uint8Array(entry.body));
+            controller.enqueue(new Uint8Array(bytes));
             controller.close();
           },
         }),
-        size: entry.body.byteLength,
-        etag: entry.etag,
+        size: bytes.byteLength,
         httpEtag: `"${entry.etag}"`,
-        httpMetadata: entry.httpMetadata,
-        customMetadata: entry.customMetadata,
-        uploaded: entry.uploaded,
-      } as unknown as R2ObjectBody;
+      };
     }),
-    head: vi.fn(async (key: string) => {
-      const entry = store.get(key);
-      if (!entry) return null;
-      return { key, size: entry.body.byteLength } as R2Object;
-    }),
+    head: vi.fn(async (key: string) => (store.has(key) ? { key } : null)),
     delete: vi.fn(async (key: string) => {
       store.delete(key);
     }),
     list: vi.fn(async () => ({
-      objects: [...store.entries()].map(([key, entry]) => ({
-        key,
-        size: entry.body.byteLength,
-        uploaded: entry.uploaded,
-        httpMetadata: entry.httpMetadata,
-        customMetadata: entry.customMetadata,
-      })),
+      objects: [...store].map(([key, { bytes, ...object }]) =>
+        Object.assign(object, { key, size: bytes.byteLength }),
+      ),
       truncated: false,
-      delimitedPrefixes: [],
     })),
-  };
-
-  return { bucket: bucket as unknown as R2Bucket, mocks: bucket };
+  } satisfies MediaBucket;
 }
 
 describe("src/server/media", () => {
@@ -93,7 +66,7 @@ describe("src/server/media", () => {
 
   describe("R2 bucket integration", () => {
     it("stores, lists, retrieves, and deletes objects through R2Bucket", async () => {
-      const { bucket, mocks } = createMockR2Bucket();
+      const bucket = createMockR2Bucket();
       const file = new File([new Uint8Array([9, 8, 7])], "Course View.jpg", {
         type: "image/jpeg",
       });
@@ -102,7 +75,7 @@ describe("src/server/media", () => {
       expect(uploaded.ok).toBe(true);
       if (!uploaded.ok) return;
 
-      expect(mocks.put).toHaveBeenCalledTimes(1);
+      expect(bucket.put).toHaveBeenCalledTimes(1);
 
       const listed = await listMedia(bucket);
       expect(listed).toHaveLength(1);
@@ -150,7 +123,7 @@ describe("src/server/media", () => {
 
       const notModifiedRes = await handleApi(
         new Request(`https://albatross-society.com/api/media/${uploaded.asset.key}`, {
-          headers: { "If-None-Match": etag! },
+          headers: { "If-None-Match": etag ?? "" },
         }),
         {},
       );
@@ -209,7 +182,7 @@ describe("src/server/media", () => {
           };
           return transformer;
         }),
-      } as unknown as ImagesBinding;
+      };
 
       const res = await handleApi(
         new Request(`https://albatross-society.com/api/media/${uploaded.asset.key}?w=640`, {
@@ -230,7 +203,7 @@ describe("src/server/media", () => {
 
       const cached304 = await handleApi(
         new Request(`https://albatross-society.com/api/media/${uploaded.asset.key}?w=640`, {
-          headers: { Accept: "image/avif,image/webp,*/*", "If-None-Match": variantEtag! },
+          headers: { Accept: "image/avif,image/webp,*/*", "If-None-Match": variantEtag ?? "" },
         }),
         { IMAGES: mockImages },
       );
@@ -243,7 +216,7 @@ describe("src/server/media", () => {
             output: vi.fn().mockRejectedValue(new Error("transform failed")),
           }),
         })),
-      } as unknown as ImagesBinding;
+      };
 
       const fallbackRes = await handleApi(
         new Request(`https://albatross-society.com/api/media/${uploaded.asset.key}?w=640`),

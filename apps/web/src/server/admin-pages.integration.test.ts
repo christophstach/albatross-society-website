@@ -43,7 +43,7 @@ describe("admin page protection", () => {
       ["/admin/inquiries?inquiry=//example.org", "/admin/login"],
     ];
     for (const [path = "", location] of redirects) {
-      // oxlint-disable-next-line no-await-in-loop
+      // oxlint-disable-next-line no-await-in-loop -- The pages share one stand-in API.
       const response = await page(path);
       expect([path, response.status]).toEqual([path, 303]);
       expect(response.headers.get("Location")).toBe(location);
@@ -71,7 +71,7 @@ describe("admin page protection", () => {
     ];
     for (const answer of answers) {
       api.mockImplementation(answer);
-      // oxlint-disable-next-line no-await-in-loop
+      // oxlint-disable-next-line no-await-in-loop -- The stand-in API answers each page differently.
       const response = await page("/admin");
       expect(response.headers.get("Location")).toBe("/admin/login?error=not_configured");
     }

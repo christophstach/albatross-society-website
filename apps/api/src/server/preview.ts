@@ -20,7 +20,7 @@ export async function renderPreview(pathname: string, env: RuntimeEnvInput): Pro
       const stream = object && new Response(object.body).body;
       if (stream) {
         const output = await images
-          .input(stream as unknown as Parameters<typeof images.input>[0])
+          .input(stream)
           .transform({ width: 1200, height: 630, fit: "cover" })
           .output({ format: "image/jpeg", quality: 78 });
         const bytes = await output.response().arrayBuffer();

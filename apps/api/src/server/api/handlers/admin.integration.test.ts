@@ -1,42 +1,58 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACROSS_IBERIA_JOURNEY } from "@albatross/web/content/journeys";
-import type { AppDb } from "../../../db/client.ts";
-import type { AdminUser } from "../../auth.ts";
-import type { InquiryRecord } from "../../inquiries.ts";
-import type { JourneyRecord } from "../../journeys.ts";
-import type { MediaAsset } from "../../media.ts";
-import type { SiteMediaSlotEntry } from "../../siteMedia.ts";
+import type { AdminUser, requireAdmin } from "../../auth.ts";
+import type {
+  deleteInquiry,
+  InquiryRecord,
+  listInquiries,
+  updateInquiry,
+} from "../../inquiries.ts";
+import type {
+  createJourney,
+  deleteJourney,
+  getJourneyRecordBySlug,
+  JourneyRecord,
+  listAllJourneys,
+  updateJourney,
+} from "../../journeys.ts";
+import type { deleteMedia, listMedia, MediaAsset, uploadMedia } from "../../media.ts";
+import type {
+  listSiteMedia,
+  resetSiteMediaSlot,
+  SiteMediaSlotEntry,
+  upsertSiteMediaSlot,
+} from "../../siteMedia.ts";
 
-const mockRequireAdmin = vi.fn();
-const mockListAllJourneys = vi.fn();
-const mockGetJourneyRecordBySlug = vi.fn();
-const mockCreateJourney = vi.fn();
-const mockUpdateJourney = vi.fn();
-const mockDeleteJourney = vi.fn();
-const mockListInquiries = vi.fn();
-const mockUpdateInquiry = vi.fn();
-const mockDeleteInquiry = vi.fn();
-const mockListMedia = vi.fn();
-const mockUploadMedia = vi.fn();
-const mockDeleteMedia = vi.fn();
-const mockListSiteMedia = vi.fn();
-const mockUpsertSiteMediaSlot = vi.fn();
-const mockResetSiteMediaSlot = vi.fn();
+const mockRequireAdmin = vi.hoisted(() => vi.fn<typeof requireAdmin>());
+const mockListAllJourneys = vi.hoisted(() => vi.fn<typeof listAllJourneys>());
+const mockGetJourneyRecordBySlug = vi.hoisted(() => vi.fn<typeof getJourneyRecordBySlug>());
+const mockCreateJourney = vi.hoisted(() => vi.fn<typeof createJourney>());
+const mockUpdateJourney = vi.hoisted(() => vi.fn<typeof updateJourney>());
+const mockDeleteJourney = vi.hoisted(() => vi.fn<typeof deleteJourney>());
+const mockListInquiries = vi.hoisted(() => vi.fn<typeof listInquiries>());
+const mockUpdateInquiry = vi.hoisted(() => vi.fn<typeof updateInquiry>());
+const mockDeleteInquiry = vi.hoisted(() => vi.fn<typeof deleteInquiry>());
+const mockListMedia = vi.hoisted(() => vi.fn<typeof listMedia>());
+const mockUploadMedia = vi.hoisted(() => vi.fn<typeof uploadMedia>());
+const mockDeleteMedia = vi.hoisted(() => vi.fn<typeof deleteMedia>());
+const mockListSiteMedia = vi.hoisted(() => vi.fn<typeof listSiteMedia>());
+const mockUpsertSiteMediaSlot = vi.hoisted(() => vi.fn<typeof upsertSiteMediaSlot>());
+const mockResetSiteMediaSlot = vi.hoisted(() => vi.fn<typeof resetSiteMediaSlot>());
 
 vi.mock("../../auth.ts", async () => ({
   ...(await vi.importActual<typeof import("../../auth.ts")>("../../auth.ts")),
-  requireAdmin: (...args: unknown[]) => mockRequireAdmin(...args),
+  requireAdmin: mockRequireAdmin,
 }));
 
 vi.mock("../../journeys.ts", async () => {
   const actual = await vi.importActual<typeof import("../../journeys.ts")>("../../journeys.ts");
   return {
     ...actual,
-    listAllJourneys: (...args: unknown[]) => mockListAllJourneys(...args),
-    getJourneyRecordBySlug: (...args: unknown[]) => mockGetJourneyRecordBySlug(...args),
-    createJourney: (...args: unknown[]) => mockCreateJourney(...args),
-    updateJourney: (...args: unknown[]) => mockUpdateJourney(...args),
-    deleteJourney: (...args: unknown[]) => mockDeleteJourney(...args),
+    listAllJourneys: mockListAllJourneys,
+    getJourneyRecordBySlug: mockGetJourneyRecordBySlug,
+    createJourney: mockCreateJourney,
+    updateJourney: mockUpdateJourney,
+    deleteJourney: mockDeleteJourney,
   };
 });
 
@@ -44,9 +60,9 @@ vi.mock("../../inquiries.ts", async () => {
   const actual = await vi.importActual<typeof import("../../inquiries.ts")>("../../inquiries.ts");
   return {
     ...actual,
-    listInquiries: (...args: unknown[]) => mockListInquiries(...args),
-    updateInquiry: (...args: unknown[]) => mockUpdateInquiry(...args),
-    deleteInquiry: (...args: unknown[]) => mockDeleteInquiry(...args),
+    listInquiries: mockListInquiries,
+    updateInquiry: mockUpdateInquiry,
+    deleteInquiry: mockDeleteInquiry,
   };
 });
 
@@ -54,9 +70,9 @@ vi.mock("../../media.ts", async () => {
   const actual = await vi.importActual<typeof import("../../media.ts")>("../../media.ts");
   return {
     ...actual,
-    listMedia: (...args: unknown[]) => mockListMedia(...args),
-    uploadMedia: (...args: unknown[]) => mockUploadMedia(...args),
-    deleteMedia: (...args: unknown[]) => mockDeleteMedia(...args),
+    listMedia: mockListMedia,
+    uploadMedia: mockUploadMedia,
+    deleteMedia: mockDeleteMedia,
   };
 });
 
@@ -64,16 +80,19 @@ vi.mock("../../siteMedia.ts", async () => {
   const actual = await vi.importActual<typeof import("../../siteMedia.ts")>("../../siteMedia.ts");
   return {
     ...actual,
-    listSiteMedia: (...args: unknown[]) => mockListSiteMedia(...args),
-    upsertSiteMediaSlot: (...args: unknown[]) => mockUpsertSiteMediaSlot(...args),
-    resetSiteMediaSlot: (...args: unknown[]) => mockResetSiteMediaSlot(...args),
+    listSiteMedia: mockListSiteMedia,
+    upsertSiteMediaSlot: mockUpsertSiteMediaSlot,
+    resetSiteMediaSlot: mockResetSiteMediaSlot,
   };
 });
 
 import { RATE_LIMITS } from "../../rate-limits.ts";
+import { createTestDb } from "../../sqlite-d1.mock.ts";
 import { handleApi } from "../router.ts";
 
-const MOCK_DB = {} as AppDb;
+const { db: MOCK_DB, sqlite } = createTestDb();
+afterAll(() => sqlite.close());
+
 const MOCK_USER: AdminUser = {
   id: "admin-1",
   email: "admin@albatross-society.com",

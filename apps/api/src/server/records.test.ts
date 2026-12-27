@@ -13,7 +13,7 @@ const dates = { createdAt: now, updatedAt: now };
 
 /** The row as SQLite stores it, with JSON columns as text. */
 function journeyRow(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-  const stored = Object.entries(ACROSS_IBERIA_JOURNEY).map(([key, value]) => [
+  const stored = Object.entries(ACROSS_IBERIA_JOURNEY).map(([key, value]): [string, unknown] => [
     key,
     typeof value === "object" ? JSON.stringify(value) : value,
   ]);
@@ -54,7 +54,7 @@ const decodeInquiry = recordDecoder(inquiries, "id", InquiryRecordSchema);
 const decodeSiteMedia = recordDecoder(siteMedia, "slot", SiteMediaRecordSchema);
 
 describe("stored rows", () => {
-  const log = vi.fn();
+  const log = vi.fn<(message: string, details: unknown) => void>();
   beforeEach(() => {
     log.mockReset();
     vi.spyOn(console, "error").mockImplementation(log);

@@ -92,16 +92,11 @@ describe("JourneyDetailPage", () => {
 
         const jsonLdScript = document.head.querySelector('script[type="application/ld+json"]');
         expect(jsonLdScript?.textContent).toBeTruthy();
-        const [parsed, page] = JSON.parse(jsonLdScript?.textContent ?? "[]") as {
-          "@type": string;
-          name?: string;
-          url?: string;
-          breadcrumb?: { itemListElement: unknown[] };
-        }[];
-        expect(page?.breadcrumb?.itemListElement).toHaveLength(3);
-        expect(parsed?.["@type"]).toBe("TouristTrip");
-        expect(parsed?.name).toBe(heading);
-        expect(parsed?.url).toBe(canonical);
+        const entities: unknown = JSON.parse(jsonLdScript?.textContent ?? "[]");
+        expect(entities).toHaveProperty("1.breadcrumb.itemListElement.length", 3);
+        expect(entities).toHaveProperty("0.@type", "TouristTrip");
+        expect(entities).toHaveProperty("0.name", heading);
+        expect(entities).toHaveProperty("0.url", canonical);
       });
     },
   );

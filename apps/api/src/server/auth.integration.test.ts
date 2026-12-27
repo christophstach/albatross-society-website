@@ -1,11 +1,13 @@
-import { afterEach, vi, beforeEach, describe, expect, it } from "vitest";
+import { SignInResponseSchema } from "@albatross/contracts/schemas";
+import { afterEach, assert, vi, beforeEach, describe, expect, it } from "vitest";
 import { handleApi } from "./api/router.ts";
 import { approvedAdminEmails } from "./approved-admins.ts";
 import { googleCallback, requireAdmin, signIn, signOut } from "./auth.ts";
+import { readJson } from "./response.mock.ts";
 import { createSqliteD1 } from "./sqlite-d1.mock.ts";
 
 const origin = "https://example.com";
-const email = approvedAdminEmails[0]!;
+const [email = "", otherEmail = ""] = approvedAdminEmails;
 
 const secret = crypto.randomUUID();
 let db: ReturnType<typeof createSqliteD1>["db"];
@@ -37,7 +39,7 @@ afterEach(() => {
 });
 
 async function start(bindings = env, query = "") {
-  return (await signIn(
+  return signIn(
     event(
       "/api/auth/sign-in/google" + query,
       {
@@ -46,7 +48,7 @@ async function start(bindings = env, query = "") {
       },
       bindings,
     ),
-  )) as Response;
+  );
 }
 
 // Mock only Google's server-side token response. Better Auth handles state, cookies and storage.
@@ -59,10 +61,11 @@ async function login(
 ) {
   const started = await start(bindings, query);
   expect(started.status).toBe(200);
-  const url = new URL((await started.json()).url);
+  const url = new URL((await readJson(started, SignInResponseSchema)).url);
   expect(url.origin).toBe("https://accounts.google.com");
   expect(url.searchParams.get("redirect_uri")).toBe(origin + "/api/auth/callback/google");
-  const state = url.searchParams.get("state")!;
+  const state = url.searchParams.get("state");
+  assert.exists(state, "The sign-in address has no state.");
   const cookie = started.headers
     .getSetCookie()
     .map((c) => c.split(";")[0])
@@ -82,22 +85,24 @@ async function login(
   const params = new URLSearchParams(
     cancelled ? { state, error: "access_denied" } : { state, code: "test" },
   );
-  return (await googleCallback(
+  return googleCallback(
     event(
       "/api/auth/callback/google?" + params.toString(),
       { headers: { cookie, "CF-Connecting-IP": "192.0.2.1" } },
       bindings,
     ),
-  )) as Response;
+  );
 }
 
 async function sessionCookie(address = email) {
   const response = await login(address);
   expect(response.headers.get("Location")).toBe("/admin");
-  const cookie = response.headers.getSetCookie().find((c) => c.includes("session_token="))!;
+  const cookie = response.headers.getSetCookie().find((c) => c.includes("session_token="));
+  assert.exists(cookie, "The answer sets no session cookie.");
   expect(cookie).toMatch(/HttpOnly/i);
   expect(cookie).toMatch(/Secure/i);
-  return cookie.split(";")[0]!;
+  const [pair = ""] = cookie.split(";");
+  return pair;
 }
 
 describe("Google admin authentication", () => {
@@ -119,7 +124,7 @@ describe("Google admin authentication", () => {
 
   it.each([
     [email, false, env.ADMIN_EMAILS],
-    [email, true, approvedAdminEmails[1]!],
+    [email, true, otherEmail],
     ["unapproved@example.com", true, "unapproved@example.com"],
   ] as const)(
     "rejects an ineligible profile before provisioning (case %#)",
@@ -139,9 +144,8 @@ describe("Google admin authentication", () => {
   });
 
   it("limits repeated OAuth starts", async () => {
-    // Complete each D1 counter update before the next request.
     for (let i = 0; i < 5; i++) {
-      // oxlint-disable-next-line no-await-in-loop
+      // oxlint-disable-next-line no-await-in-loop -- Each start must be counted before the next.
       expect((await start()).status).toBe(200);
     }
     expect((await start()).status).toBe(429);
@@ -184,13 +188,14 @@ describe("Google admin authentication", () => {
   it("persists a session, authorizes the API, then revokes it on logout", async () => {
     const cookie = await sessionCookie();
     const response = await me({ cookie });
+    const id: unknown = expect.any(String);
     expect(await response.json()).toEqual({
-      user: { id: expect.any(String), email, name: "Editor", avatarUrl: null },
+      user: { id, email, name: "Editor", avatarUrl: null },
     });
     expect(response.headers.get("Cache-Control")).toBe("no-store");
-    const result = (await signOut(
+    const result = await signOut(
       event("/api/auth/logout", { method: "POST", headers: { origin, cookie } }),
-    )) as Response;
+    );
     expect(await result.json()).toEqual({ ok: true, logoutUrl: "/admin/login" });
     expect(result.headers.get("Set-Cookie")).toMatch(/Max-Age=0/i);
     expect(await me({ cookie })).toMatchObject({ status: 401 });

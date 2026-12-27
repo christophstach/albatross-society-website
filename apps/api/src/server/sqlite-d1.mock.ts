@@ -22,6 +22,7 @@ export function createSqliteD1() {
       }
     },
     prepare(sql: string) {
+      // oxlint-disable-next-line stack/no-raw-d1 -- This is node:sqlite. It answers the SQL that Drizzle sends to D1.
       const statement = db.prepare(sql);
       return {
         bind(...values: SQLInputValue[]) {

@@ -40,6 +40,8 @@ const LABEL_PLACEMENT_OPTIONS: readonly {
   { value: "right", label: "Right" },
 ];
 
+type PinPointerEvent = PointerEvent & { readonly currentTarget: Element };
+
 export function parseMapConfigJson(raw: string): {
   readonly config: JourneyMapConfig | null;
   readonly error: string | null;
@@ -62,7 +64,7 @@ export function parseMapConfigJson(raw: string): {
     return { config: null, error: "Map configuration must be a JSON object." };
   }
 
-  const record = parsed as Record<string, unknown>;
+  const record: Readonly<Record<string, unknown>> = { ...parsed };
   if (typeof record.viewBox !== "string" || typeof record.landmassPath !== "string") {
     return {
       config: null,
@@ -92,7 +94,8 @@ export function parseMapConfigJson(raw: string): {
     };
   }
 
-  return { config: parsed as JourneyMapConfig, error: null };
+  // @ts-expect-error -- Only the outline is checked, so that the editor keeps accepting unfinished maps. The server checks every field on save.
+  return { config: parsed, error: null };
 }
 
 function getStopDisplayText(
@@ -259,7 +262,7 @@ export function RouteMapBuilder(props: RouteMapBuilderProps) {
     props.onChangeMapConfig(applyMapPresetToConfig(props.mapConfig, preset));
   };
 
-  const handlePinPointerDown = (stopId: string, event: PointerEvent): void => {
+  const handlePinPointerDown = (stopId: string, event: PinPointerEvent): void => {
     if (placeMode()) {
       return;
     }
@@ -268,8 +271,8 @@ export function RouteMapBuilder(props: RouteMapBuilderProps) {
     props.onSelectStop(stopId);
     setDraggingStopId(stopId);
 
-    const target = event.currentTarget as Element | null;
-    if (target && typeof target.setPointerCapture === "function") {
+    const target = event.currentTarget;
+    if (typeof target.setPointerCapture === "function") {
       try {
         target.setPointerCapture(event.pointerId);
       } catch {
@@ -289,13 +292,13 @@ export function RouteMapBuilder(props: RouteMapBuilderProps) {
     moveStopTo(stopId, coords.x, coords.y);
   };
 
-  const handlePinPointerEnd = (stopId: string, event: PointerEvent): void => {
+  const handlePinPointerEnd = (stopId: string, event: PinPointerEvent): void => {
     if (draggingStopId() !== stopId) {
       return;
     }
     setDraggingStopId(null);
-    const target = event.currentTarget as Element | null;
-    if (target && typeof target.releasePointerCapture === "function") {
+    const target = event.currentTarget;
+    if (typeof target.releasePointerCapture === "function") {
       try {
         target.releasePointerCapture(event.pointerId);
       } catch {

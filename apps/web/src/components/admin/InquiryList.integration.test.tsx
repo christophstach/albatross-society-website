@@ -2,6 +2,7 @@ import { fireEvent, render, waitFor } from "@solidjs/testing-library";
 import axe from "axe-core";
 import { flush } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
+import { expectElement } from "../../dom-test-utils";
 import { jsonResponse, SAMPLE_INQUIRIES } from "./admin-test-fixtures";
 import { InquiryList } from "./InquiryList";
 import type { InquiryListItem } from "@albatross/contracts/schemas";
@@ -75,8 +76,8 @@ describe("InquiryList", () => {
     fireEvent.click(getByRole("button", { name: /Claire Lin/i }));
     flush();
 
-    const statusSelect = getByLabelText("Status") as HTMLSelectElement;
-    const notesInput = getByLabelText("Admin Notes") as HTMLTextAreaElement;
+    const statusSelect = expectElement(getByLabelText("Status"), HTMLSelectElement);
+    const notesInput = expectElement(getByLabelText("Admin Notes"), HTMLTextAreaElement);
 
     fireEvent.change(statusSelect, { target: { value: "contacted" } });
     fireEvent.input(notesInput, { target: { value: "Sent itinerary proposal." } });
@@ -105,7 +106,7 @@ describe("InquiryList", () => {
 
   it("shows live status counts on filter tabs and filters client-side by status and search query", async () => {
     const multiInquiries: InquiryListItem[] = [
-      SAMPLE_INQUIRIES[0]!,
+      ...SAMPLE_INQUIRIES,
       {
         id: "inq-2",
         name: "Marcus Weber",
@@ -169,7 +170,7 @@ describe("InquiryList", () => {
     fireEvent.click(getByRole("tab", { name: /All/ }));
     flush();
 
-    const searchInput = getByLabelText("Search inquiries") as HTMLInputElement;
+    const searchInput = expectElement(getByLabelText("Search inquiries"), HTMLInputElement);
     fireEvent.input(searchInput, { target: { value: "taipei.tw" } });
     flush();
 

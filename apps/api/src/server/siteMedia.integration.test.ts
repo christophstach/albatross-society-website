@@ -1,3 +1,4 @@
+import { PublicSiteMediaResponseSchema } from "@albatross/contracts/schemas";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_SITE_MEDIA } from "@albatross/web/content/media";
 import { handleApi } from "./api/router.ts";
@@ -9,6 +10,7 @@ import {
   resetSiteMediaSlot,
   upsertSiteMediaSlot,
 } from "./siteMedia.ts";
+import { readJson } from "./response.mock.ts";
 import { createTestDb } from "./sqlite-d1.mock.ts";
 
 describe("src/server/siteMedia", () => {
@@ -73,8 +75,8 @@ describe("src/server/siteMedia", () => {
 
       expect(response.status).toBe(200);
       expect(response.headers.get("Cache-Control")).toBe("public, max-age=60");
-      const body = (await response.json()) as { slots: Record<string, { url: string }> };
-      expect(body.slots["home.hero"]?.url).toBe("/images/hero-iberia-golf.webp");
+      const body = await readJson(response, PublicSiteMediaResponseSchema);
+      expect(body.slots["home.hero"].url).toBe("/images/hero-iberia-golf.webp");
     });
   });
 });

@@ -7,7 +7,7 @@ import {
 import { isServer } from "@solidjs/web";
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 import { getLocalizedText } from "../content/journeys";
-import { useI18n } from "../i18n";
+import { useI18n, type TranslationKey } from "../i18n";
 import { publicApi } from "../lib/api/public.ts";
 import type { ApiFailure } from "../lib/api/request.ts";
 import { usePublishedJourneys } from "../lib/journeysStore";
@@ -31,11 +31,11 @@ const PARTY_OPTIONS = [
   { value: "private-club", labelKey: "inquiry.partyPrivateClub" },
 ] as const;
 
-const INTEREST_LABEL_KEYS = {
+const INTEREST_LABEL_KEYS: Readonly<Record<string, TranslationKey>> = {
   "golf-and-culture": "inquiry.interestGolfAndCulture",
   "golf-focus": "inquiry.interestGolfFocus",
   "parallel-program": "inquiry.interestParallelProgram",
-} as const;
+};
 
 export interface InquiryFormProps {
   readonly idPrefix?: string;
@@ -95,9 +95,7 @@ export function InquiryForm(props: InquiryFormProps) {
 
   const [attempted, setAttempted] = createSignal(false);
   const emphasisPrefix = createMemo(() => {
-    const key =
-      INTEREST_LABEL_KEYS[interest() as keyof typeof INTEREST_LABEL_KEYS] ??
-      "inquiry.interestGolfAndCulture";
+    const key = INTEREST_LABEL_KEYS[interest()] ?? "inquiry.interestGolfAndCulture";
     return `[Emphasis: ${t(key)}]`;
   });
   const lengthError = (value: string, limit: number) =>

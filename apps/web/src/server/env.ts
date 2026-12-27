@@ -138,7 +138,7 @@ export function extractRuntimeEnv(event?: {
   return undefined;
 }
 
-/** The private API Worker. */
+/** The private API Worker. The static files answer requests in the same way. */
 export interface ApiBinding {
   readonly fetch: (request: Request) => Promise<Response>;
 }
@@ -148,4 +148,8 @@ const isApiBinding = (value: unknown): value is ApiBinding =>
 
 export function extractApiBinding(env?: RuntimeEnvInput): ApiBinding | undefined {
   return isApiBinding(env?.API) ? env.API : undefined;
+}
+
+export function extractAssetsBinding(env?: RuntimeEnvInput): ApiBinding | undefined {
+  return isApiBinding(env?.ASSETS) ? env.ASSETS : undefined;
 }

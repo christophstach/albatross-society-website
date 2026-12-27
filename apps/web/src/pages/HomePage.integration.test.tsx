@@ -125,12 +125,12 @@ describe("HomePage", () => {
 
         const jsonLdScript = document.head.querySelector('script[type="application/ld+json"]');
         expect(jsonLdScript?.textContent).toBeTruthy();
-        const parsed = JSON.parse(jsonLdScript?.textContent ?? "[]") as Array<{ "@type": string }>;
-        expect(parsed.map((entry) => entry["@type"])).toEqual([
-          "TravelAgency",
-          "WebSite",
-          "TouristTrip",
-          "WebPage",
+        const parsed: unknown = JSON.parse(jsonLdScript?.textContent ?? "[]");
+        expect(parsed).toMatchObject([
+          { "@type": "TravelAgency" },
+          { "@type": "WebSite" },
+          { "@type": "TouristTrip" },
+          { "@type": "WebPage" },
         ]);
       });
     },

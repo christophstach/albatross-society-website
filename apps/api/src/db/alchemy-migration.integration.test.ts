@@ -5,17 +5,41 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as Effect from "effect/Effect";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import type * as Path from "effect/Path";
+import { afterEach, assert, beforeEach, describe, expect, it } from "vitest";
 import { migrations, migrationsUrl } from "./migrations.mock.ts";
 
 // Use the exact Alchemy version that deploys, without adding it to the web app.
 const infra = createRequire(new URL("../../../../infra/package.json", import.meta.url));
 const alchemy = createRequire(infra.resolve("@alchemy.run/cloudflare"));
-const load = (path: string) => import(pathToFileURL(path).href);
-const { applyAlchemyFormat, readMigrationRecords } = await load(
-  alchemy.resolve("@alchemy.run/sql/Migrations"),
-);
-const { layer: nodeServices } = await load(infra.resolve("@effect/platform-node/NodeServices"));
+type Files = FileSystem.FileSystem | Path.Path;
+interface MigrationEngine {
+  readonly readMigrationRecords: (directory: string) => Effect.Effect<unknown, unknown, Files>;
+  readonly applyAlchemyFormat: (options: {
+    readonly executor: object;
+    readonly table: string;
+    readonly records: unknown;
+  }) => Effect.Effect<unknown, unknown>;
+}
+
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === "object" && value !== null;
+const isMigrationEngine = (value: unknown): value is MigrationEngine =>
+  isRecord(value) &&
+  typeof value.readMigrationRecords === "function" &&
+  typeof value.applyAlchemyFormat === "function";
+const isNodeServices = (value: unknown): value is { readonly layer: Layer.Layer<Files> } =>
+  isRecord(value) && Layer.isLayer(value.layer);
+
+const load = async (path: string): Promise<unknown> => import(pathToFileURL(path).href);
+const engine = await load(alchemy.resolve("@alchemy.run/sql/Migrations"));
+assert(isMigrationEngine(engine), "Alchemy's migration engine has changed.");
+const { applyAlchemyFormat, readMigrationRecords } = engine;
+const node = await load(infra.resolve("@effect/platform-node/NodeServices"));
+assert(isNodeServices(node), "Effect's Node services have changed.");
+const { layer: nodeServices } = node;
 
 const folder = fileURLToPath(migrationsUrl);
 const history = "drizzle_migrations";

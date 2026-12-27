@@ -1,6 +1,7 @@
 import { fireEvent, render, waitFor } from "@solidjs/testing-library";
 import { createSignal, flush } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
+import { expectElement } from "../../dom-test-utils";
 import type { MediaImage } from "../../content/media";
 import { jsonResponse, SAMPLE_ASSET_1, SAMPLE_ASSET_2 } from "./admin-test-fixtures";
 import { ImageUploadField } from "./ImageUploadField";
@@ -35,7 +36,7 @@ describe("ImageUploadField", () => {
     expect(getByText("Default preview")).toBeTruthy();
 
     // Direct upload
-    const fileInput = getByLabelText("Upload Cover Image") as HTMLInputElement;
+    const fileInput = expectElement(getByLabelText("Upload Cover Image"), HTMLInputElement);
     const file = new File(["binary"], "comporta-dunes.webp", { type: "image/webp" });
     Object.defineProperty(fileInput, "files", { value: [file], configurable: true });
     fireEvent.change(fileInput);

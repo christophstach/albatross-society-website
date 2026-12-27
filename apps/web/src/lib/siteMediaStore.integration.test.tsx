@@ -64,9 +64,7 @@ describe("siteMediaStore and dynamic public media", () => {
       expect(getByTestId("about-url").textContent).toBe(DEFAULT_SITE_MEDIA["about.editorial"].url);
     });
 
-    const siteMediaCalls = fetchMock.mock.calls.filter(
-      ([url]) => String(url) === "/api/site-media",
-    );
+    const siteMediaCalls = fetchMock.mock.calls.filter(([url]) => url === "/api/site-media");
     expect(siteMediaCalls).toHaveLength(1);
 
     const sampleImage = {

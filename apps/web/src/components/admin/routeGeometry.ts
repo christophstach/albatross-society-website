@@ -5,7 +5,7 @@ import type {
   JourneyStop,
   LocalizedText,
 } from "../../content/journeys/types";
-import { SUPPORTED_LOCALES, type Locale } from "../../i18n";
+import type { Locale } from "../../i18n";
 import { detectMapPresetId, getMapPresetById, type MapPreset } from "./mapPresets";
 
 export type LabelPlacement = "top" | "bottom" | "left" | "right";
@@ -112,17 +112,16 @@ export function detectLabelPlacement(stop: JourneyMapStop): LabelPlacement {
 }
 
 export function computeRouteCurvePath(stops: readonly Pick<JourneyMapStop, "x" | "y">[]): string {
-  if (stops.length === 0) {
+  const [first, second] = stops;
+  if (!first) {
     return "";
   }
 
-  const first = stops[0]!;
-  if (stops.length === 1) {
+  if (!second) {
     return `M ${formatCoord(first.x)} ${formatCoord(first.y)}`;
   }
 
   if (stops.length === 2) {
-    const second = stops[1]!;
     const midX = (first.x + second.x) / 2;
     const midY = (first.y + second.y) / 2;
     const dx = second.x - first.x;
@@ -143,13 +142,13 @@ export function computeRouteCurvePath(stops: readonly Pick<JourneyMapStop, "x" |
   }
 
   const segments: string[] = [`M ${formatCoord(first.x)} ${formatCoord(first.y)}`];
-  const lastIndex = stops.length - 1;
 
-  for (let i = 0; i < lastIndex; i += 1) {
-    const p0 = stops[Math.max(0, i - 1)]!;
-    const p1 = stops[i]!;
-    const p2 = stops[i + 1]!;
-    const p3 = stops[Math.min(lastIndex, i + 2)]!;
+  for (const [i, p1] of stops.entries()) {
+    const p2 = stops[i + 1];
+    if (!p2) break;
+    // The curve starts and ends without a neighbor, so the outer stop counts twice.
+    const p0 = stops[i - 1] ?? p1;
+    const p3 = stops[i + 2] ?? p2;
 
     const cp1x = p1.x + (p2.x - p0.x) / 6;
     const cp1y = p1.y + (p2.y - p0.y) / 6;
@@ -167,7 +166,8 @@ export function computeRouteCurvePath(stops: readonly Pick<JourneyMapStop, "x" |
 export function computeStopProgresses(
   stops: readonly Pick<JourneyMapStop, "x" | "y">[],
 ): readonly number[] {
-  if (stops.length === 0) {
+  const [first] = stops;
+  if (!first) {
     return [];
   }
 
@@ -175,14 +175,14 @@ export function computeStopProgresses(
     return [100];
   }
 
-  const cumulativeDistances: number[] = [0];
+  const cumulativeDistances: number[] = [];
   let totalDistance = 0;
+  let previous = first;
 
-  for (let i = 1; i < stops.length; i += 1) {
-    const prev = stops[i - 1]!;
-    const curr = stops[i]!;
-    totalDistance += Math.hypot(curr.x - prev.x, curr.y - prev.y);
+  for (const stop of stops) {
+    totalDistance += Math.hypot(stop.x - previous.x, stop.y - previous.y);
     cumulativeDistances.push(totalDistance);
+    previous = stop;
   }
 
   if (totalDistance === 0) {
@@ -311,8 +311,7 @@ export function syncMapConfigWithStops(
 
   const progresses = computeStopProgresses(placedStops);
   const syncedStops: JourneyMapStop[] = [];
-  for (let index = 0; index < placedStops.length; index += 1) {
-    const mapStop = placedStops[index]!;
+  for (const [index, mapStop] of placedStops.entries()) {
     syncedStops.push({
       stopId: mapStop.stopId,
       x: mapStop.x,
@@ -340,9 +339,7 @@ export function computeLocaleCompleteness(data: {
   const fieldValues = Object.values(data.localizedFields);
   const titleField = data.localizedFields.title;
 
-  const result = {} as Record<Locale, LocaleCompleteness>;
-
-  for (const locale of SUPPORTED_LOCALES) {
+  const countLocale = (locale: Locale): LocaleCompleteness => {
     let total = 0;
     let filled = 0;
 
@@ -372,13 +369,17 @@ export function computeLocaleCompleteness(data: {
       countText(inclusion.body);
     }
 
-    result[locale] = {
+    return {
       filled,
       total,
       percent: total === 0 ? 100 : Math.round((filled / total) * 100),
       hasTitle: Boolean(titleField && titleField[locale].trim().length > 0),
     };
-  }
+  };
 
-  return result;
+  return {
+    en: countLocale("en"),
+    "zh-Hans": countLocale("zh-Hans"),
+    "zh-Hant": countLocale("zh-Hant"),
+  };
 }

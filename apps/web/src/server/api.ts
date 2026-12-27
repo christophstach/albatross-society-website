@@ -7,6 +7,7 @@ import { extractApiBinding, extractRuntimeEnv } from "./env.ts";
 const PAGE_TIMEOUT_MS = 5000;
 
 function logUnavailable(error: unknown): void {
+  // oxlint-disable-next-line no-console -- Workers Logs reads this format until every Worker logs through Effect.
   console.error("The private API did not answer.", {
     error: error instanceof Error ? error.name : typeof error,
   });

@@ -88,6 +88,16 @@ To add or change an API operation:
 
 Public pages must not import `@albatross/contracts/schemas` or `api` at runtime, because the Schema runtime adds about 28 KiB of gzip. Import types only, and check responses with `@albatross/contracts/guards`.
 
+### Type Safety
+
+`lint/` is an exact copy of the default-stack lint rules, and `.oxlintrc.json` extends it. The rules cover all handwritten code, tests included. Do not edit the copy, and do not turn its rules off in `.oxlintrc.json`, because root rules win over extended ones.
+
+- The linter rejects `any`, type assertions except `as const`, non-null assertions, unsafe use of `any` values, `sql<T>`, raw D1 SQL outside test files, and `console`.
+- Decode external data with the shared schemas. Public pages use `@albatross/contracts/guards`.
+- Read Worker bindings through the `extract…Binding` functions in each app's `src/server/env.ts`. Tests pass plain objects as bindings.
+- In tests, use `readJson` (`apps/api/src/server/response.mock.ts`) for API answers, `expectElement` and `sentJson` (`apps/web/src/dom-test-utils.ts`) for elements and sent requests, and `assert` from Vitest for values that must exist.
+- An `oxlint-disable-next-line` comment names one rule and gives a reason after `--`. `@ts-expect-error` needs a reason too. `@ts-ignore`, `@ts-nocheck` and file-wide suppressions are not allowed.
+
 ### Token-Based CSS & Fonts
 
 - Author pure CSS inside the declared cascade: `@layer reset, tokens, base, components, utilities`.

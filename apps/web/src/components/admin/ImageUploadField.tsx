@@ -106,8 +106,7 @@ export function ImageUploadField(props: ImageUploadFieldProps) {
     setLibraryOpen(false);
   };
 
-  const handleFileChange = async (event: Event): Promise<void> => {
-    const input = event.currentTarget as HTMLInputElement;
+  const handleFileChange = async (input: HTMLInputElement): Promise<void> => {
     const file = input.files?.[0];
     if (!file || uploading()) {
       return;
@@ -238,7 +237,7 @@ export function ImageUploadField(props: ImageUploadFieldProps) {
               class="sr-only"
               aria-label={`Upload ${props.label}`}
               disabled={props.disabled || uploading()}
-              onChange={(event) => void handleFileChange(event)}
+              onChange={(event) => void handleFileChange(event.currentTarget)}
             />
             <button
               type="button"

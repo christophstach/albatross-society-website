@@ -7,14 +7,17 @@ export type Translator = (key: TranslationKey, params?: InterpolationParams) => 
 
 const INTERPOLATION_PATTERN = /\{([a-zA-Z0-9_]+)\}/g;
 
+const isBranch = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === "object" && value !== null;
+
 function resolveDictionaryValue(dictionary: Dictionary, key: string): string | undefined {
   let current: unknown = dictionary;
 
   for (const segment of key.split(".")) {
-    if (typeof current !== "object" || current === null || !Object.hasOwn(current, segment)) {
+    if (!isBranch(current) || !Object.hasOwn(current, segment)) {
       return undefined;
     }
-    current = (current as Record<string, unknown>)[segment];
+    current = current[segment];
   }
 
   return typeof current === "string" ? current : undefined;

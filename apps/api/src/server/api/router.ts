@@ -42,6 +42,7 @@ function withoutCaching(url: string, response: HttpServerResponse.HttpServerResp
 /** Database errors can contain submitted values, so only their type and cause are logged. */
 function logFailure(error: unknown): void {
   const { name, cause } = error instanceof Error ? error : { name: typeof error, cause: undefined };
+  // oxlint-disable-next-line no-console -- Workers Logs reads this format until every Worker logs through Effect.
   console.error("API request failed.", {
     error: name,
     cause: cause instanceof Error ? cause.message : undefined,

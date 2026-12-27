@@ -112,15 +112,17 @@ describe("delivery", () => {
     const { id } = await createInquiry(database.db, input);
     database.sqlite.exec("UPDATE inquiries SET message = '高爾夫 <script>'");
     await deliver(id);
+    const text: unknown = expect.stringContaining("高爾夫 <script>");
+    const html: unknown = expect.stringMatching(
+      new RegExp(`&lt;script&gt;.*https://example.com/admin/inquiries\\?inquiry=${id}`),
+    );
     expect(send).toHaveBeenCalledExactlyOnceWith({
       from: { name: "Albatross Society", email: "concierge@albatross-society.com" },
       to: "salomelee128@gmail.com",
       replyTo: "jane@example.com",
       subject: "New inquiry — Jane Golfer",
-      text: expect.stringContaining("高爾夫 <script>"),
-      html: expect.stringMatching(
-        new RegExp(`&lt;script&gt;.*https://example.com/admin/inquiries\\?inquiry=${id}`),
-      ),
+      text,
+      html,
     });
     expect(jobs()).toMatchObject([
       { state: "sent", attempts: 1, message_id: "message-1", sent_at: start.getTime() },
@@ -153,7 +155,7 @@ describe("delivery", () => {
     send.mockImplementation(refuse("E_INTERNAL_SERVER_ERROR"));
     for (let hour = 0; hour < 100; hour += 1) {
       vi.setSystemTime(minutes(hour * 60));
-      // oxlint-disable-next-line no-await-in-loop
+      // oxlint-disable-next-line no-await-in-loop -- Each run continues from the previous one.
       await processDueNotifications(env);
     }
     expect(send).toHaveBeenCalledTimes(7);
@@ -251,7 +253,7 @@ describe("the schedule", () => {
   it("handles at most 20 jobs per run, oldest first", async () => {
     for (let index = 0; index < 21; index += 1) {
       vi.setSystemTime(minutes(index));
-      // oxlint-disable-next-line no-await-in-loop
+      // oxlint-disable-next-line no-await-in-loop -- Each inquiry gets its own time.
       await createInquiry(database.db, input);
     }
     await processDueNotifications(env);

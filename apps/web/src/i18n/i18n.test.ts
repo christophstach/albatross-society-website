@@ -18,8 +18,10 @@ import {
   normalizeLocale,
   stripLocalePrefix,
   translate,
-  type TranslationKey,
 } from "./index";
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
 
 function collectLeafKeys(record: Record<string, unknown>, prefix = ""): string[] {
   const keys: string[] = [];
@@ -28,8 +30,8 @@ function collectLeafKeys(record: Record<string, unknown>, prefix = ""): string[]
     const fullKey = prefix ? `${prefix}.${key}` : key;
     if (typeof value === "string") {
       keys.push(fullKey);
-    } else if (typeof value === "object" && value !== null) {
-      keys.push(...collectLeafKeys(value as Record<string, unknown>, fullKey));
+    } else if (isRecord(value)) {
+      keys.push(...collectLeafKeys(value, fullKey));
     }
   }
 
@@ -229,7 +231,8 @@ describe("dictionaries, translation, interpolation, and Intl formatters", () => 
       expect(getDictionary(locale)).toBe(DICTIONARIES[locale]);
 
       for (const key of canonicalKeys) {
-        expect(translate(locale, key as TranslationKey).trim().length).toBeGreaterThan(0);
+        // @ts-expect-error -- The keys are collected from the dictionary at run time, so they are plain strings.
+        expect(translate(locale, key).trim().length).toBeGreaterThan(0);
       }
     }
   });
@@ -243,7 +246,8 @@ describe("dictionaries, translation, interpolation, and Intl formatters", () => 
     expect(tZhHans("a11y.skipToContent")).toBe("跳至主要内容");
     expect(tZhHans("meta.homeLabel")).toBe("首页");
 
-    expect(translate("zh-Hans", "missing.key" as TranslationKey)).toBe("missing.key");
+    // @ts-expect-error -- Checks a key that the types rule out.
+    expect(translate("zh-Hans", "missing.key")).toBe("missing.key");
   });
 
   it("interpolates named placeholders cleanly including zero values and preserves unknown tokens", () => {

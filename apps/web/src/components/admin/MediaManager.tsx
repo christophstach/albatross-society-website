@@ -297,8 +297,7 @@ export function MediaManager() {
     setAssets((prev) => [asset, ...prev.filter((entry) => entry.key !== asset.key)]);
   };
 
-  const handleLibraryUpload = async (event: Event): Promise<void> => {
-    const input = event.currentTarget as HTMLInputElement;
+  const handleLibraryUpload = async (input: HTMLInputElement): Promise<void> => {
     const file = input.files?.[0];
     if (!file || uploadingAsset()) {
       return;
@@ -459,7 +458,7 @@ export function MediaManager() {
               class="sr-only"
               aria-label="Upload image to media library"
               disabled={uploadingAsset()}
-              onChange={(event) => void handleLibraryUpload(event)}
+              onChange={(event) => void handleLibraryUpload(event.currentTarget)}
             />
             <button
               type="button"

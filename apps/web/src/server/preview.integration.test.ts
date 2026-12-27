@@ -49,7 +49,7 @@ describe("journey sharing", () => {
   it("leaves other addresses to the website", async () => {
     const api = vi.fn<ApiBinding["fetch"]>();
     for (const path of ["other-v1/coast.webp.jpg", "journeys-v1/coast.svg.jpg", "journeys-v1/"]) {
-      // oxlint-disable-next-line no-await-in-loop
+      // oxlint-disable-next-line no-await-in-loop -- The requests share one stand-in API.
       expect(await (await preview(base + "/images/og/covers/" + path, api)).text()).toBe("page");
     }
     expect(api).not.toHaveBeenCalled();

@@ -1,7 +1,7 @@
 import { isValidMediaKey } from "@albatross/contracts/limits";
 import type { StartMiddleware } from "@solidjs/vite-plugin";
 import { forwardToApi } from "./api.ts";
-import { extractRuntimeEnv, getSiteUrl } from "./env.ts";
+import { extractAssetsBinding, extractRuntimeEnv, getSiteUrl } from "./env.ts";
 
 const COVER_PATH = /^\/images\/og\/covers\/(across-iberia|journeys)-v1\/([^/]+)\.jpg$/;
 
@@ -17,8 +17,8 @@ export const servePreview: StartMiddleware = async (event, next) => {
 
   const env = extractRuntimeEnv(event);
   const fallback = new URL(`/images/og/${page}-v1.jpg`, getSiteUrl(env));
-  const assets = env?.ASSETS as { fetch?: (request: Request) => Promise<Response> } | undefined;
-  const image = await (assets?.fetch ? assets.fetch(new Request(fallback)) : fetch(fallback));
+  const assets = extractAssetsBinding(env);
+  const image = await (assets ? assets.fetch(new Request(fallback)) : fetch(fallback));
   // The security middleware adds headers, which a fetched response does not allow.
   return new Response(image.body, image);
 };

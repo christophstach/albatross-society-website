@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { ACROSS_IBERIA_JOURNEY } from "../../content/journeys/across-iberia";
 import type {
   JourneyInclusion,
@@ -170,11 +170,13 @@ describe("label placement helpers", () => {
   });
 
   it("infers intuitive placements for hand-authored Iberian stops", () => {
-    const [lisbon, algarve, andalusia, valencia] = ACROSS_IBERIA_JOURNEY.map.stops;
-    expect(detectLabelPlacement(lisbon!)).toBe("right");
-    expect(detectLabelPlacement(algarve!)).toBe("bottom");
-    expect(detectLabelPlacement(andalusia!)).toBe("bottom");
-    expect(detectLabelPlacement(valencia!)).toBe("left");
+    const { stops } = ACROSS_IBERIA_JOURNEY.map;
+    expect(stops.map((stop) => [stop.stopId, detectLabelPlacement(stop)])).toEqual([
+      ["lisbon", "right"],
+      ["algarve", "bottom"],
+      ["andalusia", "bottom"],
+      ["valencia", "left"],
+    ]);
   });
 });
 
@@ -268,10 +270,11 @@ describe("suggestNextStopPosition", () => {
 describe("syncMapConfigWithStops", () => {
   it("preserves existing coordinates, drops removed stops, adds new ones, and reorders cleanly", () => {
     const [lisbon, , , valencia] = ACROSS_IBERIA_JOURNEY.stops;
+    assert(lisbon && valencia, "The journey has four stops.");
     const newStop = makeStop("madrid", "Madrid");
 
     // Reorder: valencia -> lisbon -> newStop (dropping algarve and andalusia)
-    const synced = syncMapConfigWithStops([valencia!, lisbon!, newStop], ACROSS_IBERIA_JOURNEY.map);
+    const synced = syncMapConfigWithStops([valencia, lisbon, newStop], ACROSS_IBERIA_JOURNEY.map);
 
     expect(synced.stops.map((s) => s.stopId)).toEqual(["valencia", "lisbon", "madrid"]);
     // Preserved coordinates & label offsets for existing stops

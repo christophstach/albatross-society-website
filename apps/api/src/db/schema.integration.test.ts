@@ -10,7 +10,7 @@ import * as schema from "./schema.ts";
 
 const tables = Object.values(schema)
   .filter((value) => is(value, SQLiteTable))
-  .map((table) => ({ table, config: getTableConfig(table) }));
+  .map((table: SQLiteTable) => ({ table, config: getTableConfig(table) }));
 const byName = (a: { name: unknown }, b: { name: unknown }) =>
   String(a.name).localeCompare(String(b.name));
 

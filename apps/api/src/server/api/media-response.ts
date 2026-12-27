@@ -20,12 +20,19 @@ function toReadableStream(body: MediaObjectResult["body"]): ReadableStream<Uint8
       },
     });
   }
-  return body as ReadableStream<Uint8Array>;
+  return body;
 }
 
+declare global {
+  /** The Workers runtime adds its shared edge cache to the standard cache storage. */
+  interface CacheStorage {
+    readonly default: Cache;
+  }
+}
+
+/** Tests run in Node, which has no cache storage. */
 function getDefaultEdgeCache(): Cache | undefined {
-  const cacheStorage = (globalThis as { readonly caches?: { readonly default?: Cache } }).caches;
-  return cacheStorage?.default;
+  return "caches" in globalThis ? caches.default : undefined;
 }
 
 function buildEdgeCacheRequest(requestUrl: URL, params: ImageTransformParams): Request {
@@ -123,9 +130,7 @@ export async function serveMedia(rawKey: string, event: ApiRequestShape): Promis
   }
 
   try {
-    let pipeline = images.input(
-      toReadableStream(object.body) as unknown as Parameters<typeof images.input>[0],
-    );
+    let pipeline = images.input(toReadableStream(object.body));
     if (transformParams.width !== undefined) {
       pipeline = pipeline.transform({
         width: transformParams.width,
@@ -148,11 +153,7 @@ export async function serveMedia(rawKey: string, event: ApiRequestShape): Promis
       headers.set("Vary", "Accept");
     }
 
-    const response = transformed.response({
-      headers: headers as unknown as NonNullable<
-        NonNullable<Parameters<typeof transformed.response>[0]>["headers"]
-      >,
-    }) as unknown as Response;
+    const response = transformed.response({ headers });
     if (edgeCache && cacheRequest) {
       const cachePut = edgeCache.put(cacheRequest, response.clone()).catch(() => {});
       if (event.waitUntil) event.waitUntil(cachePut);

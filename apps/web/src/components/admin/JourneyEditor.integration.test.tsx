@@ -1,7 +1,7 @@
 import { fireEvent, render, waitFor } from "@solidjs/testing-library";
 import { flush } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
-import type { MediaImage } from "../../content/media";
+import { expectElement, sentJson } from "../../dom-test-utils";
 import { jsonResponse, SAMPLE_JOURNEY } from "./admin-test-fixtures";
 import { JourneyEditor } from "./JourneyEditor";
 import { getMapPresetById } from "./mapPresets";
@@ -19,11 +19,11 @@ describe("JourneyEditor", () => {
       <JourneyEditor mode="create" onSaved={onSaved} />
     ));
 
-    const titleEn = getByLabelText("Title (EN)") as HTMLInputElement;
+    const titleEn = expectElement(getByLabelText("Title (EN)"), HTMLInputElement);
     fireEvent.input(titleEn, { target: { value: "Scotland Links" } });
     flush();
 
-    const slugInput = getByLabelText("Slug") as HTMLInputElement;
+    const slugInput = expectElement(getByLabelText("Slug"), HTMLInputElement);
     expect(slugInput.disabled).toBe(false);
     expect(slugInput.value).toBe("scotland-links");
 
@@ -39,15 +39,11 @@ describe("JourneyEditor", () => {
     });
 
     const requestInit = fetchMock.mock.calls[0]?.[1];
-    const parsedBody = JSON.parse(String(requestInit?.body)) as {
-      slug: string;
-      status: string;
-      title: Record<string, string>;
-    };
-    expect(parsedBody.slug).toBe("scotland-links");
-    expect(parsedBody.status).toBe("draft");
-    expect(parsedBody.title.en).toBe("Scotland Links");
-    expect(parsedBody.title["zh-Hans"]).toBe("");
+    const parsedBody = sentJson(requestInit);
+    expect(parsedBody).toHaveProperty("slug", "scotland-links");
+    expect(parsedBody).toHaveProperty("status", "draft");
+    expect(parsedBody).toHaveProperty("title.en", "Scotland Links");
+    expect(parsedBody).toHaveProperty("title.zh-Hans", "");
   });
 
   it("navigates 4 steps, syncs stops & map presets, validates JSON, and shows sticky locale completeness", async () => {
@@ -72,7 +68,7 @@ describe("JourneyEditor", () => {
 
     fireEvent.click(getByRole("tab", { name: /简体中文/ }));
     flush();
-    const titleZhHans = getByLabelText("Title (简体中文)") as HTMLInputElement;
+    const titleZhHans = expectElement(getByLabelText("Title (简体中文)"), HTMLInputElement);
     expect(titleZhHans.value).toBe("");
     fireEvent.input(titleZhHans, { target: { value: "苏格兰高地" } });
     flush();
@@ -92,17 +88,14 @@ describe("JourneyEditor", () => {
 
     expect(getByText("Route Stops (2)")).toBeTruthy();
 
-    const mapTextarea = getByLabelText("JourneyMapConfig JSON") as HTMLTextAreaElement;
-    const syncedMap = JSON.parse(mapTextarea.value) as {
-      landmassPath: string;
-      routeCurvePath: string;
-      stops: { stopId: string; progress: number }[];
-    };
-    expect(syncedMap.landmassPath).toBe(getMapPresetById("scotland").landmassPath);
-    expect(syncedMap.stops).toHaveLength(2);
-    expect(syncedMap.stops[0]?.progress).toBe(0);
-    expect(syncedMap.stops[1]?.progress).toBe(100);
-    expect(syncedMap.routeCurvePath).toContain("M ");
+    const mapTextarea = expectElement(getByLabelText("JourneyMapConfig JSON"), HTMLTextAreaElement);
+    const syncedMap: unknown = JSON.parse(mapTextarea.value);
+    const curve: unknown = expect.stringContaining("M ");
+    expect(syncedMap).toHaveProperty("landmassPath", getMapPresetById("scotland").landmassPath);
+    expect(syncedMap).toHaveProperty("stops.length", 2);
+    expect(syncedMap).toHaveProperty("stops.0.progress", 0);
+    expect(syncedMap).toHaveProperty("stops.1.progress", 100);
+    expect(syncedMap).toHaveProperty("routeCurvePath", curve);
 
     // Validate invalid JSON in Advanced panel
     const validJson = mapTextarea.value;
@@ -139,17 +132,15 @@ describe("JourneyEditor", () => {
     });
 
     const requestInit = fetchMock.mock.calls[0]?.[1];
-    const parsedBody = JSON.parse(String(requestInit?.body)) as {
-      slug: string;
-      stops: unknown[];
-      inclusions: unknown[];
-      map: { landmassPath: string; stops: unknown[] };
-    };
-    expect(parsedBody.slug).toBe("highland-links");
-    expect(parsedBody.stops).toHaveLength(2);
-    expect(parsedBody.inclusions).toHaveLength(1);
-    expect(parsedBody.map.landmassPath).toBe(getMapPresetById("scotland").landmassPath);
-    expect(parsedBody.map.stops).toHaveLength(2);
+    const parsedBody = sentJson(requestInit);
+    expect(parsedBody).toHaveProperty("slug", "highland-links");
+    expect(parsedBody).toHaveProperty("stops.length", 2);
+    expect(parsedBody).toHaveProperty("inclusions.length", 1);
+    expect(parsedBody).toHaveProperty(
+      "map.landmassPath",
+      getMapPresetById("scotland").landmassPath,
+    );
+    expect(parsedBody).toHaveProperty("map.stops.length", 2);
   });
 
   it("blocks publishing when any locale title is missing", async () => {
@@ -180,7 +171,7 @@ describe("JourneyEditor", () => {
     ));
 
     await waitFor(() => {
-      const slugInput = getByLabelText("Slug") as HTMLInputElement;
+      const slugInput = expectElement(getByLabelText("Slug"), HTMLInputElement);
       expect(slugInput.value).toBe("across-iberia");
       expect(slugInput.disabled).toBe(true);
     });
@@ -240,11 +231,8 @@ describe("JourneyEditor", () => {
     });
 
     const requestInit = fetchMock.mock.calls[0]?.[1];
-    const parsedBody = JSON.parse(String(requestInit?.body)) as {
-      coverImage?: MediaImage | null;
-      stops: { image?: MediaImage }[];
-    };
-    expect(parsedBody.coverImage).toEqual({ url: "/api/media/algarve-cover.webp" });
-    expect(parsedBody.stops[0]?.image).toEqual({ url: "/api/media/algarve-stop-1.webp" });
+    const parsedBody = sentJson(requestInit);
+    expect(parsedBody).toHaveProperty("coverImage", { url: "/api/media/algarve-cover.webp" });
+    expect(parsedBody).toHaveProperty("stops.0.image", { url: "/api/media/algarve-stop-1.webp" });
   });
 });

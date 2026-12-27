@@ -1,6 +1,7 @@
 import { fireEvent, render } from "@solidjs/testing-library";
 import { createSignal, flush } from "solid-js";
 import { describe, expect, it } from "vitest";
+import { expectElement } from "../../dom-test-utils";
 import { ACROSS_IBERIA_JOURNEY } from "../../content/journeys/across-iberia";
 import { RouteMapBuilder } from "./RouteMapBuilder";
 
@@ -30,13 +31,11 @@ describe("RouteMapBuilder", () => {
     expect(canvas.tagName.toLowerCase()).toBe("svg");
     expect(queryByRole("img", { name: "Interactive route map builder canvas" })).toBeNull();
 
-    const pinBefore = canvas.querySelector(`a[href="#stop-card-${initialStop.stopId}"]`);
-    expect(pinBefore).toBeTruthy();
-    if (!pinBefore) {
-      return;
-    }
-
-    (pinBefore as unknown as HTMLElement).focus();
+    const pinBefore = expectElement(
+      canvas.querySelector(`a[href="#stop-card-${initialStop.stopId}"]`),
+      SVGElement,
+    );
+    pinBefore.focus();
     expect(document.activeElement).toBe(pinBefore);
 
     // Nudge right (+10 x), then down (+10 y), then fine nudge right (+2 x with Shift)

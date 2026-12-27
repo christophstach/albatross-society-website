@@ -65,7 +65,7 @@ export const SAMPLE_ASSET_2: MediaAsset = {
   originalName: "valencia-club.jpg",
 };
 
-export const SAMPLE_SITE_SLOTS: SiteMediaSlot[] = [
+export const SAMPLE_SITE_SLOTS: readonly [SiteMediaSlot, SiteMediaSlot] = [
   {
     slot: "home.hero",
     group: "home",

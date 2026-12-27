@@ -1,9 +1,15 @@
 import { OPERATIONS } from "@albatross/contracts/operations";
+import {
+  InquiriesResponseSchema,
+  MediaAssetResponseSchema,
+  SignInResponseSchema,
+} from "@albatross/contracts/schemas";
 import { HttpApi } from "effect/http-api";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { approvedAdminEmails } from "../approved-admins.ts";
 import { MAX_MEDIA_FILE_SIZE, resetInMemoryMediaStore } from "../media.ts";
 import { RATE_LIMITS } from "../rate-limits.ts";
+import { readJson } from "../response.mock.ts";
 import { createSqliteD1 } from "../sqlite-d1.mock.ts";
 import { ServerApi } from "./api.ts";
 import { handleApi } from "./router.ts";
@@ -112,6 +118,7 @@ async function record(operation: string, name: string, path: string, init: Reque
   const response = await call(path, init);
   const body = await response.clone().text();
   const json = body !== "" && response.headers.get("content-type")?.includes("json");
+  const answer: unknown = json ? JSON.parse(sanitize(body)) : undefined;
   recorded.push({
     operation,
     name,
@@ -129,7 +136,7 @@ async function record(operation: string, name: string, path: string, init: Reque
         }),
       ),
       setsCookies: response.headers.getSetCookie().map((value) => value.split("=")[0]),
-      ...(json ? { json: JSON.parse(sanitize(body)) } : { bytes: body.length }),
+      ...(json ? { json: answer } : { bytes: body.length }),
     },
   });
   return response;
@@ -148,7 +155,7 @@ function upload(size: number, type = "image/webp"): RequestInit {
 
 async function callback(name: string, outcome: "code" | "cancelled", email?: string) {
   const started = await call("/api/auth/sign-in/google", { method: "POST" });
-  const { url } = await started.json();
+  const { url } = await readJson(started, SignInResponseSchema);
   const state = new URL(url).searchParams.get("state");
   const profile = { sub: `google-${name}`, name: "Test Admin", email, email_verified: true };
   vi.stubGlobal("fetch", async () =>
@@ -361,7 +368,8 @@ it("answers every operation as recorded", { timeout: 30_000 }, async () => {
     record("createInquiry", "database missing", "/api/inquiries", send("POST", inquiry)),
   );
   await record("listInquiries", "with notification", "/api/admin/inquiries?status=new");
-  const [{ id }] = (await (await call("/api/admin/inquiries")).json()).inquiries;
+  const { inquiries } = await readJson(await call("/api/admin/inquiries"), InquiriesResponseSchema);
+  const id = inquiries[0]?.id ?? "";
   sqlite.db.exec("DELETE FROM inquiry_notifications");
   await record("listInquiries", "before notifications existed", "/api/admin/inquiries");
   await record("listInquiries", "unknown status", "/api/admin/inquiries?status=other");
@@ -378,7 +386,7 @@ it("answers every operation as recorded", { timeout: 30_000 }, async () => {
 
   // Media library
   const uploaded = await record("uploadMedia", "uploaded", "/api/admin/media", upload(16));
-  const { asset } = await uploaded.json();
+  const { asset } = await readJson(uploaded, MediaAssetResponseSchema);
   await record("uploadMedia", "unsupported type", "/api/admin/media", upload(16, "image/gif"));
   await record("uploadMedia", "not a form", "/api/admin/media", send("POST", "{}"));
   await record("uploadMedia", "too large", "/api/admin/media", upload(MAX_MEDIA_FILE_SIZE + 1));

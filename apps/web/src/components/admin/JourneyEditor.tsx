@@ -483,6 +483,7 @@ export function JourneyEditor(props: JourneyEditorProps) {
       .map((entry) => entry.trim())
       .filter(Boolean);
 
+    const cover = coverImage();
     return {
       slug: slug().trim() || "preview-journey",
       status: status(),
@@ -504,7 +505,7 @@ export function JourneyEditor(props: JourneyEditorProps) {
       stops: plainStops(),
       inclusions: plainInclusions(),
       map: mapConfig(),
-      ...(coverImage() !== undefined ? { coverImage: coverImage()! } : {}),
+      ...(cover !== undefined ? { coverImage: cover } : {}),
     };
   });
 
@@ -570,8 +571,7 @@ export function JourneyEditor(props: JourneyEditorProps) {
   };
 
   const renumberStops = (items: readonly EditableStopItem[]): void => {
-    for (let index = 0; index < items.length; index += 1) {
-      const item = items[index]!;
+    for (const [index, item] of items.entries()) {
       const padded = formatChapterNumber(index);
       item.setValue((prev) => ({
         ...prev,
@@ -1148,7 +1148,11 @@ export function JourneyEditor(props: JourneyEditorProps) {
                   name="status"
                   class="admin-select"
                   value={status()}
-                  onChange={(event) => setStatus(event.currentTarget.value as JourneyStatus)}
+                  onChange={(event) => {
+                    const { value } = event.currentTarget;
+                    const option = JOURNEY_STATUS_OPTIONS.find((item) => item.value === value);
+                    if (option) setStatus(option.value);
+                  }}
                 >
                   <For each={JOURNEY_STATUS_OPTIONS}>
                     {(option) => <option value={option.value}>{option.label}</option>}

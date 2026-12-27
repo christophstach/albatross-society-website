@@ -55,22 +55,19 @@ describe("0006_refresh_across_iberia_copy migration", () => {
 
       migrate(db, upgrade, upgrade + 1);
 
-      const row = db.prepare("SELECT * FROM journeys WHERE slug = 'across-iberia'").get() as Record<
-        string,
-        unknown
-      >;
+      const row = db.prepare("SELECT * FROM journeys WHERE slug = 'across-iberia'").get();
 
-      expect(JSON.parse(String(row.summary))).toEqual(ACROSS_IBERIA_JOURNEY.summary);
-      expect(JSON.parse(String(row.subtitle))).toEqual(ACROSS_IBERIA_JOURNEY.subtitle);
-      expect(JSON.parse(String(row.duration))).toEqual(ACROSS_IBERIA_JOURNEY.duration);
-      expect(JSON.parse(String(row.season))).toEqual(ACROSS_IBERIA_JOURNEY.season);
-      expect(JSON.parse(String(row.group_size))).toEqual(ACROSS_IBERIA_JOURNEY.groupSize);
-      expect(JSON.parse(String(row.stops))).toEqual(ACROSS_IBERIA_JOURNEY.stops);
-      expect(JSON.parse(String(row.inclusions))).toEqual(ACROSS_IBERIA_JOURNEY.inclusions);
-      expect(JSON.parse(String(row.map))).toEqual(ACROSS_IBERIA_JOURNEY.map);
-      expect(row.cover_image).toBe(coverImage);
-      expect(row.created_at).toBe(1700000000000);
-      expect(Number(row.updated_at)).toBeGreaterThan(1700000000000);
+      expect(JSON.parse(String(row?.summary))).toEqual(ACROSS_IBERIA_JOURNEY.summary);
+      expect(JSON.parse(String(row?.subtitle))).toEqual(ACROSS_IBERIA_JOURNEY.subtitle);
+      expect(JSON.parse(String(row?.duration))).toEqual(ACROSS_IBERIA_JOURNEY.duration);
+      expect(JSON.parse(String(row?.season))).toEqual(ACROSS_IBERIA_JOURNEY.season);
+      expect(JSON.parse(String(row?.group_size))).toEqual(ACROSS_IBERIA_JOURNEY.groupSize);
+      expect(JSON.parse(String(row?.stops))).toEqual(ACROSS_IBERIA_JOURNEY.stops);
+      expect(JSON.parse(String(row?.inclusions))).toEqual(ACROSS_IBERIA_JOURNEY.inclusions);
+      expect(JSON.parse(String(row?.map))).toEqual(ACROSS_IBERIA_JOURNEY.map);
+      expect(row?.cover_image).toBe(coverImage);
+      expect(row?.created_at).toBe(1700000000000);
+      expect(Number(row?.updated_at)).toBeGreaterThan(1700000000000);
     } finally {
       db.close();
     }
@@ -103,10 +100,10 @@ describe("0006_refresh_across_iberia_copy migration", () => {
 
       const row = db
         .prepare("SELECT summary, updated_at FROM journeys WHERE slug = 'across-iberia'")
-        .get() as Record<string, unknown>;
+        .get();
 
-      expect(row.summary).toBe(customSummary);
-      expect(row.updated_at).toBe(1700000000000);
+      expect(row?.summary).toBe(customSummary);
+      expect(row?.updated_at).toBe(1700000000000);
     } finally {
       db.close();
     }
@@ -134,11 +131,9 @@ describe("0007_rename_featured_journey_eyebrow migration", () => {
 
       migrate(db, upgrade + 1, upgrade + 2);
 
-      const row = db
-        .prepare("SELECT eyebrow FROM journeys WHERE slug = 'across-iberia'")
-        .get() as Record<string, unknown>;
+      const row = db.prepare("SELECT eyebrow FROM journeys WHERE slug = 'across-iberia'").get();
 
-      expect(JSON.parse(String(row.eyebrow))).toEqual(ACROSS_IBERIA_JOURNEY.eyebrow);
+      expect(JSON.parse(String(row?.eyebrow))).toEqual(ACROSS_IBERIA_JOURNEY.eyebrow);
     } finally {
       db.close();
     }

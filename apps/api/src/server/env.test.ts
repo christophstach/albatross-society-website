@@ -1,13 +1,24 @@
-import type { D1Database, R2Bucket, RateLimit } from "@cloudflare/workers-types";
+import type {
+  D1Database,
+  ImagesBinding,
+  ImageTransformationResult,
+  R2Bucket,
+  R2ObjectBody,
+  RateLimit,
+} from "@cloudflare/workers-types";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { ApiEnv } from "../../../../infra/alchemy.run.ts";
 import {
   DEFAULT_SITE_URL,
   extractD1Binding,
+  extractEmailBinding,
+  extractImagesBinding,
   extractR2Binding,
   extractRateLimitBinding,
   getAuthConfig,
   getSiteUrl,
+  type ImageService,
+  type MediaBucket,
 } from "./env.ts";
 
 describe("src/server/env", () => {
@@ -20,7 +31,7 @@ describe("src/server/env", () => {
   });
 
   it("extracts a D1Database binding when DB has a prepare method", () => {
-    const fakeD1 = { prepare: () => ({}) } as unknown as D1Database;
+    const fakeD1 = { prepare: () => ({}) };
 
     expect(extractD1Binding({ DB: fakeD1 })).toBe(fakeD1);
     expect(extractD1Binding({ DB: "not-a-d1-binding" })).toBeUndefined();
@@ -34,7 +45,7 @@ describe("src/server/env", () => {
       put: () => Promise.resolve(null),
       delete: () => Promise.resolve(),
       list: () => Promise.resolve({ objects: [], truncated: false, delimitedPrefixes: [] }),
-    } as unknown as R2Bucket;
+    };
 
     expect(extractR2Binding({ MEDIA: fakeR2 })).toBe(fakeR2);
     expect(extractR2Binding({ MEDIA: { get: () => null } })).toBeUndefined();
@@ -88,6 +99,24 @@ describe("src/server/env", () => {
     expect(extractRateLimitBinding({ AUTH_RATE_LIMIT: {} }, "AUTH_RATE_LIMIT")).toBeUndefined();
     expectTypeOf<ApiEnv["INQUIRY_RATE_LIMIT"]>().toEqualTypeOf<RateLimit>();
     expectTypeOf<ApiEnv["UPLOAD_RATE_LIMIT"]>().toEqualTypeOf<RateLimit>();
+  });
+
+  it("extracts the mail and image bindings by method and ignores anything else", () => {
+    const mail = { send: async () => ({ messageId: "message-1" }) };
+    const images = { input: () => ({}) };
+    expect(extractEmailBinding({ INQUIRY_EMAIL: mail })).toBe(mail);
+    expect(extractImagesBinding({ IMAGES: images })).toBe(images);
+    for (const malformed of [undefined, null, "binding", {}, { send: "now", input: true }]) {
+      expect(extractEmailBinding({ INQUIRY_EMAIL: malformed })).toBeUndefined();
+      expect(extractImagesBinding({ IMAGES: malformed })).toBeUndefined();
+    }
+  });
+
+  it("describes the media bindings as Cloudflare does, except for its stream and response", () => {
+    type CloudflareStream = R2ObjectBody["body"];
+    type CloudflareResponse = ReturnType<ImageTransformationResult["response"]>;
+    expectTypeOf<R2Bucket>().toExtend<MediaBucket<CloudflareStream>>();
+    expectTypeOf<ImagesBinding>().toExtend<ImageService<CloudflareStream, CloudflareResponse>>();
   });
 
   it("gives the API every private binding", () => {

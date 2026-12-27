@@ -15,7 +15,12 @@ interface ExperienceFeatureData {
   readonly imageAltKey: TranslationKey;
 }
 
-const EXPERIENCE_FEATURES: readonly ExperienceFeatureData[] = [
+const EXPERIENCE_FEATURES: readonly [
+  ExperienceFeatureData,
+  ExperienceFeatureData,
+  ExperienceFeatureData,
+  ExperienceFeatureData,
+] = [
   {
     id: "golf",
     slot: "experiences.golf",
@@ -90,7 +95,7 @@ export default function ExperiencesPage() {
 
       {/* Feature 1: Lead Editorial Spread */}
       {(() => {
-        const golf = EXPERIENCE_FEATURES[0]!;
+        const golf = EXPERIENCE_FEATURES[0];
         const image = () => siteMedia()[golf.slot];
         return (
           <section class="section section--ruled" aria-labelledby={`experience-${golf.id}-heading`}>
@@ -169,7 +174,7 @@ export default function ExperiencesPage() {
 
       {/* Feature 4: Closing Reverse Spread */}
       {(() => {
-        const stays = EXPERIENCE_FEATURES[3]!;
+        const stays = EXPERIENCE_FEATURES[3];
         const image = () => siteMedia()[stays.slot];
         return (
           <section

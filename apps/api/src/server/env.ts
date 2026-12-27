@@ -1,7 +1,11 @@
 import type {
   D1Database,
-  ImagesBinding,
-  R2Bucket,
+  ImageOutputOptions,
+  ImageTransform,
+  R2ListOptions,
+  R2Object,
+  R2ObjectBody,
+  R2PutOptions,
   RateLimit,
   SendEmail,
 } from "@cloudflare/workers-types";
@@ -17,6 +21,43 @@ export interface AuthEnvConfig {
 }
 
 export type RuntimeEnvInput = Readonly<Record<string, unknown>>;
+
+/**
+ * What the API uses of the R2 and Images bindings. The runtime has one `ReadableStream` and one
+ * `Response`, but Cloudflare's package and the DOM library declare them differently. These types
+ * name the DOM ones, which the code works with. `env.test.ts` compares the rest with Cloudflare's.
+ */
+export interface MediaBucket<Body = ReadableStream<Uint8Array>> {
+  get(key: string): Promise<
+    | (Pick<R2ObjectBody, "key" | "size" | "etag" | "httpEtag" | "httpMetadata"> & {
+        readonly body: Body;
+      })
+    | null
+  >;
+  head?(key: string): Promise<Pick<R2Object, "key"> | null>;
+  put(key: string, bytes: ArrayBuffer, options?: R2PutOptions): Promise<unknown>;
+  delete(key: string): Promise<void>;
+  list(options?: R2ListOptions): Promise<{
+    readonly objects: readonly Pick<
+      R2Object,
+      "key" | "size" | "uploaded" | "httpMetadata" | "customMetadata"
+    >[];
+    readonly truncated: boolean;
+    readonly cursor?: string;
+  }>;
+}
+
+export interface ImagePipeline<Result = Response> {
+  transform(options: ImageTransform): ImagePipeline<Result>;
+  output(options: ImageOutputOptions): Promise<{
+    contentType(): string;
+    response(options?: { readonly headers?: Headers }): Result;
+  }>;
+}
+
+export interface ImageService<Stream = ReadableStream<Uint8Array>, Result = Response> {
+  input(stream: Stream): ImagePipeline<Result>;
+}
 
 const normalizeSiteUrl = (url: string): string => url.trim().replace(/\/+$/, "");
 
@@ -82,70 +123,40 @@ export function getSiteUrl(env: RuntimeEnvInput): string {
   return configured || DEFAULT_SITE_URL;
 }
 
-export function extractEmailBinding(env: RuntimeEnvInput): SendEmail | undefined {
-  const binding = env.INQUIRY_EMAIL;
-  if (isObj(binding) && typeof binding.send === "function") return binding as unknown as SendEmail;
-  return undefined;
+/** Bindings come from the runtime, so each one is recognized by the methods the API calls. */
+const hasMethods = (value: unknown, ...names: readonly string[]): boolean =>
+  isObj(value) && names.every((name) => typeof value[name] === "function");
+
+const isObj = (value: unknown): value is RuntimeEnvInput =>
+  typeof value === "object" && value !== null;
+
+const isSendEmail = (value: unknown): value is SendEmail => hasMethods(value, "send");
+const isD1Database = (value: unknown): value is D1Database => hasMethods(value, "prepare");
+const isMediaBucket = (value: unknown): value is MediaBucket =>
+  hasMethods(value, "get", "put", "delete", "list");
+const isImageService = (value: unknown): value is ImageService => hasMethods(value, "input");
+const isRateLimit = (value: unknown): value is RateLimit => hasMethods(value, "limit");
+
+export function extractEmailBinding({ INQUIRY_EMAIL }: RuntimeEnvInput): SendEmail | undefined {
+  return isSendEmail(INQUIRY_EMAIL) ? INQUIRY_EMAIL : undefined;
 }
 
-export function extractD1Binding(env: RuntimeEnvInput): D1Database | undefined {
-  const candidate = env.DB;
-  if (
-    typeof candidate === "object" &&
-    candidate !== null &&
-    "prepare" in candidate &&
-    typeof candidate.prepare === "function"
-  ) {
-    return candidate as D1Database;
-  }
-
-  return undefined;
+export function extractD1Binding({ DB }: RuntimeEnvInput): D1Database | undefined {
+  return isD1Database(DB) ? DB : undefined;
 }
 
-export function extractR2Binding(env: RuntimeEnvInput): R2Bucket | undefined {
-  const candidate = env.MEDIA;
-  if (
-    typeof candidate === "object" &&
-    candidate !== null &&
-    "get" in candidate &&
-    typeof candidate.get === "function" &&
-    "put" in candidate &&
-    typeof candidate.put === "function" &&
-    "delete" in candidate &&
-    typeof candidate.delete === "function" &&
-    "list" in candidate &&
-    typeof candidate.list === "function"
-  ) {
-    return candidate as R2Bucket;
-  }
-
-  return undefined;
+export function extractR2Binding({ MEDIA }: RuntimeEnvInput): MediaBucket | undefined {
+  return isMediaBucket(MEDIA) ? MEDIA : undefined;
 }
 
-export function extractImagesBinding(env: RuntimeEnvInput): ImagesBinding | undefined {
-  const candidate = env.IMAGES;
-  if (
-    typeof candidate === "object" &&
-    candidate !== null &&
-    "input" in candidate &&
-    typeof candidate.input === "function"
-  ) {
-    return candidate as ImagesBinding;
-  }
-
-  return undefined;
+export function extractImagesBinding({ IMAGES }: RuntimeEnvInput): ImageService | undefined {
+  return isImageService(IMAGES) ? IMAGES : undefined;
 }
-
-const isRateLimit = (value: unknown): value is RateLimit =>
-  isObj(value) && typeof value.limit === "function";
 
 export function extractRateLimitBinding(env: RuntimeEnvInput, name: string): RateLimit | undefined {
   const binding = env[name];
   return isRateLimit(binding) ? binding : undefined;
 }
-
-const isObj = (value: unknown): value is RuntimeEnvInput =>
-  typeof value === "object" && value !== null;
 
 export function getAuthConfig(env: RuntimeEnvInput): AuthEnvConfig {
   return Effect.runSync(

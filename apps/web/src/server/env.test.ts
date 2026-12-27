@@ -7,6 +7,7 @@ import {
   SiteConfig,
   SiteConfigLive,
   extractApiBinding,
+  extractAssetsBinding,
   extractRuntimeEnv,
   getSiteConfigEffect,
   getSiteUrl,
@@ -135,6 +136,10 @@ describe("src/server/env", () => {
     expect(extractApiBinding(extractRuntimeEnv({ request }))).toBe(env.API);
     expect(extractApiBinding({ API: {} })).toBeUndefined();
     expect(extractApiBinding()).toBeUndefined();
+    const assets = { fetch: async () => new Response("ok") };
+    expect(extractAssetsBinding({ ASSETS: assets })).toBe(assets);
+    expect(extractAssetsBinding({ ASSETS: {} })).toBeUndefined();
+    expect(extractAssetsBinding()).toBeUndefined();
   });
 
   it("gives the website the API and public settings only", () => {

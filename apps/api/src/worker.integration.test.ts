@@ -8,7 +8,7 @@ it("answers unknown addresses with 404", async () => {
   const responses = await Promise.all(["/", "/api/unknown", "/journeys"].map(get));
   for (const response of responses) {
     expect(response.status).toBe(404);
-    // oxlint-disable-next-line no-await-in-loop
+    // oxlint-disable-next-line no-await-in-loop -- The answer has already arrived.
     expect(await response.json()).toEqual({ error: "Not found" });
   }
 });

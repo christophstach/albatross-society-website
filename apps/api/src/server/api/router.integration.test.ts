@@ -1,8 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACROSS_IBERIA_JOURNEY } from "@albatross/web/content/journeys";
+import {
+  InquiriesResponseSchema,
+  InquiryCreatedResponseSchema,
+  SignInResponseSchema,
+} from "@albatross/contracts/schemas";
 import { approvedAdminEmails } from "../approved-admins.ts";
 import { MAX_MEDIA_FILE_SIZE } from "../media.ts";
 import { RATE_LIMITS, type QuotaGroup } from "../rate-limits.ts";
+import { readJson } from "../response.mock.ts";
 import { createSqliteD1 } from "../sqlite-d1.mock.ts";
 import { WRITE_POLICIES } from "./admission.ts";
 import { handleApi } from "./router.ts";
@@ -41,6 +47,9 @@ async function call(path: string, init: RequestInit = {}, waitUntil?: WaitUntil)
   return handleApi(new Request(origin + path, options), env, waitUntil);
 }
 
+const anyText: unknown = expect.any(String);
+const failureBody = { error: anyText };
+
 const post = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
 
 /** Everything a rejected write must leave unchanged. */
@@ -61,7 +70,9 @@ function snapshot() {
 async function signIn() {
   const started = await call("/api/auth/sign-in/google", { method: "POST" });
   expect(started.status).toBe(200);
-  const state = new URL((await started.json()).url).searchParams.get("state");
+  const state = new URL((await readJson(started, SignInResponseSchema)).url).searchParams.get(
+    "state",
+  );
   const stateCookie = started.headers
     .getSetCookie()
     .map((value) => value.split(";")[0])
@@ -142,7 +153,7 @@ describe.each(writes)("write admission for %s", (_name, group, path, init) => {
     const before = snapshot();
     const response = await call(path, { ...init(), ...overrides });
     expect(response.status).toBe(status);
-    expect(await response.json()).toEqual({ error: expect.any(String) });
+    expect(await response.json()).toEqual(failureBody);
     expect(snapshot()).toEqual(before);
     return response;
   }
@@ -216,7 +227,7 @@ describe("admitted requests", () => {
     const waitUntil = vi.fn<(task: Promise<unknown>) => void>();
     const response = await call("/api/inquiries", post(inquiry), waitUntil);
     expect(response.status).toBe(201);
-    const { id } = await response.json();
+    const { id } = await readJson(response, InquiryCreatedResponseSchema);
     const row = sqlite.db.prepare("SELECT * FROM inquiries WHERE id = ?").get(id);
     expect(row).toMatchObject({ name: "Jane Golfer", message: "Autumn in Portugal." });
     expect(row).not.toHaveProperty("website");
@@ -239,11 +250,11 @@ describe("admitted requests", () => {
     const before = snapshot();
     for (const [method, path, valid] of malformed) {
       for (const body of [JSON.stringify(valid), "[]", "null", "{"]) {
-        // oxlint-disable-next-line no-await-in-loop
+        // oxlint-disable-next-line no-await-in-loop -- The requests share one database.
         const response = await call(path, { method, body });
         expect([method, path, body, response.status]).toEqual([method, path, body, 400]);
-        // oxlint-disable-next-line no-await-in-loop
-        expect(await response.json()).toEqual({ error: expect.any(String) });
+        // oxlint-disable-next-line no-await-in-loop -- The answer has already arrived.
+        expect(await response.json()).toEqual(failureBody);
       }
     }
     expect(snapshot()).toEqual(before);
@@ -271,15 +282,15 @@ describe("admitted requests", () => {
   it("shows staff each notification state, and null for an inquiry without a job", async () => {
     const list = async () => {
       const response = await call("/api/admin/inquiries");
-      const { inquiries } = await response.json();
-      return inquiries.map((item: { notification: unknown }) => item.notification);
+      const { inquiries } = await readJson(response, InquiriesResponseSchema);
+      return inquiries.map((item) => item.notification);
     };
     expect(await list()).toEqual([{ state: "sent", attempts: 1, lastError: null }]);
     for (const state of ["pending", "sending", "uncertain", "failed"]) {
       sqlite.db
         .prepare("UPDATE inquiry_notifications SET state = ?, attempts = 2, last_error = 'E_X'")
         .run(state);
-      // oxlint-disable-next-line no-await-in-loop
+      // oxlint-disable-next-line no-await-in-loop -- Each state is stored before it is listed.
       expect(await list()).toEqual([{ state, attempts: 2, lastError: "E_X" }]);
     }
     sqlite.db.exec("DELETE FROM inquiry_notifications");
@@ -320,18 +331,18 @@ describe("addresses", () => {
     const response = await call(path, { method });
     expect(response.status).toBe(status);
     expect(response.headers.get("Content-Type")).toBe("application/json");
-    if (status !== 200) expect(await response.json()).toEqual({ error: expect.any(String) });
+    if (status !== 200) expect(await response.json()).toEqual(failureBody);
   });
 
   it("answers HEAD like GET without a body", async () => {
     for (const path of ["/api/journeys", "/api/auth/me", "/api/admin/media"]) {
-      // oxlint-disable-next-line no-await-in-loop
+      // oxlint-disable-next-line no-await-in-loop -- Each address is compared before the next.
       const [head, get] = await Promise.all([call(path, { method: "HEAD" }), call(path)]);
       expect([head.status, Object.fromEntries(head.headers)]).toEqual([
         get.status,
         Object.fromEntries(get.headers),
       ]);
-      // oxlint-disable-next-line no-await-in-loop
+      // oxlint-disable-next-line no-await-in-loop -- The answer has already arrived.
       expect(await head.text()).toBe("");
     }
   });

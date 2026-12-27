@@ -1,10 +1,11 @@
 import type { StartRequestEvent } from "@solidjs/vite-plugin";
 import { commitEventResponse } from "@solidjs/web";
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { SUPPORTED_LOCALES, localizePath } from "./i18n/index.ts";
 import middlewares from "./middleware.ts";
 
-const securityAndRobotsMiddleware = middlewares[0]!;
+const [securityAndRobotsMiddleware] = middlewares;
+assert(securityAndRobotsMiddleware, "The site has no middleware.");
 
 function createStartEvent(url: string, env?: Record<string, unknown>): StartRequestEvent {
   return {
@@ -12,7 +13,7 @@ function createStartEvent(url: string, env?: Record<string, unknown>): StartRequ
     locals: {},
     response: { headers: new Headers() },
     ...(env ? { env } : {}),
-  } as unknown as StartRequestEvent;
+  };
 }
 
 describe("security and non-production indexing middleware", () => {

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { handleApi } from "./api/router.ts";
 import { StorageUnavailableError } from "./errors.ts";
 import {
@@ -107,8 +107,8 @@ describe("src/server/inquiries", () => {
         admitted,
       );
       expect(response.status).toBe(400);
-      const body = (await response.json()) as { error: string };
-      expect(body.error).toContain("email");
+      const error: unknown = expect.stringContaining("email");
+      expect(await response.json()).toEqual({ error });
     });
 
     it("returns 503 when D1 binding is unavailable", async () => {
@@ -124,12 +124,12 @@ describe("src/server/inquiries", () => {
         admitted,
       );
       expect(response.status).toBe(503);
-      const body = (await response.json()) as { error: string };
-      expect(body).toEqual({ error: "Database unavailable" });
+      expect(await response.json()).toEqual({ error: "Database unavailable" });
     });
 
     describe("with a database", () => {
       let database: ReturnType<typeof createTestDb>;
+      let log: MockInstance<typeof console.error>;
       const send = vi.fn<() => Promise<unknown>>();
       const waitUntil = vi.fn<(task: Promise<unknown>) => void>();
       const submit = () =>
@@ -153,7 +153,7 @@ describe("src/server/inquiries", () => {
         send.mockReset();
         waitUntil.mockReset();
         vi.spyOn(console, "log").mockImplementation(() => undefined);
-        vi.spyOn(console, "error").mockImplementation(() => undefined);
+        log = vi.spyOn(console, "error").mockImplementation(() => undefined);
       });
       afterEach(() => {
         vi.useRealTimers();
@@ -197,7 +197,7 @@ describe("src/server/inquiries", () => {
           const response = await submit();
           expect(response.status).toBe(500);
           expect(await response.text()).toBe("");
-          expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("jane@");
+          expect(JSON.stringify(log.mock.calls)).not.toContain("jane@");
           expect([count("inquiries"), count("inquiry_notifications")]).toEqual([0, 0]);
           expect(send).not.toHaveBeenCalled();
           expect(waitUntil).not.toHaveBeenCalled();

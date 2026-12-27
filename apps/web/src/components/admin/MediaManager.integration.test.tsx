@@ -1,6 +1,7 @@
 import { fireEvent, render, waitFor } from "@solidjs/testing-library";
 import { flush } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
+import { expectElement } from "../../dom-test-utils";
 import {
   jsonResponse,
   SAMPLE_ASSET_1,
@@ -34,7 +35,7 @@ describe("MediaManager", () => {
         return jsonResponse({
           slot: {
             ...SAMPLE_SITE_SLOTS[1],
-            image: SAMPLE_SITE_SLOTS[1]!.defaultImage,
+            image: SAMPLE_SITE_SLOTS[1].defaultImage,
             isCustomized: false,
           },
         });
@@ -59,7 +60,7 @@ describe("MediaManager", () => {
 
     // Save Home Hero slot
     const saveButtons = getAllByRole("button", { name: "Save Slot" });
-    fireEvent.click(saveButtons[0]!);
+    fireEvent.click(expectElement(saveButtons[0], HTMLButtonElement));
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
@@ -72,7 +73,7 @@ describe("MediaManager", () => {
     // Reset About Editorial slot (both Home Hero and About Editorial are now customized)
     const resetButtons = getAllByRole("button", { name: "Reset to Default" });
     expect(resetButtons).toHaveLength(2);
-    fireEvent.click(resetButtons[1]!);
+    fireEvent.click(expectElement(resetButtons[1], HTMLButtonElement));
     flush();
 
     fireEvent.click(getByRole("button", { name: "Confirm Reset" }));
@@ -86,7 +87,10 @@ describe("MediaManager", () => {
     });
 
     // Upload new asset to Media Library
-    const libraryInput = getByLabelText("Upload image to media library") as HTMLInputElement;
+    const libraryInput = expectElement(
+      getByLabelText("Upload image to media library"),
+      HTMLInputElement,
+    );
     const file = new File(["binary"], "valencia-club.jpg", { type: "image/jpeg" });
     Object.defineProperty(libraryInput, "files", { value: [file], configurable: true });
     fireEvent.change(libraryInput);
@@ -97,7 +101,7 @@ describe("MediaManager", () => {
 
     // Delete original asset with inline confirmation
     const deleteButtons = getAllByRole("button", { name: "Delete" });
-    fireEvent.click(deleteButtons[1]!);
+    fireEvent.click(expectElement(deleteButtons[1], HTMLButtonElement));
     flush();
 
     fireEvent.click(getByRole("button", { name: "Confirm Delete" }));

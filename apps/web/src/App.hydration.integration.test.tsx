@@ -1,3 +1,4 @@
+import { expectElement } from "./dom-test-utils";
 import { stubDialog } from "./dialog-test-utils";
 import { hydrate } from "@solidjs/web";
 import { cleanup, fireEvent, render, waitFor } from "@solidjs/testing-library";
@@ -6,25 +7,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import App, { resetBrowserRouterForTests } from "./App";
 import { createAppRouter } from "./router";
 
-interface HydrationGlobals {
-  _$HY?: {
-    events: unknown[];
-    completed: WeakSet<object>;
-    r: Record<string, unknown>;
-    s: Record<string, unknown>;
-    fe: () => void;
-    done?: boolean;
-  };
-}
-
 function initHydrationRuntime(): void {
-  (globalThis as unknown as HydrationGlobals)._$HY = {
-    events: [],
-    completed: new WeakSet(),
-    r: {},
-    s: {},
-    fe() {},
-  };
+  Object.assign(globalThis, {
+    _$HY: { events: [], completed: new WeakSet(), r: {}, s: {}, fe() {} },
+  });
 }
 
 function measureSiblingHydrationId(withPreCreatedRouter: boolean): string {
@@ -49,7 +35,7 @@ afterEach(() => {
   cleanup();
   flush();
   resetBrowserRouterForTests();
-  delete (globalThis as unknown as HydrationGlobals)._$HY;
+  Reflect.deleteProperty(globalThis, "_$HY");
   window.history.replaceState(null, "", "/");
 });
 
@@ -71,7 +57,10 @@ describe("App SSR/client hydration parity", () => {
     });
 
     const menuBtn = getByRole("button", { name: "Open navigation menu" });
-    const drawer = container.querySelector<HTMLDialogElement>("#mobile-navigation-drawer")!;
+    const drawer = expectElement(
+      container.querySelector("#mobile-navigation-drawer"),
+      HTMLDialogElement,
+    );
     stubDialog(drawer);
 
     expect(menuBtn.getAttribute("aria-expanded")).toBe("false");
@@ -83,7 +72,10 @@ describe("App SSR/client hydration parity", () => {
     expect(menuBtn.getAttribute("aria-expanded")).toBe("true");
     expect(drawer.open).toBe(true);
 
-    const closeBtn = container.querySelector(".mobile-drawer__close") as HTMLButtonElement;
+    const closeBtn = expectElement(
+      container.querySelector(".mobile-drawer__close"),
+      HTMLButtonElement,
+    );
     expect(document.activeElement).toBe(closeBtn);
     fireEvent.click(closeBtn);
     flush();

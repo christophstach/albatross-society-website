@@ -2,6 +2,7 @@ import { fireEvent, render, waitFor } from "@solidjs/testing-library";
 import axe from "axe-core";
 import { flush } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
+import { expectElement, sentJson } from "../dom-test-utils";
 import { ACROSS_IBERIA_JOURNEY } from "../content/journeys";
 import { I18nProvider, SUPPORTED_LOCALES } from "../i18n";
 import { DICTIONARIES } from "../i18n/dictionaries";
@@ -30,8 +31,8 @@ describe("InquiryForm", () => {
     const alerts = getAllByRole("alert");
     expect(alerts).toHaveLength(2);
 
-    const nameInput = getByLabelText("Your Name") as HTMLInputElement;
-    const emailInput = getByLabelText("Email Address") as HTMLInputElement;
+    const nameInput = expectElement(getByLabelText("Your Name"), HTMLInputElement);
+    const emailInput = expectElement(getByLabelText("Email Address"), HTMLInputElement);
     expect(nameInput.getAttribute("aria-invalid")).toBe("true");
     expect(emailInput.getAttribute("aria-invalid")).toBe("true");
 
@@ -51,10 +52,10 @@ describe("InquiryForm", () => {
     });
 
     const postCall = fetchMock.mock.calls.find(
-      ([url, init]) => String(url) === "/api/inquiries" && init?.method === "POST",
+      ([url, init]) => url === "/api/inquiries" && init?.method === "POST",
     );
     expect(postCall).toBeTruthy();
-    expect(JSON.parse(String(postCall?.[1]?.body))).toMatchObject({
+    expect(sentJson(postCall?.[1])).toMatchObject({
       name: "Claire Lin",
       email: "claire@example.com",
       journeySlug: "across-iberia",
@@ -67,8 +68,8 @@ describe("InquiryForm", () => {
     flush();
 
     expect(document.activeElement).toBe(getByLabelText("Your Name"));
-    expect((getByLabelText("Your Name") as HTMLInputElement).value).toBe("");
-    expect((getByLabelText("Email Address") as HTMLInputElement).value).toBe("");
+    expect(expectElement(getByLabelText("Your Name"), HTMLInputElement).value).toBe("");
+    expect(expectElement(getByLabelText("Email Address"), HTMLInputElement).value).toBe("");
   });
 
   it("checks server limits before sending, including the trip focus prefix", () => {
@@ -106,7 +107,7 @@ describe("InquiryForm", () => {
     const { getByLabelText, getByRole } = render(() => (
       <InquiryForm initialJourney="across-iberia" />
     ));
-    const select = getByLabelText("Journey of Interest") as HTMLSelectElement;
+    const select = expectElement(getByLabelText("Journey of Interest"), HTMLSelectElement);
     await waitFor(() => {
       expect(getByRole("option", { name: "Updated Iberia" })).toBeTruthy();
     });
@@ -120,7 +121,7 @@ describe("InquiryForm", () => {
       </I18nProvider>
     ));
 
-    const journeySelect = getByLabelText("Journey of Interest") as HTMLSelectElement;
+    const journeySelect = expectElement(getByLabelText("Journey of Interest"), HTMLSelectElement);
     expect(journeySelect.value).toBe("bespoke");
     expect(Array.from(journeySelect.options).map((option) => option.value)).toEqual([
       "across-iberia",
@@ -165,10 +166,10 @@ describe("InquiryForm", () => {
     });
 
     const postCall = fetchMock.mock.calls.find(
-      ([url, init]) => String(url) === "/api/inquiries" && init?.method === "POST",
+      ([url, init]) => url === "/api/inquiries" && init?.method === "POST",
     );
     expect(postCall).toBeTruthy();
-    expect(JSON.parse(String(postCall?.[1]?.body))).toMatchObject({
+    expect(sentJson(postCall?.[1])).toMatchObject({
       name: "Daniel Tan",
       email: "daniel@example.com",
       preferredSeason: "autumn",
@@ -183,7 +184,7 @@ describe("InquiryForm", () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
       .mockImplementation(async (input) =>
-        String(input) === "/api/inquiries"
+        input === "/api/inquiries"
           ? Response.json({ ok: true, id: "inq-1" }, { status: 201 })
           : Response.json({ journeys: [ACROSS_IBERIA_JOURNEY] }),
       );
@@ -207,8 +208,8 @@ describe("InquiryForm", () => {
       await waitFor(() => {
         expect(getByRole("button", { name: "Send Another Note" })).toBeTruthy();
       });
-      const calls = fetchMock.mock.calls.filter(([url]) => String(url) === "/api/inquiries");
-      return JSON.parse(String(calls.at(-1)?.[1]?.body));
+      const calls = fetchMock.mock.calls.filter(([url]) => url === "/api/inquiries");
+      return sentJson(calls.at(-1)?.[1]);
     };
 
     expect(await submitAt(6000.9)).toMatchObject({ website: "", elapsedMs: 5000 });
@@ -224,7 +225,7 @@ describe("InquiryForm", () => {
       const copy = DICTIONARIES[locale].inquiry;
       let status = 0;
       vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
-        if (String(input) !== "/api/inquiries") {
+        if (input !== "/api/inquiries") {
           return Response.json({ journeys: [ACROSS_IBERIA_JOURNEY] });
         }
         if (status === 0) throw new TypeError("offline");
@@ -261,8 +262,7 @@ describe("InquiryForm", () => {
         fireEvent.click(getByRole("button", { name: copy.submitCta }));
         flush();
         expect(queryByRole("alert")).toBeNull();
-        // Each attempt depends on the form state left by the previous one.
-        // oxlint-disable-next-line no-await-in-loop
+        // oxlint-disable-next-line no-await-in-loop -- Each attempt depends on the form state left by the previous one.
         await waitFor(() => {
           expect(getByRole("alert").textContent).toBe(message);
         });

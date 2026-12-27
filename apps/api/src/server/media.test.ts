@@ -85,11 +85,9 @@ describe("src/server/media", () => {
       expect(emptyResult.ok).toBe(false);
       if (!emptyResult.ok) expect(emptyResult.status).toBe(400);
 
-      const oversizedBlob = {
-        type: "image/jpeg",
-        size: MAX_MEDIA_FILE_SIZE + 1,
-        arrayBuffer: async () => new ArrayBuffer(0),
-      } as unknown as Blob;
+      const oversizedBlob = Object.defineProperty(new Blob([], { type: "image/jpeg" }), "size", {
+        value: MAX_MEDIA_FILE_SIZE + 1,
+      });
       const oversizedResult = await uploadMedia(undefined, oversizedBlob);
       expect(oversizedResult.ok).toBe(false);
       if (!oversizedResult.ok) expect(oversizedResult.status).toBe(413);

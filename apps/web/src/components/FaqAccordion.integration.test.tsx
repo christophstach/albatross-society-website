@@ -1,6 +1,7 @@
 import { fireEvent, render } from "@solidjs/testing-library";
 import { flush } from "solid-js";
 import { describe, expect, it } from "vitest";
+import { expectElement } from "../dom-test-utils";
 import { I18nProvider } from "../i18n";
 import { FaqAccordion } from "./FaqAccordion";
 
@@ -22,7 +23,7 @@ describe("FaqAccordion", () => {
     expect(document.getElementById(firstPanelId)?.hasAttribute("hidden")).toBe(false);
     expect(document.getElementById(secondPanelId)?.hasAttribute("hidden")).toBe(true);
 
-    fireEvent.click(triggers[1]!);
+    fireEvent.click(expectElement(triggers[1], HTMLButtonElement));
     flush();
 
     expect(triggers[0]?.getAttribute("aria-expanded")).toBe("false");
@@ -30,7 +31,7 @@ describe("FaqAccordion", () => {
     expect(document.getElementById(firstPanelId)?.hasAttribute("hidden")).toBe(true);
     expect(document.getElementById(secondPanelId)?.hasAttribute("hidden")).toBe(false);
 
-    fireEvent.click(triggers[1]!);
+    fireEvent.click(expectElement(triggers[1], HTMLButtonElement));
     flush();
 
     expect(triggers[1]?.getAttribute("aria-expanded")).toBe("false");

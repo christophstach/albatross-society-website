@@ -15,6 +15,7 @@
     "pnpm-lock.yaml",
     "apps/web/src/routeTree.gen.ts",
     "apps/api/drizzle/**/snapshot.json",
-    "packages/contracts/fixtures/responses.json"
+    "packages/contracts/fixtures/responses.json",
+    "lint/**"
   ]
 }

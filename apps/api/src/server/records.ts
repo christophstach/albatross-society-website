@@ -29,6 +29,7 @@ export function recordDecoder<S extends Schema.ConstraintDecoder<unknown>>(
   const decode = Schema.decodeUnknownResult(schema);
   return (row) =>
     Result.mapError(decode(row), () => {
+      // oxlint-disable-next-line no-console -- Workers Logs reads this format until every Worker logs through Effect.
       console.error("Stored row could not be read.", { table: getTableName(table), id: row[key] });
       return new StorageUnavailableError({ message: "Stored data could not be read." });
     });

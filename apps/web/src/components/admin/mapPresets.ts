@@ -49,8 +49,8 @@ const ITALY_ALPINE_BORDER_PATH = "M 176 92 C 204 78 242 74 282 80 C 310 86 332 9
 
 const MINIMAL_FRAME_PATH = "M 96 84 L 504 84 L 504 376 L 96 376 Z";
 
-export const MAP_PRESETS: readonly MapPreset[] = [
-  {
+const PRESET_BY_ID: Readonly<Record<MapPresetId, MapPreset>> = {
+  iberia: {
     id: "iberia",
     name: "Iberian Peninsula",
     regionHint: "Portugal & Spain",
@@ -80,7 +80,7 @@ export const MAP_PRESETS: readonly MapPreset[] = [
       maxY: 368,
     },
   },
-  {
+  scotland: {
     id: "scotland",
     name: "Scotland & Northern Isles",
     regionHint: "Highlands, Fife & Ayrshire",
@@ -109,7 +109,7 @@ export const MAP_PRESETS: readonly MapPreset[] = [
       maxY: 374,
     },
   },
-  {
+  japan: {
     id: "japan",
     name: "Japanese Archipelago",
     regionHint: "Hokkaido, Honshu, Shikoku & Kyushu",
@@ -138,7 +138,7 @@ export const MAP_PRESETS: readonly MapPreset[] = [
       maxY: 376,
     },
   },
-  {
+  italy: {
     id: "italy",
     name: "Italian Peninsula",
     regionHint: "Northern Lakes, Tuscany, Rome & Islands",
@@ -166,7 +166,7 @@ export const MAP_PRESETS: readonly MapPreset[] = [
       maxY: 364,
     },
   },
-  {
+  minimal: {
     id: "minimal",
     name: "Minimal Cartographic Frame",
     regionHint: "Custom or Multi-Region Route",
@@ -187,15 +187,9 @@ export const MAP_PRESETS: readonly MapPreset[] = [
       maxY: 340,
     },
   },
-] as const;
-
-const PRESET_BY_ID: Readonly<Record<MapPresetId, MapPreset>> = {
-  iberia: MAP_PRESETS[0]!,
-  scotland: MAP_PRESETS[1]!,
-  japan: MAP_PRESETS[2]!,
-  italy: MAP_PRESETS[3]!,
-  minimal: MAP_PRESETS[4]!,
 };
+
+export const MAP_PRESETS: readonly MapPreset[] = Object.values(PRESET_BY_ID);
 
 export function getMapPresetById(id: MapPresetId): MapPreset {
   return PRESET_BY_ID[id];

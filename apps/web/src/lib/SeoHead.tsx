@@ -85,11 +85,7 @@ export function SeoHead(props: SeoHeadProps) {
     const path = props.pathname;
     if (!url || !path || isNoIndex()) return undefined;
     const data = props.jsonLd;
-    const entities: JsonLdObject[] = data
-      ? Array.isArray(data)
-        ? [...(data as readonly JsonLdObject[])]
-        : [data as JsonLdObject]
-      : [];
+    const entities: JsonLdObject[] = data ? [data].flat() : [];
     const context = "https://schema.org";
     const localized = (relative: string) =>
       buildCanonicalUrl(localizePath(relative, activeLocale()), props.siteUrl);

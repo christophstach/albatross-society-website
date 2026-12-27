@@ -1,5 +1,6 @@
 import { fireEvent, render, waitFor } from "@solidjs/testing-library";
 import { describe, expect, it, vi } from "vitest";
+import { sentJson } from "../../dom-test-utils";
 import {
   jsonResponse,
   SAMPLE_INQUIRIES,
@@ -61,20 +62,20 @@ describe("AdminDashboardPage", () => {
     );
     expect(postCall).toBeDefined();
 
-    const parsedBody = JSON.parse(String(postCall?.[1]?.body)) as {
-      slug: string;
-      status: string;
-      featured: boolean;
-      sortOrder: number;
-      title: Record<string, string>;
-    };
-    expect(parsedBody.slug).toBe("across-iberia-copy");
-    expect(parsedBody.status).toBe("draft");
-    expect(parsedBody.featured).toBe(false);
-    expect(parsedBody.sortOrder).toBe(2);
-    expect(parsedBody.title.en).toBe(`${SAMPLE_JOURNEY.title.en} (Copy)`);
-    expect(parsedBody.title["zh-Hans"]).toBe(`${SAMPLE_JOURNEY.title["zh-Hans"]}（副本）`);
-    expect(parsedBody.title["zh-Hant"]).toBe(`${SAMPLE_JOURNEY.title["zh-Hant"]}（副本）`);
+    const parsedBody = sentJson(postCall?.[1]);
+    expect(parsedBody).toHaveProperty("slug", "across-iberia-copy");
+    expect(parsedBody).toHaveProperty("status", "draft");
+    expect(parsedBody).toHaveProperty("featured", false);
+    expect(parsedBody).toHaveProperty("sortOrder", 2);
+    expect(parsedBody).toHaveProperty("title.en", `${SAMPLE_JOURNEY.title.en} (Copy)`);
+    expect(parsedBody).toHaveProperty(
+      "title.zh-Hans",
+      `${SAMPLE_JOURNEY.title["zh-Hans"]}（副本）`,
+    );
+    expect(parsedBody).toHaveProperty(
+      "title.zh-Hant",
+      `${SAMPLE_JOURNEY.title["zh-Hant"]}（副本）`,
+    );
 
     const editCopyLink = getByRole("link", { name: "Edit Copy" });
     expect(editCopyLink.getAttribute("href")).toBe("/admin/journeys/across-iberia-copy");
