@@ -4,8 +4,8 @@ import { assert, describe, expect, it } from "vitest";
 import { SUPPORTED_LOCALES, localizePath } from "./i18n/index.ts";
 import middlewares from "./middleware.ts";
 
-const [securityAndRobotsMiddleware] = middlewares;
-assert(securityAndRobotsMiddleware, "The site has no middleware.");
+const [securityAndRobotsMiddleware, removeTrailingSlash] = middlewares;
+assert(securityAndRobotsMiddleware && removeTrailingSlash, "The site has no middleware.");
 
 function createStartEvent(url: string, env?: Record<string, unknown>): StartRequestEvent {
   return {
@@ -135,5 +135,37 @@ describe("security and non-production indexing middleware", () => {
     expect(await response.text()).toBe(
       "User-agent: *\nAllow: /\n\nSitemap: https://albatross-society.com/sitemap.xml\n",
     );
+  });
+});
+
+const visit = (path: string, init?: RequestInit) =>
+  removeTrailingSlash(
+    {
+      ...createStartEvent("https://albatross-society.com/"),
+      request: new Request("https://albatross-society.com" + path, init),
+    },
+    async () => new Response("page"),
+  );
+
+describe("addresses with a trailing slash", () => {
+  it.each([
+    ["/about/", "/about"],
+    ["/zh-hans/", "/zh-hans"],
+    ["/journeys/across-iberia//?faq=2", "/journeys/across-iberia?faq=2"],
+    ["/admin/", "/admin"],
+    ["//other.example/", "/other.example"],
+    ["//", "/"],
+  ])("sends %s to %s", async (path, location) => {
+    const response = await visit(path);
+    expect(response.status).toBe(308);
+    expect(response.headers.get("Location")).toBe(location);
+  });
+
+  it("leaves other addresses, the API, and submissions alone", async () => {
+    for (const path of ["/", "/about", "/about?next=/", "/api/journeys/"]) {
+      // oxlint-disable-next-line no-await-in-loop -- Each address is checked by itself.
+      expect(await (await visit(path)).text()).toBe("page");
+    }
+    expect(await (await visit("/about/", { method: "POST" })).text()).toBe("page");
   });
 });

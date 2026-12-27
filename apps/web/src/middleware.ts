@@ -96,6 +96,16 @@ const securityAndRobotsMiddleware: StartMiddleware = async (event, next) => {
   return response;
 };
 
+/** The router renders nothing at an address with a trailing slash, so each page has only one. */
+const removeTrailingSlash: StartMiddleware = (event, next) => {
+  const { pathname, search } = new URL(event.request.url);
+  const isPageRequest = ["GET", "HEAD"].includes(event.request.method);
+  if (!isPageRequest || !/.\/$/.test(pathname) || pathname.startsWith("/api/")) return next();
+  // A single leading slash keeps the visitor on this site, because `//` would name another one.
+  const path = "/" + pathname.replaceAll(/^\/+|\/+$/g, "");
+  return new Response(null, { status: 308, headers: { Location: path + search } });
+};
+
 const loadJourneys: StartMiddleware = async (event, next) => {
   const path = stripLocalePrefix(new URL(event.request.url).pathname);
   if (path === "/" || path === "/journeys" || path.startsWith("/journeys/")) {
@@ -107,6 +117,7 @@ const loadJourneys: StartMiddleware = async (event, next) => {
 
 export default [
   securityAndRobotsMiddleware,
+  removeTrailingSlash,
   protectAdminPages,
   servePreview,
   loadJourneys,
