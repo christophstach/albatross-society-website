@@ -1,10 +1,12 @@
 import { OPERATIONS } from "@albatross/contracts/operations";
+import { HttpApi } from "effect/http-api";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { approvedAdminEmails } from "../approved-admins.ts";
 import { MAX_MEDIA_FILE_SIZE, resetInMemoryMediaStore } from "../media.ts";
 import { RATE_LIMITS } from "../rate-limits.ts";
 import { createSqliteD1 } from "../sqlite-d1.mock.ts";
-import { API_ROUTES, handleApi } from "./router.ts";
+import { ServerApi } from "./api.ts";
+import { handleApi } from "./router.ts";
 
 const origin = "https://example.com";
 const fixtureFile = "../../../../../packages/contracts/fixtures/responses.json";
@@ -227,12 +229,11 @@ function findUncovered(routes: readonly Address[], operations: readonly Address[
 }
 
 it("has a contract for every route, and a route for every contract", () => {
-  const routes = API_ROUTES.flatMap(({ path, handlers }) =>
-    // Vitest adds a name to route modules, so the methods are read by name.
-    ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"]
-      .filter((method) => method in handlers && (method !== "HEAD" || !handlers.GET))
-      .map((method) => ({ method, path })),
-  );
+  const routes: Address[] = [];
+  HttpApi.reflect(ServerApi, {
+    onGroup: () => undefined,
+    onEndpoint: ({ endpoint: { method, path } }) => routes.push({ method, path }),
+  });
   const operations = Object.values(OPERATIONS);
   expect(routes).toHaveLength(operations.length);
   expect(findUncovered(routes, operations)).toEqual({ withoutContract: [], withoutRoute: [] });

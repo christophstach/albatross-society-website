@@ -6,7 +6,7 @@ import { RATE_LIMITS, type QuotaGroup } from "../rate-limits.ts";
 import { createSqliteD1 } from "../sqlite-d1.mock.ts";
 import { WRITE_POLICIES } from "./admission.ts";
 import { handleApi } from "./router.ts";
-import type { WaitUntil } from "./types.ts";
+import type { WaitUntil } from "./api.ts";
 
 const origin = "https://example.com";
 const ip = "192.0.2.1";
@@ -298,5 +298,41 @@ describe("admitted requests", () => {
   it("does not count reads", async () => {
     expect((await call("/api/admin/inquiries", { headers: { origin: "" } })).status).toBe(200);
     expect(limit).not.toHaveBeenCalled();
+  });
+});
+
+describe("addresses", () => {
+  it.each([
+    ["GET", "/api/journeys//", 200],
+    ["GET", "/api/admin/inquiries?status=new&status=other", 200],
+    ["GET", "/api/admin/inquiries?status=other&status=new", 400],
+    ["GET", "/api/admin/journeys/%zz", 404],
+    ["GET", "/api/media/%zz", 400],
+    ["GET", "/api/media/missing.webp?w=1&w=2", 404],
+    ["OPTIONS", "/api/journeys", 405],
+    ["PUT", "/api/inquiries", 405],
+    ["DELETE", "/api/admin/journeys", 405],
+    ["GET", "/API/journeys", 404],
+    ["GET", "/api//journeys", 404],
+    ["GET", "/api/%6Aourneys", 404],
+    ["GET", "/api/admin", 404],
+  ])("%s %s answers %i", async (method, path, status) => {
+    const response = await call(path, { method });
+    expect(response.status).toBe(status);
+    expect(response.headers.get("Content-Type")).toBe("application/json");
+    if (status !== 200) expect(await response.json()).toEqual({ error: expect.any(String) });
+  });
+
+  it("answers HEAD like GET without a body", async () => {
+    for (const path of ["/api/journeys", "/api/auth/me", "/api/admin/media"]) {
+      // oxlint-disable-next-line no-await-in-loop
+      const [head, get] = await Promise.all([call(path, { method: "HEAD" }), call(path)]);
+      expect([head.status, Object.fromEntries(head.headers)]).toEqual([
+        get.status,
+        Object.fromEntries(get.headers),
+      ]);
+      // oxlint-disable-next-line no-await-in-loop
+      expect(await head.text()).toBe("");
+    }
   });
 });

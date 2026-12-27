@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ACROSS_IBERIA_JOURNEY } from "@albatross/web/content/journeys";
-import type { AppDb } from "../../../../db/client.ts";
-import type { AdminUser } from "../../../auth.ts";
-import type { InquiryRecord } from "../../../inquiries.ts";
-import type { JourneyRecord } from "../../../journeys.ts";
-import type { MediaAsset } from "../../../media.ts";
-import type { SiteMediaSlotEntry } from "../../../siteMedia.ts";
+import type { AppDb } from "../../../db/client.ts";
+import type { AdminUser } from "../../auth.ts";
+import type { InquiryRecord } from "../../inquiries.ts";
+import type { JourneyRecord } from "../../journeys.ts";
+import type { MediaAsset } from "../../media.ts";
+import type { SiteMediaSlotEntry } from "../../siteMedia.ts";
 
 const mockRequireAdmin = vi.fn();
 const mockListAllJourneys = vi.fn();
@@ -23,14 +23,13 @@ const mockListSiteMedia = vi.fn();
 const mockUpsertSiteMediaSlot = vi.fn();
 const mockResetSiteMediaSlot = vi.fn();
 
-vi.mock("../../../auth.ts", async () => ({
-  ...(await vi.importActual<typeof import("../../../auth.ts")>("../../../auth.ts")),
+vi.mock("../../auth.ts", async () => ({
+  ...(await vi.importActual<typeof import("../../auth.ts")>("../../auth.ts")),
   requireAdmin: (...args: unknown[]) => mockRequireAdmin(...args),
 }));
 
-vi.mock("../../../journeys.ts", async () => {
-  const actual =
-    await vi.importActual<typeof import("../../../journeys.ts")>("../../../journeys.ts");
+vi.mock("../../journeys.ts", async () => {
+  const actual = await vi.importActual<typeof import("../../journeys.ts")>("../../journeys.ts");
   return {
     ...actual,
     listAllJourneys: (...args: unknown[]) => mockListAllJourneys(...args),
@@ -41,9 +40,8 @@ vi.mock("../../../journeys.ts", async () => {
   };
 });
 
-vi.mock("../../../inquiries.ts", async () => {
-  const actual =
-    await vi.importActual<typeof import("../../../inquiries.ts")>("../../../inquiries.ts");
+vi.mock("../../inquiries.ts", async () => {
+  const actual = await vi.importActual<typeof import("../../inquiries.ts")>("../../inquiries.ts");
   return {
     ...actual,
     listInquiries: (...args: unknown[]) => mockListInquiries(...args),
@@ -52,8 +50,8 @@ vi.mock("../../../inquiries.ts", async () => {
   };
 });
 
-vi.mock("../../../media.ts", async () => {
-  const actual = await vi.importActual<typeof import("../../../media.ts")>("../../../media.ts");
+vi.mock("../../media.ts", async () => {
+  const actual = await vi.importActual<typeof import("../../media.ts")>("../../media.ts");
   return {
     ...actual,
     listMedia: (...args: unknown[]) => mockListMedia(...args),
@@ -62,9 +60,8 @@ vi.mock("../../../media.ts", async () => {
   };
 });
 
-vi.mock("../../../siteMedia.ts", async () => {
-  const actual =
-    await vi.importActual<typeof import("../../../siteMedia.ts")>("../../../siteMedia.ts");
+vi.mock("../../siteMedia.ts", async () => {
+  const actual = await vi.importActual<typeof import("../../siteMedia.ts")>("../../siteMedia.ts");
   return {
     ...actual,
     listSiteMedia: (...args: unknown[]) => mockListSiteMedia(...args),
@@ -73,8 +70,8 @@ vi.mock("../../../siteMedia.ts", async () => {
   };
 });
 
-import { RATE_LIMITS } from "../../../rate-limits.ts";
-import { handleApi } from "../../router.ts";
+import { RATE_LIMITS } from "../../rate-limits.ts";
+import { handleApi } from "../router.ts";
 
 const MOCK_DB = {} as AppDb;
 const MOCK_USER: AdminUser = {
@@ -327,12 +324,13 @@ describe("Admin API routes", () => {
   describe("/api/admin/inquiries", () => {
     it("GET lists inquiries with optional status filter and rejects invalid status", async () => {
       mockRequireAdmin.mockResolvedValue(authenticatedResult());
-      mockListInquiries.mockResolvedValue([SAMPLE_INQUIRY_RECORD]);
+      const listed = { ...SAMPLE_INQUIRY_RECORD, notification: null };
+      mockListInquiries.mockResolvedValue([listed]);
 
       const okRes = await send("https://albatross-society.com/api/admin/inquiries?status=new");
       expect(okRes.status).toBe(200);
       expect(mockListInquiries).toHaveBeenCalledWith(MOCK_DB, "new");
-      expect(await okRes.json()).toEqual({ inquiries: [SAMPLE_INQUIRY_RECORD] });
+      expect(await okRes.json()).toEqual({ inquiries: [listed] });
 
       const badRes = await send("https://albatross-society.com/api/admin/inquiries?status=bogus");
       expect(badRes.status).toBe(400);

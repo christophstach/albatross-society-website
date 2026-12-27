@@ -3,7 +3,6 @@ import { inquiryQuery } from "@albatross/web/inquiry-link";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth/minimal";
 import { eq } from "drizzle-orm";
-import type { APIHandler } from "./api/types.ts";
 import * as schema from "../db/auth.ts";
 import { createDb, type AppDb } from "../db/client.ts";
 import { approvedAdminEmails } from "./approved-admins.ts";
@@ -150,7 +149,7 @@ export async function requireAdmin(
 }
 
 // Keep Better Auth's HTTP rate limits and state cookies. Only allow the fixed Google flow.
-export const signIn: APIHandler = async (event) => {
+export async function signIn(event: AuthEvent): Promise<Response> {
   const ctx = authContext(event);
   if (!ctx.ok) return ctx.response;
   const inquiry = inquiryQuery(new URL(event.request.url).search);
@@ -171,9 +170,9 @@ export const signIn: APIHandler = async (event) => {
   );
   response.headers.set("Cache-Control", "no-store");
   return response;
-};
+}
 
-export const googleCallback: APIHandler = async (event) => {
+export async function googleCallback(event: AuthEvent): Promise<Response> {
   const ctx = authContext(event);
   if (!ctx.ok) return ctx.response;
   const response = await ctx.auth.handler(event.request);
@@ -186,9 +185,9 @@ export const googleCallback: APIHandler = async (event) => {
   }
   response.headers.set("Cache-Control", "no-store");
   return response;
-};
+}
 
-export const signOut: APIHandler = async (event) => {
+export async function signOut(event: AuthEvent): Promise<Response> {
   const ctx = authContext(event);
   if (!ctx.ok) return ctx.response;
   const { headers } = await ctx.auth.api.signOut({
@@ -197,4 +196,4 @@ export const signOut: APIHandler = async (event) => {
   });
   headers.set("Cache-Control", "no-store");
   return Response.json({ ok: true, logoutUrl: "/admin/login" }, { headers });
-};
+}

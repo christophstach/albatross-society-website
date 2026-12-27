@@ -1,19 +1,13 @@
-import { extractRateLimitBinding, getAuthConfig } from "../env.ts";
+import { extractRateLimitBinding, getAuthConfig, type RuntimeEnvInput } from "../env.ts";
 import { MAX_MEDIA_FILE_SIZE } from "../media.ts";
 import { RATE_LIMIT_PERIOD_SECONDS, RATE_LIMITS, type QuotaGroup } from "../rate-limits.ts";
-import type { APIEvent, APIHandler } from "./types.ts";
+import type { WriteOperation } from "./api.ts";
 
 const KIB = 1024;
 
 export interface WritePolicy {
   readonly group: QuotaGroup;
   readonly maxBytes: number;
-}
-
-/** A mutation cannot enter the route table without a quota group and a byte budget. */
-export interface WriteRoute {
-  readonly handler: APIHandler;
-  readonly policy: WritePolicy;
 }
 
 export const WRITE_POLICIES = {
@@ -24,6 +18,24 @@ export const WRITE_POLICIES = {
   // Leaves room for the multipart wrapper around the largest allowed file.
   upload: { group: "upload", maxBytes: MAX_MEDIA_FILE_SIZE + 64 * KIB },
 } satisfies Record<QuotaGroup, WritePolicy>;
+
+const { inquiry, auth, admin, upload } = WRITE_POLICIES;
+
+/** A write cannot exist without a quota group and a byte budget. The type requires every one. */
+export const OPERATION_POLICIES: Readonly<Record<WriteOperation, WritePolicy>> = {
+  createInquiry: inquiry,
+  signInWithGoogle: auth,
+  logout: auth,
+  updateInquiry: admin,
+  deleteInquiry: admin,
+  createJourney: admin,
+  updateJourney: admin,
+  deleteJourney: admin,
+  uploadMedia: upload,
+  deleteMedia: admin,
+  updateSiteMedia: admin,
+  resetSiteMedia: admin,
+};
 
 export function isAllowedOrigin(origin: string | null, siteOrigin: string): boolean {
   return siteOrigin !== "" && origin === siteOrigin;
@@ -59,13 +71,15 @@ function reject(status: number, error: string, headers: Record<string, string> =
   return Response.json({ error }, { status, headers: { "Cache-Control": "no-store", ...headers } });
 }
 
-/** Checks origin, declared size, quota and actual size before running a mutation's handler. */
-export async function handleWrite(
-  event: APIEvent,
-  { handler, policy }: WriteRoute,
-): Promise<Response> {
-  const { request, env } = event;
-
+/**
+ * Checks origin, declared size, quota and actual size before a write runs. Returns the request with
+ * its body already read, or the refusal.
+ */
+export async function admitWrite(
+  request: Request,
+  env: RuntimeEnvInput,
+  policy: WritePolicy,
+): Promise<Request | Response> {
   // BETTER_AUTH_URL is the origin of the running site. SITE_URL names production in local dev.
   if (!isAllowedOrigin(request.headers.get("origin"), getAuthConfig(env).betterAuthUrl)) {
     return reject(403, "Forbidden: invalid request origin");
@@ -88,7 +102,7 @@ export async function handleWrite(
     return reject(503, "Request protection unavailable.");
   }
 
-  if (!request.body) return handler(event);
+  if (!request.body) return request;
   let body: Blob | undefined;
   try {
     body = await readBoundedBody(request.body, policy.maxBytes);
@@ -97,8 +111,5 @@ export async function handleWrite(
   }
   if (!body) return reject(413, "Request body is too large.");
 
-  return handler({
-    ...event,
-    request: new Request(request.url, { method: request.method, headers: request.headers, body }),
-  });
+  return new Request(request.url, { method: request.method, headers: request.headers, body });
 }

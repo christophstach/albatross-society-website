@@ -1,5 +1,5 @@
-import type { APIHandler } from "../../types.ts";
-import { extractImagesBinding, extractR2Binding } from "../../../env.ts";
+import type { ApiRequestShape } from "./api.ts";
+import { extractImagesBinding, extractR2Binding } from "../env.ts";
 import {
   buildTransformedEtag,
   getMediaObject,
@@ -7,7 +7,7 @@ import {
   parseImageTransformParams,
   type ImageTransformParams,
   type MediaObjectResult,
-} from "../../../media.ts";
+} from "../media.ts";
 
 const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
@@ -56,8 +56,9 @@ function rawMediaResponse(object: MediaObjectResult, ifNoneMatch: string | null)
   });
 }
 
-export const GET: APIHandler = async (event) => {
-  const key = event.params.key?.trim() ?? "";
+/** Answers with a stored image, resized and converted when the address asks for it. */
+export async function serveMedia(rawKey: string, event: ApiRequestShape): Promise<Response> {
+  const key = rawKey.trim();
   if (!key || !isValidMediaKey(key)) {
     return Response.json(
       { error: "Invalid media key." },
@@ -171,4 +172,4 @@ export const GET: APIHandler = async (event) => {
     }
     return rawMediaResponse(fallbackObject, ifNoneMatch);
   }
-};
+}

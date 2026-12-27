@@ -1,15 +1,18 @@
+import { OPERATIONS } from "@albatross/contracts/operations";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import { ACROSS_IBERIA_JOURNEY } from "@albatross/web/content/journeys";
+import { RATE_LIMITS } from "../rate-limits.ts";
 import { validateCreateInquiryInput } from "../inquiries.ts";
 import {
   declaresTooManyBytes,
   getQuotaKey,
   isAllowedOrigin,
+  OPERATION_POLICIES,
   readBoundedBody,
   WRITE_POLICIES,
-  type WriteRoute,
+  type WritePolicy,
 } from "./admission.ts";
-import type { APIHandler } from "./types.ts";
+import type { WriteOperation } from "./api.ts";
 
 function streamOf(...sizes: number[]) {
   const cancel = vi.fn();
@@ -63,16 +66,19 @@ describe("write admission rules", () => {
   });
 
   it("requires a quota group and a budget for every mutation", () => {
-    expectTypeOf<APIHandler>().not.toExtend<WriteRoute>();
-    expectTypeOf<{ handler: APIHandler }>().not.toExtend<WriteRoute>();
-    expectTypeOf<{
-      handler: APIHandler;
-      policy: { group: "admin" };
-    }>().not.toExtend<WriteRoute>();
-    expectTypeOf<{
-      handler: APIHandler;
-      policy: { group: "admin"; maxBytes: number };
-    }>().toExtend<WriteRoute>();
+    const writes = Object.entries(OPERATIONS)
+      .filter(([, { method }]) => method !== "GET")
+      .map(([name]) => name);
+    expect(Object.keys(OPERATION_POLICIES).toSorted()).toEqual(writes.toSorted());
+    for (const { group, maxBytes } of Object.values(OPERATION_POLICIES)) {
+      expect(RATE_LIMITS).toHaveProperty(group);
+      expect(maxBytes).toBeGreaterThan(0);
+    }
+    // A new write operation without a policy is a type error.
+    expectTypeOf<Omit<typeof OPERATION_POLICIES, "logout">>().not.toExtend<
+      Record<WriteOperation, WritePolicy>
+    >();
+    expectTypeOf<{ group: "admin" }>().not.toExtend<WritePolicy>();
   });
 
   it("fits the bundled journey and the longest valid inquiry", () => {

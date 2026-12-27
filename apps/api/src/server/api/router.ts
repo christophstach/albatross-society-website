@@ -1,130 +1,42 @@
+import { OPERATIONS } from "@albatross/contracts/operations";
+import * as Cause from "effect/Cause";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import {
+  HttpRouter,
+  HttpServer,
+  HttpServerError,
+  HttpServerRequest,
+  HttpServerResponse,
+} from "effect/http";
+import { HttpApiBuilder } from "effect/http-api";
 import type { RuntimeEnvInput } from "../env.ts";
-import { domainErrorToResponse, StorageUnavailableError } from "../errors.ts";
-import { handleWrite, WRITE_POLICIES, type WriteRoute } from "./admission.ts";
-import * as adminInquiryById from "./routes/admin/inquiries/[id].ts";
-import * as adminInquiries from "./routes/admin/inquiries/index.ts";
-import * as adminJourneyBySlug from "./routes/admin/journeys/[slug].ts";
-import * as adminJourneys from "./routes/admin/journeys/index.ts";
-import * as adminMediaByKey from "./routes/admin/media/[key].ts";
-import * as adminMedia from "./routes/admin/media/index.ts";
-import * as adminSiteMediaBySlot from "./routes/admin/site-media/[slot].ts";
-import * as adminSiteMedia from "./routes/admin/site-media/index.ts";
-import * as authGoogleCallback from "./routes/auth/callback/google.ts";
-import * as authLogout from "./routes/auth/logout.ts";
-import * as authMe from "./routes/auth/me.ts";
-import * as authGoogleSignIn from "./routes/auth/sign-in/google.ts";
-import * as publicInquiries from "./routes/inquiries.ts";
-import * as publicJourneys from "./routes/journeys.ts";
-import * as publicMediaByKey from "./routes/media/[key].ts";
-import * as publicSiteMedia from "./routes/site-media.ts";
-import type { APIEvent, APIHandler, WaitUntil } from "./types.ts";
+import { IncomingRequest, ServerApi, type WaitUntil } from "./api.ts";
+import { AdminHandlers } from "./handlers/admin.ts";
+import { AuthHandlers } from "./handlers/auth.ts";
+import { PublicHandlers } from "./handlers/public.ts";
+import { AdminSessionLive, AdmissionLive } from "./middleware.ts";
 
-interface RouteHandlers {
-  readonly GET?: APIHandler;
-  readonly HEAD?: APIHandler;
-  readonly POST?: WriteRoute;
-  readonly PUT?: WriteRoute;
-  readonly PATCH?: WriteRoute;
-  readonly DELETE?: WriteRoute;
+const OPERATION_PATHS = Object.values(OPERATIONS).map(
+  ({ path }) => new RegExp(`^${path.replaceAll(/:[a-z]+/g, "[^/]+")}/*$`),
+);
+
+/** A known address answers 405 to a method it does not support, and an unknown one 404. */
+function unrouted(url: string): HttpServerResponse.HttpServerResponse {
+  const [pathname = ""] = url.split(/[?#]/);
+  return OPERATION_PATHS.some((path) => path.test(pathname))
+    ? HttpServerResponse.jsonUnsafe({ error: "Method not allowed" }, { status: 405 })
+    : HttpServerResponse.jsonUnsafe({ error: "Not found" }, { status: 404 });
 }
 
-interface RouteDefinition {
-  readonly path: string;
-  readonly pattern: RegExp;
-  readonly paramNames: readonly string[];
-  readonly handlers: RouteHandlers;
-}
+const PRIVATE_PATH = /^\/api\/(?:admin|auth)\//;
 
-function compileRoute(path: string, handlers: RouteHandlers): RouteDefinition {
-  const paramNames: string[] = [];
-  const escaped = path
-    .split("/")
-    .map((segment) => {
-      if (segment.startsWith(":")) {
-        paramNames.push(segment.slice(1));
-        return "([^/]+)";
-      }
-      return segment.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    })
-    .join("/");
-
-  return {
-    path,
-    pattern: new RegExp(`^${escaped}$`),
-    paramNames,
-    handlers,
-  };
-}
-
-const { inquiry, auth, admin, upload } = WRITE_POLICIES;
-
-export const API_ROUTES: readonly RouteDefinition[] = [
-  compileRoute("/api/inquiries", {
-    POST: { handler: publicInquiries.POST, policy: inquiry },
-  }),
-  compileRoute("/api/journeys", publicJourneys),
-  compileRoute("/api/site-media", publicSiteMedia),
-  compileRoute("/api/media/:key", publicMediaByKey),
-  compileRoute("/api/auth/me", authMe),
-  compileRoute("/api/auth/logout", {
-    POST: { handler: authLogout.POST, policy: auth },
-  }),
-  compileRoute("/api/auth/sign-in/google", {
-    POST: { handler: authGoogleSignIn.POST, policy: auth },
-  }),
-  compileRoute("/api/auth/callback/google", authGoogleCallback),
-  compileRoute("/api/admin/inquiries", adminInquiries),
-  compileRoute("/api/admin/inquiries/:id", {
-    PATCH: { handler: adminInquiryById.PATCH, policy: admin },
-    DELETE: { handler: adminInquiryById.DELETE, policy: admin },
-  }),
-  compileRoute("/api/admin/journeys", {
-    GET: adminJourneys.GET,
-    POST: { handler: adminJourneys.POST, policy: admin },
-  }),
-  compileRoute("/api/admin/journeys/:slug", {
-    GET: adminJourneyBySlug.GET,
-    PUT: { handler: adminJourneyBySlug.PUT, policy: admin },
-    DELETE: { handler: adminJourneyBySlug.DELETE, policy: admin },
-  }),
-  compileRoute("/api/admin/media", {
-    GET: adminMedia.GET,
-    POST: { handler: adminMedia.POST, policy: upload },
-  }),
-  compileRoute("/api/admin/media/:key", {
-    DELETE: { handler: adminMediaByKey.DELETE, policy: admin },
-  }),
-  compileRoute("/api/admin/site-media", adminSiteMedia),
-  compileRoute("/api/admin/site-media/:slot", {
-    PUT: { handler: adminSiteMediaBySlot.PUT, policy: admin },
-    DELETE: { handler: adminSiteMediaBySlot.DELETE, policy: admin },
-  }),
-];
-
-function matchRoute(
-  pathname: string,
-): { readonly handlers: RouteHandlers; readonly params: Record<string, string> } | undefined {
-  const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  for (const route of API_ROUTES) {
-    const match = route.pattern.exec(normalized);
-    if (!match) {
-      continue;
-    }
-    const params: Record<string, string> = {};
-    for (let index = 0; index < route.paramNames.length; index += 1) {
-      const name = route.paramNames[index];
-      const rawValue = match[index + 1];
-      if (name !== undefined && rawValue !== undefined) {
-        try {
-          params[name] = decodeURIComponent(rawValue);
-        } catch {
-          params[name] = rawValue;
-        }
-      }
-    }
-    return { handlers: route.handlers, params };
-  }
-  return undefined;
+/** Failures about sign-in and private data are not cached either. */
+function withoutCaching(url: string, response: HttpServerResponse.HttpServerResponse) {
+  return response.status >= 400 && PRIVATE_PATH.test(url)
+    ? HttpServerResponse.setHeader(response, "cache-control", "no-store")
+    : response;
 }
 
 /** Database errors can contain submitted values, so only their type and cause are logged. */
@@ -136,19 +48,64 @@ function logFailure(error: unknown): void {
   });
 }
 
-/** A stored row that cannot be read answers 503. Any other failure answers 500 without details. */
-async function respond(run: () => Response | Promise<Response>): Promise<Response> {
-  try {
-    return await run();
-  } catch (error) {
-    if (!(error instanceof StorageUnavailableError)) {
-      logFailure(error);
-      return new Response(null, { status: 500 });
-    }
-    const response = domainErrorToResponse(error);
-    response.headers.set("Cache-Control", "no-store");
-    return response;
-  }
+const isUnrouted = (error: unknown) =>
+  error instanceof HttpServerError.HttpServerError && error.reason._tag === "RouteNotFound";
+
+/** Runs around every request. An unexpected failure answers 500 without a body. */
+const Outermost = HttpRouter.middleware(
+  (route) =>
+    Effect.gen(function* () {
+      const { url } = yield* HttpServerRequest.HttpServerRequest;
+      return yield* route.pipe(
+        Effect.map((response) => withoutCaching(url, response)),
+        Effect.catchCause((cause) => {
+          if (Cause.hasInterruptsOnly(cause)) return Effect.failCause(cause);
+          const error = Cause.squash(cause);
+          if (isUnrouted(error)) return Effect.succeed(unrouted(url));
+          logFailure(error);
+          return Effect.succeed(HttpServerResponse.empty({ status: 500 }));
+        }),
+      );
+    }),
+  { global: true },
+);
+
+const { handler } = HttpRouter.toWebHandler(
+  HttpApiBuilder.layer(ServerApi).pipe(
+    Layer.provide([PublicHandlers, AuthHandlers, AdminHandlers]),
+    Layer.provide([AdmissionLive, AdminSessionLive]),
+    Layer.merge(Outermost),
+    Layer.provide(HttpServer.layerServices),
+  ),
+  {
+    disableLogger: true,
+    routerConfig: {
+      caseSensitive: true,
+      ignoreDuplicateSlashes: false,
+      useSemicolonDelimiter: false,
+      decodeStaticPath: false,
+      maxParamLength: 16_384,
+    },
+  },
+);
+
+/**
+ * The address for the router. Slashes at the end do not matter, and a part that cannot be decoded
+ * is used as it is, so it gets a normal answer about its value.
+ */
+function routableUrl(url: URL): string {
+  const segments = url.pathname
+    .replace(/\/+$/, "")
+    .split("/")
+    .map((segment) => {
+      try {
+        decodeURIComponent(segment);
+        return segment;
+      } catch {
+        return encodeURIComponent(segment);
+      }
+    });
+  return url.origin + segments.join("/") + url.search;
 }
 
 /** Answers every request the website forwards, except the preview images. */
@@ -157,32 +114,15 @@ export async function handleApi(
   env: RuntimeEnvInput,
   waitUntil?: WaitUntil,
 ): Promise<Response> {
-  const matched = matchRoute(new URL(request.url).pathname);
-  if (!matched) return Response.json({ error: "Not found" }, { status: 404 });
-
-  const method = request.method.toUpperCase();
-  const apiEvent: APIEvent = { request, params: matched.params, env, waitUntil };
-
-  if (method === "POST" || method === "PUT" || method === "PATCH" || method === "DELETE") {
-    const route = matched.handlers[method];
-    return route
-      ? respond(() => handleWrite(apiEvent, route))
-      : Response.json({ error: "Method not allowed" }, { status: 405 });
-  }
-
-  const handler =
-    method === "GET"
-      ? matched.handlers.GET
-      : method === "HEAD"
-        ? (matched.handlers.HEAD ?? matched.handlers.GET)
-        : undefined;
-  if (!handler) {
-    return Response.json({ error: "Method not allowed" }, { status: 405 });
-  }
-
-  const response = await respond(() => handler(apiEvent));
-  if (method === "HEAD" && !matched.handlers.HEAD) {
-    return new Response(null, { status: response.status, headers: response.headers });
+  const url = routableUrl(new URL(request.url));
+  const routed = url === request.url ? request : new Request(url, { method: request.method });
+  const response = await handler(
+    routed,
+    Context.make(IncomingRequest, { request, env, waitUntil }),
+  );
+  // The runtime sets the length of JSON. Images keep the one they were stored with.
+  if (response.headers.get("content-type") === "application/json") {
+    response.headers.delete("content-length");
   }
   return response;
 }
