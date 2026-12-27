@@ -29,7 +29,7 @@
 
 - [x] 4.1 Declare the API Worker without a public address, move private bindings and the cron, and verify inferred types show no private binding on the website
 - [x] 4.2 Update stage names, required configuration checks, README and `AGENTS.md`, and verify them against `deployment.test.ts` and the final layout
-- [ ] 4.3 Run `pnpm infra:plan` for staging, and verify that the database, bucket and auth secret are neither replaced nor deleted (open: needs Cloudflare access)
+- [x] 4.3 Run `pnpm infra:plan` for staging, and verify that the database, bucket and auth secret are neither replaced nor deleted (plan on 2026-12-27: secret and bucket unchanged, database only updated)
 
 ## 5. Integration
 
