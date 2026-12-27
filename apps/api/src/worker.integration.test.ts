@@ -1,9 +1,7 @@
-import type { ExecutionContext } from "@cloudflare/workers-types";
 import { expect, it, vi } from "vitest";
 import worker from "./worker.ts";
 
-const waitUntil = vi.fn();
-const context = { waitUntil } as unknown as ExecutionContext;
+const context = { waitUntil: vi.fn() };
 const get = (path: string) => worker.fetch(new Request("https://example.com" + path), {}, context);
 
 it("answers unknown addresses with 404", async () => {

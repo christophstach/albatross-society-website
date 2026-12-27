@@ -6,7 +6,11 @@ import { isPreviewPath, renderPreview } from "./server/preview.ts";
 
 /** The private API Worker. Only the website reaches it, through a service binding. */
 export default {
-  fetch(request: Request, env: RuntimeEnvInput, ctx: ExecutionContext): Promise<Response> {
+  fetch(
+    request: Request,
+    env: RuntimeEnvInput,
+    ctx: Pick<ExecutionContext, "waitUntil">,
+  ): Promise<Response> {
     const { pathname } = new URL(request.url);
     if (isPreviewPath(pathname)) return renderPreview(pathname, env);
     return handleApi(request, env, (task) => ctx.waitUntil(task));
