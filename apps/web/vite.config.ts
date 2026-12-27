@@ -24,15 +24,6 @@ export default defineConfig({
       extensions: [".jsx", ".tsx"],
     }),
   ],
-  environments: {
-    ssr: {
-      build: {
-        rolldownOptions: {
-          external: ["cloudflare:workers"],
-        },
-      },
-    },
-  },
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

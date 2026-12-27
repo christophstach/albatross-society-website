@@ -1,16 +1,10 @@
-import type { ExecutionContext, ScheduledController } from "@cloudflare/workers-types";
 import handler from "virtual:solid-ssr-handler";
 import type { RuntimeEnvInput } from "./server/env.ts";
-import { processDueNotifications } from "./server/notifications.ts";
 
-/** The deployed Worker: the website's own handler plus scheduled notification recovery. */
+/** The deployed website. The private API Worker holds all stored data and credentials. */
 export default {
-  fetch(request: Request, _env: unknown, ctx: ExecutionContext): Promise<Response> {
-    // The website handler only takes a request, so background work travels with it.
-    const waitUntil = (task: Promise<unknown>) => ctx.waitUntil(task);
-    return handler.fetch(Object.assign(request, { waitUntil }));
-  },
-  scheduled(_controller: ScheduledController, env: RuntimeEnvInput): Promise<void> {
-    return processDueNotifications(env);
+  fetch(request: Request, env: RuntimeEnvInput): Promise<Response> {
+    // The website handler only takes a request, so the bindings travel with it.
+    return handler.fetch(Object.assign(request, { runtime: { cloudflare: { env } } }));
   },
 };

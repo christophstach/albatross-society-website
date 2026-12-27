@@ -1,16 +1,10 @@
 import type { StartMiddleware } from "@solidjs/vite-plugin";
-import { createDb } from "./db/client";
 import { stripLocalePrefix } from "./i18n/config";
-import { apiRouterMiddleware } from "./server/api/router";
-import { protectAdminPages } from "./server/auth.ts";
-import {
-  extractD1Binding,
-  extractRuntimeEnv,
-  getSiteUrl,
-  isNonProductionRequest,
-} from "./server/env";
-import { listPublicJourneys } from "./server/journeys";
-import { servePreview } from "./server/preview";
+import { protectAdminPages } from "./server/admin-pages.ts";
+import { forwardApiRequests, loadPublicJourneys } from "./server/api.ts";
+import { extractRuntimeEnv, getSiteUrl, isNonProductionRequest } from "./server/env.ts";
+import { servePreview } from "./server/preview.ts";
+import { serveSitemap } from "./server/sitemap.ts";
 
 const BASE_SECURITY_HEADERS: ReadonlyArray<readonly [string, string]> = [
   ["X-Content-Type-Options", "nosniff"],
@@ -105,8 +99,8 @@ const securityAndRobotsMiddleware: StartMiddleware = async (event, next) => {
 const loadJourneys: StartMiddleware = async (event, next) => {
   const path = stripLocalePrefix(new URL(event.request.url).pathname);
   if (path === "/" || path === "/journeys" || path.startsWith("/journeys/")) {
-    const binding = extractD1Binding(extractRuntimeEnv(event));
-    if (binding) event.locals.publicJourneys = await listPublicJourneys(createDb(binding));
+    const journeys = await loadPublicJourneys(event);
+    if (journeys) event.locals.publicJourneys = journeys;
   }
   return next();
 };
@@ -116,5 +110,6 @@ export default [
   protectAdminPages,
   servePreview,
   loadJourneys,
-  apiRouterMiddleware,
+  serveSitemap,
+  forwardApiRequests,
 ] satisfies StartMiddleware[];
