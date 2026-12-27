@@ -110,7 +110,7 @@ pnpm --filter @albatross/web exec vitest --project unit   # watch the unit tests
 
 ## CI/CD (GitHub Actions)
 
-Open **Actions → [Deploy](./.github/workflows/deploy.yml) → Run workflow**. Choose `main`, select `production` (default) or `staging` and click **Run workflow**. Manual deployments work even when automatic deployments are paused. Tick **Only show the infrastructure changes** to see the plan in the run's log without deploying. For staging, this works on any branch.
+Open **Actions → [Deploy](./.github/workflows/deploy.yml) → Run workflow**. Choose `main`, select `production` (default) or `staging` and click **Run workflow**. Manual deployments work even when automatic deployments are paused.
 
 [CI](./.github/workflows/ci.yml) runs `pnpm check`, which includes a build, on pull requests and never deploys. Deploy runs the same check once per push to `main` and once per manual run, and deploys only if it passes. Pushes to `main` deploy staging unless paused, and the check still runs while paused. Only a manual run on `main` can deploy production.
 

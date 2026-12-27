@@ -1,6 +1,6 @@
 name: Deploy
 run-name: >-
-  ${{ github.event_name == 'workflow_dispatch' && format('{0} ({1})', inputs.plan_only && 'Plan' || 'Deploy', inputs.stage)
+  ${{ github.event_name == 'workflow_dispatch' && format('Deploy ({0})', inputs.stage)
       || github.event.head_commit.message }}
 
 on:
@@ -17,10 +17,6 @@ on:
         options:
           - production
           - staging
-      plan_only:
-        description: Only show the infrastructure changes, without deploying
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -58,7 +54,7 @@ jobs:
           VITE_SITE_URL: ${{ vars.SITE_URL }}
 
   deploy:
-    name: ${{ inputs.plan_only && 'Plan' || 'Deploy' }} (${{ inputs.stage || 'staging' }})
+    name: Deploy (${{ inputs.stage || 'staging' }})
     needs: check
     if: >-
       github.event_name == 'workflow_dispatch' ||
@@ -89,15 +85,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Plan or deploy with Alchemy
-        run: |
-          if [ "$PLAN_ONLY" = "true" ]; then
-            pnpm --filter @albatross/infra exec alchemy plan --stage "$ALCHEMY_STAGE" --no-input
-          else
-            pnpm --filter @albatross/infra exec alchemy deploy --stage "$ALCHEMY_STAGE" --yes --no-input
-          fi
+      - name: Deploy with Alchemy
+        run: pnpm --filter @albatross/infra exec alchemy deploy --stage "$ALCHEMY_STAGE" --yes --no-input
         env:
-          PLAN_ONLY: ${{ inputs.plan_only || false }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
