@@ -20,13 +20,17 @@ This change follows the write protection, notification and contract changes, and
 
 ### Add `apps/api` with one Effect `HttpApi`
 
-`@albatross/api` implements the contract from `@albatross/contracts` using `HttpApiBuilder` and `HttpRouter.toWebHandler`. Media streams and Better Auth responses use `handleRaw`. The server, database, auth and migration files move from `apps/web`, together with their tests. Services receive bindings per request because D1 handles cannot be reused across requests.
+`@albatross/api` implements the contract from `@albatross/contracts` using `HttpApiBuilder` and `HttpRouter.toWebHandler`. Media streams and Better Auth responses use `handleRaw`, and so do operations with a body. Their handlers read it themselves with the shared schemas. Automatic decoding would answer 415 to content types that work today, change the messages, and read input before the session check. The server, database, auth and migration files move from `apps/web`, together with their tests. Services receive bindings per request because D1 handles cannot be reused across requests.
 
-The Worker is named `albatross-society-api`, or `albatross-society-api-staging` on staging. It sets `workersDev: false` and has no domain or route.
+Two contract middlewares hold the shared checks. `Admission` runs first and applies origin, size and quota to every write. `AdminSession` then refuses everyone without a session. The server adds both to the contract, so callers do not see them.
+
+The API needs the built-in journeys, media defaults, locales and one dictionary for fallbacks, seeding and mails. `apps/web/package.json` exports exactly these files. The website never imports the API.
+
+The Worker is named `albatross-society-api`, or `albatross-society-api-staging` on staging and `albatross-society-api-dev` locally. It sets `workersDev: false` and has no domain or route.
 
 ### Forward the original request
 
-The website passes `/api/*` and `/images/og/covers/*` to `env.API.fetch(request)`. The URL, `Origin`, cookies and `cf-connecting-ip` stay intact, so Better Auth, admission checks and rate limits keep working. The website removes any incoming header reserved for internal use. A failed binding call returns 503 with `no-store`.
+The website passes `/api/*` and `/images/og/covers/*` to `env.API.fetch(request)`. The URL, `Origin`, cookies and `cf-connecting-ip` stay intact, so Better Auth, admission checks and rate limits keep working. No header is reserved for internal use, so none has to be removed. Redirects are passed to the browser and not followed. A failed binding call returns 503 with `no-store`.
 
 Everything reachable through the binding is safe as a public request, with its own authorization. The API therefore needs no secret or special trust in the website.
 
@@ -39,13 +43,17 @@ Everything reachable through the binding is safe as a public request, with its o
 | Sitemap               | `GET /api/journeys`, with XML built by the website            |
 | Cover preview         | The preview path, falling back to the static image on failure |
 
-Admin protection treats anything except a valid 200 response as denied. Journey pages fall back to the built-in content. The sitemap then lists only static pages and built-in journeys, with `no-store`.
+Admin protection treats anything except a valid 200 response as denied. Journey pages fall back to the built-in content. The sitemap then lists only static pages and built-in journeys, with `no-store`. Pages wait at most five seconds for the API.
+
+Both Workers take their bindings from the entry argument instead of `cloudflare:workers`. This also lets `pnpm dev:web` start.
 
 ### Keep resource identities
 
-`Database` and `MediaBucket` keep their Alchemy names. Only the Worker that binds them changes. `BetterAuthSecret` is declared inside the `Website` effect, so moving it may give it a new identity and sign administrators out. Move it only if `alchemy plan` shows no replacement. Otherwise keep the declaration where it is and pass its output to the API.
+`Database` and `MediaBucket` keep their Alchemy names. Only the Worker that binds them changes. `BetterAuthSecret` is now declared inside the `Api` effect. In Alchemy, a resource is identified by its namespace and ID. The property effects of a Worker or website add no namespace, so the secret keeps the name `BetterAuthSecret` in both places. A local run confirmed it: the plan showed no operation for the secret, and its instance ID stayed the same. Passing it from the website to the API instead would make each Worker depend on the other. The staging plan must confirm this before deployment.
 
-The email, image and rate-limit bindings, cron schedule and Google settings move to the API. The deployment checks for required configuration remain.
+Moving the migrations folder only updates the database settings. Alchemy recognizes applied migrations by folder name and content, so none runs again.
+
+The email, image and rate-limit bindings, cron schedule and Google settings move to the API. The deployment checks for required configuration remain. The website keeps its assets, the API connection and the public site settings. Alchemy removes its old cron and secrets because they are no longer declared.
 
 ### Run both Workers locally
 
@@ -65,4 +73,4 @@ The email, image and rate-limit bindings, cron schedule and Google settings move
 3. Deploy the API and website together. Check public pages, sign-in, media, one inquiry and the schedule.
 4. Repeat for production after separate confirmation.
 
-To roll back, redeploy the previous commit. It restores the website's bindings to the same resources. No data migration is involved.
+To roll back, redeploy the previous commit. It restores the website's bindings to the same resources and removes the API Worker. No data migration is involved. Rolling back only the website version in the dashboard also works, because a version keeps its bindings. The schedule then stays with the API.

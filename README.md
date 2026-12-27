@@ -4,11 +4,11 @@ Web application and admin platform for **Albatross Society**, a travel consultin
 
 ## Tech Stack
 
-- **Monorepo & Runtime:** `pnpm@12` ESM workspace (`apps/web`, `packages/ui`, `infra`), Node 24 (`>=22.22.0`)
+- **Monorepo & Runtime:** `pnpm@12` ESM workspace (`apps/web`, `apps/api`, `packages/contracts`, `packages/ui`, `infra`), Node 24 (`>=22.22.0`)
 - **UI & SSR:** [SolidJS 2](https://www.solidjs.com/) (`solid-js`, `@solidjs/web` with `useHead`, `@solidjs/vite-plugin` in Start mode)
 - **Routing:** [TanStack Solid Router v2](https://tanstack.com/router) (`@tanstack/solid-router`, `@tanstack/router-plugin`, auto code-splitting, `routeTree.gen.ts`)
 - **Bundler & Hosting:** [Vite 8](https://vite.dev/) Environment API + [Alchemy v2](https://alchemy.run/) (`Cloudflare.Website.Vite`, `@alchemy.run/cloudflare`, `@alchemy.run/frontend-frameworks`) deployed to Cloudflare Workers with D1, R2, Images, and Email Service
-- **Backend & Auth:** [Effect v4](https://effect.website/) (`effect/Schema`, typed services/layers, tagged errors), Drizzle ORM (`apps/web/drizzle/`), Better Auth (Google OAuth admin auth), and `cloudflare:workers` bindings
+- **Backend & Auth:** [Effect v4](https://effect.website/) (`effect/Schema`, typed services/layers, tagged errors), Drizzle ORM (`apps/api/drizzle/`) and Better Auth (Google OAuth admin auth) in a private API Worker
 - **Styling & Fonts:** Pure layered CSS custom properties (`packages/ui/src/styles/**`), documented in [DESIGN.md](./DESIGN.md), with self-hosted Fontsource variable fonts (`Newsreader` and `Inter`)
 - **Internationalization (i18n):** Zero-dependency localization in `apps/web/src/i18n/**` supporting English (`en`), Simplified Chinese (`zh-Hans`), and Traditional Chinese (`zh-Hant`)
 - **Quality & Testing:** TypeScript 7 + `@effect/tsgo`, type-aware `oxlint` (`oxlint-tsgolint`, strict categories + `jsx-a11y`), `oxfmt`, Vitest 5, `@solidjs/testing-library`, and automated `axe-core` WCAG route checks
@@ -44,25 +44,31 @@ pnpm check
 
 ```text
 .
-├── apps/web/               # SolidJS 2 + TanStack Router web app, admin workspace, and API
+├── apps/api/               # Private API Worker: data, media, mail, sign-in and schedule
 │   ├── drizzle/            # Committed D1 migrations, one folder each
+│   └── src/
+│       ├── worker.ts       # Worker entry: API, preview images and scheduled notifications
+│       ├── db/             # Drizzle tables and seed
+│       └── server/         # Services, validation, Better Auth and the API handlers
+├── apps/web/               # SolidJS 2 + TanStack Router web app and admin workspace
 │   ├── public/             # Static assets, _headers, robots.txt, manifest, favicons, OG images
 │   ├── src/
 │   │   ├── Document.tsx    # Root HTML shell (SSR lang, Fontsource preloads, nonce script)
 │   │   ├── App.tsx         # Root TanStack <RouterProvider />
 │   │   ├── router.tsx      # TanStack Solid Router factory
-│   │   ├── worker.ts       # Deployed Worker entry: website handler plus scheduled notifications
-│   │   ├── middleware.ts   # Nonce CSP, security/noindex headers, /robots.txt, auth, API router
+│   │   ├── worker.ts       # Deployed Worker entry, which passes on its bindings
+│   │   ├── middleware.ts   # Nonce CSP, security/noindex headers, /robots.txt, admin pages, API forwarding
 │   │   ├── routes/         # TanStack file-based routes (en, zh-hans, zh-hant, admin)
 │   │   ├── pages/          # Shared page components & axe-core WCAG tests
 │   │   ├── lib/            # SeoHead (useHead), SEO/JSON-LD helpers, client stores
 │   │   ├── i18n/           # Zero-dependency i18n (en, zh-Hans, zh-Hant)
-│   │   └── server/         # Effect v4 Schema validation, services, tagged errors, API routes
+│   │   └── server/         # API connection, admin page protection, sitemap and previews
 │   ├── vite.config.ts      # Vite 8 + TanStack Router plugin + Solid Start
 │   └── vitest.config.ts    # Vitest 5: unit and integration test groups
+├── packages/contracts/     # Source-only API contract shared by the browser and both Workers
 ├── packages/ui/            # Source-only design tokens, @layer CSS cascade, and UI primitives
 ├── infra/
-│   └── alchemy.run.ts      # Alchemy v2 Cloudflare.Website.Vite, D1, R2, Images, Email stack
+│   └── alchemy.run.ts      # Alchemy v2 both Workers, D1, R2, Images and Email
 ├── DESIGN.md               # Design system tokens, prose guidance, and component spec (`@google/design.md`)
 ├── .oxlintrc.json          # Type-aware Oxlint rules (strict categories + jsx-a11y)
 ├── .oxfmtrc.json           # Oxfmt formatting configuration
@@ -74,12 +80,12 @@ pnpm check
 | Command                 | Description                                                                 |
 | ----------------------- | --------------------------------------------------------------------------- |
 | `pnpm dev`              | Start local Alchemy + `workerd` dev server with live Worker bindings        |
-| `pnpm dev:web`          | Start local Vite + SolidJS SSR dev server without Worker bindings           |
+| `pnpm dev:web`          | Start local Vite + SolidJS SSR dev server with built-in content and no API  |
 | `pnpm build`            | Build production client and SSR bundles (`apps/web/dist/`)                  |
 | `pnpm preview`          | Preview the built production app locally                                    |
 | `pnpm infra:plan`       | Preview Cloudflare infrastructure changes with Alchemy                      |
 | `pnpm infra:dev`        | Run Alchemy infrastructure in dev mode (`workerd`)                          |
-| `pnpm deploy`           | Deploy the Worker and Cloudflare resources via Alchemy                      |
+| `pnpm deploy`           | Deploy both Workers and Cloudflare resources via Alchemy                    |
 | `pnpm destroy`          | Destroy Alchemy-managed Cloudflare resources                                |
 | `pnpm db:generate`      | Generate a D1 migration from schema changes                                 |
 | `pnpm check`            | Run `format:check`, `lint`, `lint:design`, `typecheck`, `test`, and `build` |
@@ -108,10 +114,12 @@ Open **Actions → [Deploy](./.github/workflows/deploy.yml) → Run workflow**. 
 
 [CI](./.github/workflows/ci.yml) runs `pnpm check`, which includes a build, on pull requests and never deploys. Deploy runs the same check once per push to `main` and once per manual run, and deploys only if it passes. Pushes to `main` deploy staging unless paused, and the check still runs while paused. Only a manual run on `main` can deploy production.
 
-| Alchemy stage | Worker                              | D1 database                    | R2 bucket                         |
-| ------------- | ----------------------------------- | ------------------------------ | --------------------------------- |
-| `production`  | `albatross-society-website`         | `albatross-society-db`         | `albatross-society-media`         |
-| `staging`     | `albatross-society-website-staging` | `albatross-society-db-staging` | `albatross-society-media-staging` |
+| Alchemy stage | Website Worker                      | Private API Worker              | D1 database                    | R2 bucket                         |
+| ------------- | ----------------------------------- | ------------------------------- | ------------------------------ | --------------------------------- |
+| `production`  | `albatross-society-website`         | `albatross-society-api`         | `albatross-society-db`         | `albatross-society-media`         |
+| `staging`     | `albatross-society-website-staging` | `albatross-society-api-staging` | `albatross-society-db-staging` | `albatross-society-media-staging` |
+
+The website forwards `/api/*` and `/images/og/covers/*` to the API through a service binding. The API has no domain, route, workers.dev address or preview address. If it does not answer, public pages show the built-in journeys, `/api/*` returns 503, previews use the static image and admin pages redirect to sign-in.
 
 Both stages use the `albatross-society-website` stack with separate Cloudflare state, databases, buckets and generated Better Auth secrets. Staging starts with its own migrations and no production accounts or uploads. Its deployment summary links to the staging site after checking live bindings.
 
@@ -123,13 +131,13 @@ Set all four deployment secrets separately as **environment secrets** in both `s
 
 - `CLOUDFLARE_API_TOKEN` — Create a separate Account API Token per stage (`albatross-society-github-staging` and `albatross-society-github-production`) scoped to the `albatross-society` account with Account Settings **Read**, Workers Scripts **Edit**, D1 **Edit**, Workers R2 Storage **Edit**, and Secrets Store **Edit** (for Alchemy's remote `Cloudflare.state()` store), plus Zone **Read** and Workers Routes **Edit** scoped to the `albatross-society.com` zone for custom domains.
 - `CLOUDFLARE_ACCOUNT_ID` — The target account's 32-character hexadecimal ID.
-- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` — Each environment’s Google OAuth web client. Alchemy binds both as Worker secrets. Keep them out of source control, build logs and `VITE_*` variables.
+- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` — Each environment’s Google OAuth web client. Alchemy binds both as secrets of the API Worker. Keep them out of source control, build logs and `VITE_*` variables.
 
 ### Variables
 
 - `SITE_URL` and `CUSTOM_DOMAIN` — Set production to `https://albatross-society.com` and `albatross-society.com`. Each deployment uses the selected stage’s origin for the Vite build, Worker and Better Auth.
 - `STAGING_CUSTOM_DOMAIN` — Leave unset to discover the Cloudflare account’s existing `workers.dev` subdomain. Once the zone is ready, set this to `staging.albatross-society.com` and redeploy staging to bind that hostname. Staging pages request no indexing.
-- `ADMIN_EMAILS` — Comma-separated subset of the [two approved addresses](apps/web/src/server/approved-admins.ts). Removing an address blocks access at the next deployment, including existing sessions. Adding any other address cannot grant access.
+- `ADMIN_EMAILS` — Comma-separated subset of the [two approved addresses](apps/api/src/server/approved-admins.ts). Removing an address blocks access at the next deployment, including existing sessions. Adding any other address cannot grant access.
 - `DEPLOY_PAUSED` — Set to `true` to pause automatic staging deployments. Checks and manual deployments remain available.
 
 ### Deployment safeguards
@@ -138,7 +146,7 @@ Deployments run directly via `alchemy deploy --stage <stage> --yes --no-input` a
 
 ## Database migrations
 
-The tables are defined in `apps/web/src/db/schema.ts` and `apps/web/src/db/auth.ts`. Each migration is a folder in `apps/web/drizzle/` named `<timestamp>_<name>`, with the SQL in `migration.sql` and the resulting schema in `snapshot.json`. The first seven have no snapshot because they predate Drizzle Kit v1. `history.sha256` lists the eight files that were moved into folders.
+The tables are defined in `apps/api/src/db/schema.ts` and `apps/api/src/db/auth.ts`. Each migration is a folder in `apps/api/drizzle/` named `<timestamp>_<name>`, with the SQL in `migration.sql` and the resulting schema in `snapshot.json`. The first seven have no snapshot because they predate Drizzle Kit v1. `history.sha256` lists the eight files that were moved into folders.
 
 To change the schema, edit the table definitions, then generate and review the SQL:
 
@@ -151,21 +159,21 @@ Commit the whole folder. Without schema changes, the command writes nothing. Dri
 Alchemy applies pending folders in name order when it deploys or when `pnpm dev` starts. It records each name and content hash in the `drizzle_migrations` table. Never edit or delete an applied `migration.sql`, because the next deployment would stop. This command checks the moved files:
 
 ```bash
-(cd apps/web/drizzle && sha256sum -c history.sha256)
+(cd apps/api/drizzle && sha256sum -c history.sha256)
 ```
 
 ### Recovery
 
 - If a migration fails on staging, do not deploy production. Fix the SQL if the migration was not recorded. Otherwise add a new migration.
-- To undo application code, roll back only the Worker version in the Cloudflare dashboard. Redeploying an older commit fails once a newer migration is applied, because that commit lacks its folder.
+- To undo application code, roll back only the Worker versions in the Cloudflare dashboard. Check whether the website and the API must go back together. Redeploying an older commit fails once a newer migration is applied, because that commit lacks its folder.
 - Before a production migration, record a D1 Time Travel restore point. Restoring it discards everything written since, including inquiries, so get approval first.
-- If a stored row does not match its schema, the Worker logs `Stored row could not be read.` with the table and id. Public pages use built-in content or leave the row out, and admin requests for it return 503.
+- If a stored row does not match its schema, the API Worker logs `Stored row could not be read.` with the table and id. Public pages use built-in content or leave the row out, and admin requests for it return 503.
 
 ## Administrator authentication
 
-Better Auth stores users, accounts, sessions and verification data in the existing D1 database. Alchemy applies SQL migrations from `apps/web/drizzle/`, generates a random `BETTER_AUTH_SECRET` once per stage and preserves it in state. Keep that state private and persistent. Alchemy binds the generated value as a Worker secret. Production uses `SITE_URL` as `BETTER_AUTH_URL`.
+Better Auth stores users, accounts, sessions and verification data in the existing D1 database. Alchemy applies SQL migrations from `apps/api/drizzle/`, generates a random `BETTER_AUTH_SECRET` once per stage and preserves it in state. Keep that state private and persistent. Alchemy binds the generated value as a secret of the API Worker. Keep its Alchemy ID, because a new one would sign out every administrator. Production uses `SITE_URL` as `BETTER_AUTH_URL`.
 
-The only sign-in provider is Google. The first successful login creates a new administrator if Google verifies the email and that exact address appears in both the [approved list](apps/web/src/server/approved-admins.ts) and `ADMIN_EMAILS`. Every session check enforces the same allowlist.
+The only sign-in provider is Google. The first successful login creates a new administrator if Google verifies the email and that exact address appears in both the [approved list](apps/api/src/server/approved-admins.ts) and `ADMIN_EMAILS`. Every session check enforces the same allowlist.
 
 ### OAuth configuration
 
@@ -177,7 +185,7 @@ In the [Google Cloud console](https://console.cloud.google.com/auth/clients), cr
 | Staging      | Use `https://albatross-society-website-staging.albatross-society.workers.dev/api/auth/callback/google`. With the optional custom domain, use `https://staging.albatross-society.com/api/auth/callback/google`. |
 | Production   | `https://albatross-society.com/api/auth/callback/google`                                                                                                                                                       |
 
-For local sign-in, set `ADMIN_EMAILS`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in an ignored `.env`. Run `pnpm dev` (or `pnpm infra:dev`) and open `http://localhost:8787/admin/login`. Plain `pnpm dev:web` lacks the Worker bindings.
+For local sign-in, set `ADMIN_EMAILS`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in an ignored `.env`. Run `pnpm dev` (or `pnpm infra:dev`) and open `http://localhost:8787/admin/login`. Plain `pnpm dev:web` has no API.
 
 ### Migration and verification
 
@@ -188,11 +196,11 @@ For local sign-in, set `ADMIN_EMAILS`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SEC
 
 ## Inquiry notifications
 
-Before deploying either stage, onboard the sending domain for `concierge@albatross-society.com` in Cloudflare Email Service and verify the destination defined by `inquiryRecipient` in `apps/web/src/server/approved-admins.ts`. Preserve existing inbound mail routing. Alchemy restricts the `INQUIRY_EMAIL` Worker binding to that one destination. Enable the recipient in `ADMIN_EMAILS` for dashboard access.
+Before deploying either stage, onboard the sending domain for `concierge@albatross-society.com` in Cloudflare Email Service and verify the destination defined by `inquiryRecipient` in `apps/api/src/server/approved-admins.ts`. Preserve existing inbound mail routing. Alchemy restricts the `INQUIRY_EMAIL` Worker binding to that one destination. Enable the recipient in `ADMIN_EMAILS` for dashboard access.
 
 Both stages send live notifications. Test with synthetic contact details on staging and check the inbox, Reply-To and View Inquiry link after signing in. The website confirms the D1 save independently of delivery.
 
-Each new inquiry is saved together with one job in `inquiry_notifications`. The website makes the first attempt right after the submission. Every five minutes, the Worker's `scheduled` handler processes up to 20 due jobs, including any that were never attempted.
+Each new inquiry is saved together with one job in `inquiry_notifications`. The API makes the first attempt right after the submission. Every five minutes, the API Worker's `scheduled` handler processes up to 20 due jobs, including any that were never attempted.
 
 | Result                                                                                                                                                           | Job state   | What happens next                                                  |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------ |
@@ -212,7 +220,7 @@ Both are also logged with only the job ID, attempt, state and code. The job ID i
 
 ## Write protection
 
-Before running a POST, PUT, PATCH or DELETE handler, the API router checks its origin, size and rate limit. Rejected requests change nothing and return `{ "error": "…" }`.
+Before running a POST, PUT, PATCH or DELETE handler, the API checks its origin, size and rate limit. Rejected requests change nothing and return `{ "error": "…" }`.
 
 | Status | Reason                                                                                  |
 | ------ | --------------------------------------------------------------------------------------- |
@@ -228,7 +236,7 @@ Before running a POST, PUT, PATCH or DELETE handler, the API router checks its o
 | `admin`   | JSON updates and deletions |                         60 | 512 KiB         |
 | `upload`  | Media upload               |                         20 | 10 MiB + 64 KiB |
 
-Quotas live in `apps/web/src/server/rate-limits.ts` and size limits in `apps/web/src/server/api/admission.ts`. Cloudflare counts approximately and separately in each location. Better Auth also limits sign-in to 5 attempts per minute. Rate-limit namespace IDs are shared across the Cloudflare account, so each stage and group has its own ID in `apps/web/src/server/deployment.ts`.
+Quotas live in `apps/api/src/server/rate-limits.ts` and size limits in `apps/api/src/server/api/admission.ts`. Cloudflare counts approximately and separately in each location. Better Auth also limits sign-in to 5 attempts per minute. Rate-limit namespace IDs are shared across the Cloudflare account, so each stage and group has its own ID in `apps/api/src/server/deployment.ts`.
 
 An inquiry also needs an empty `website` field and `elapsedMs` of at least 3000, otherwise it returns 400. Inquiry pages left open from before this change must be reloaded before they can send.
 
