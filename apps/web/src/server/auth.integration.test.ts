@@ -1,4 +1,5 @@
 import { afterEach, vi, beforeEach, describe, expect, it } from "vitest";
+import { apiRouterMiddleware } from "./api/router.ts";
 import { GET as callback } from "./api/routes/auth/callback/google.ts";
 import { POST as logout } from "./api/routes/auth/logout.ts";
 import { GET as me } from "./api/routes/auth/me.ts";
@@ -211,6 +212,23 @@ describe("Google admin authentication", () => {
     expect(await result.json()).toEqual({ ok: true, logoutUrl: "/admin/login" });
     expect(result.headers.get("Set-Cookie")).toMatch(/Max-Age=0/i);
     expect(await me(current)).toMatchObject({ status: 401 });
+  });
+
+  it("answers 503 when an admin list contains an unreadable row", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const cookie = await sessionCookie();
+    db.exec("INSERT INTO site_media VALUES ('home.hero', '/images/x.webp', NULL, 'broken', 0)");
+
+    const response = await apiRouterMiddleware(
+      event("/api/admin/site-media", { headers: { cookie } }),
+      async () => new Response("page"),
+    );
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(await response.json()).toEqual({ error: "Stored data could not be read." });
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
   });
 
   it("denies a removed admin at sign-in and on every existing session", async () => {

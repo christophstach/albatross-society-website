@@ -1,4 +1,5 @@
 import { desc, eq } from "drizzle-orm";
+import { createSelectSchema } from "drizzle-orm/effect-schema";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -12,9 +13,15 @@ import {
   MIN_FORM_ELAPSED_MS,
 } from "../content/inquiry.ts";
 import type { AppDb } from "../db/client.ts";
-import { inquiries, type InquiryRow, type InquiryStatus } from "../db/schema.ts";
+import { inquiries, type InquiryStatus } from "../db/schema.ts";
 import { DEFAULT_LOCALE, isLocale, normalizeLocale, type Locale } from "../i18n/config.ts";
-import { NotFoundError, ValidationError, validationErrorFromSchema } from "./errors.ts";
+import {
+  NotFoundError,
+  StorageUnavailableError,
+  ValidationError,
+  validationErrorFromSchema,
+} from "./errors.ts";
+import { recordColumns, recordDecoder, repositoryEffect, StoredDateSchema } from "./records.ts";
 
 export type { InquiryStatus };
 
@@ -197,27 +204,21 @@ export function validateUpdateInquiryInput(raw: unknown): ValidationResult<Updat
   };
 }
 
-function toIsoString(value: Date | number | string): string {
-  if (value instanceof Date) {
-    return value.toISOString();
-  }
-  return new Date(value).toISOString();
-}
+export const InquiryRecordSchema = createSelectSchema(inquiries, {
+  createdAt: StoredDateSchema,
+  updatedAt: StoredDateSchema,
+});
 
-function rowToInquiryRecord(row: InquiryRow): InquiryRecord {
+const inquiryColumns = recordColumns(inquiries);
+const decodeInquiryRow = recordDecoder(inquiries, "id", InquiryRecordSchema);
+
+function readInquiryRecord(stored: Record<string, unknown>): InquiryRecord {
+  const row = Result.getOrThrow(decodeInquiryRow(stored));
   return {
-    id: row.id,
-    name: row.name,
-    email: row.email,
-    journeySlug: row.journeySlug,
-    groupSize: row.groupSize,
-    preferredSeason: row.preferredSeason,
-    message: row.message,
+    ...row,
     locale: isLocale(row.locale) ? row.locale : DEFAULT_LOCALE,
-    status: row.status,
-    adminNotes: row.adminNotes,
-    createdAt: toIsoString(row.createdAt),
-    updatedAt: toIsoString(row.updatedAt),
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
   };
 }
 
@@ -241,10 +242,10 @@ export async function createInquiry(db: AppDb, input: CreateInquiryInput): Promi
       createdAt: now,
       updatedAt: now,
     })
-    .returning();
+    .returning(inquiryColumns);
 
   if (inserted) {
-    return rowToInquiryRecord(inserted);
+    return readInquiryRecord(inserted);
   }
 
   const timestamp = now.toISOString();
@@ -270,13 +271,13 @@ export async function listInquiries(
 ): Promise<readonly InquiryRecord[]> {
   const rows = status
     ? await db
-        .select()
+        .select(inquiryColumns)
         .from(inquiries)
         .where(eq(inquiries.status, status))
         .orderBy(desc(inquiries.createdAt))
-    : await db.select().from(inquiries).orderBy(desc(inquiries.createdAt));
+    : await db.select(inquiryColumns).from(inquiries).orderBy(desc(inquiries.createdAt));
 
-  return rows.map(rowToInquiryRecord);
+  return rows.map(readInquiryRecord);
 }
 
 export async function updateInquiry(
@@ -300,9 +301,13 @@ export async function updateInquiry(
     updates.adminNotes = input.adminNotes;
   }
 
-  const [updated] = await db.update(inquiries).set(updates).where(eq(inquiries.id, id)).returning();
+  const [updated] = await db
+    .update(inquiries)
+    .set(updates)
+    .where(eq(inquiries.id, id))
+    .returning(inquiryColumns);
 
-  return updated ? rowToInquiryRecord(updated) : undefined;
+  return updated ? readInquiryRecord(updated) : undefined;
 }
 
 export async function deleteInquiry(db: AppDb, id: string): Promise<boolean> {
@@ -315,13 +320,17 @@ export async function deleteInquiry(db: AppDb, id: string): Promise<boolean> {
 }
 
 export interface InquiryRepositoryShape {
-  readonly create: (input: CreateInquiryInput) => Effect.Effect<InquiryRecord>;
-  readonly list: (status?: InquiryStatus) => Effect.Effect<readonly InquiryRecord[]>;
+  readonly create: (
+    input: CreateInquiryInput,
+  ) => Effect.Effect<InquiryRecord, StorageUnavailableError>;
+  readonly list: (
+    status?: InquiryStatus,
+  ) => Effect.Effect<readonly InquiryRecord[], StorageUnavailableError>;
   readonly update: (
     id: string,
     input: UpdateInquiryInput,
-  ) => Effect.Effect<InquiryRecord, NotFoundError>;
-  readonly remove: (id: string) => Effect.Effect<void, NotFoundError>;
+  ) => Effect.Effect<InquiryRecord, NotFoundError | StorageUnavailableError>;
+  readonly remove: (id: string) => Effect.Effect<void, NotFoundError | StorageUnavailableError>;
 }
 
 export class InquiryRepository extends Context.Service<InquiryRepository, InquiryRepositoryShape>()(
@@ -330,10 +339,10 @@ export class InquiryRepository extends Context.Service<InquiryRepository, Inquir
 
 export const InquiryRepositoryLive = (db: AppDb): Layer.Layer<InquiryRepository> =>
   Layer.succeed(InquiryRepository, {
-    create: (input) => Effect.promise(() => createInquiry(db, input)),
-    list: (status) => Effect.promise(() => listInquiries(db, status)),
+    create: (input) => repositoryEffect(() => createInquiry(db, input)),
+    list: (status) => repositoryEffect(() => listInquiries(db, status)),
     update: (id, input) =>
-      Effect.promise(() => updateInquiry(db, id, input)).pipe(
+      repositoryEffect(() => updateInquiry(db, id, input)).pipe(
         Effect.flatMap((record) =>
           record
             ? Effect.succeed(record)
@@ -341,7 +350,7 @@ export const InquiryRepositoryLive = (db: AppDb): Layer.Layer<InquiryRepository>
         ),
       ),
     remove: (id) =>
-      Effect.promise(() => deleteInquiry(db, id)).pipe(
+      repositoryEffect(() => deleteInquiry(db, id)).pipe(
         Effect.flatMap((deleted) =>
           deleted ? Effect.void : Effect.fail(new NotFoundError({ message: "Inquiry not found." })),
         ),

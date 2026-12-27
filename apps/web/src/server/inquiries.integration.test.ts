@@ -1,119 +1,66 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import type { APIEvent } from "./api/types.ts";
-import { describe, expect, it, vi } from "vitest";
-import type { AppDb } from "../db/client.ts";
-import type { InquiryRow } from "../db/schema.ts";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "./api/routes/inquiries.ts";
-import { createInquiry, deleteInquiry, listInquiries, updateInquiry } from "./inquiries.ts";
-
-function buildInquiryRow(overrides: Partial<InquiryRow> = {}): InquiryRow {
-  const now = new Date("2026-06-01T12:00:00.000Z");
-  return {
-    id: "inq-1",
-    name: "Jane Golfer",
-    email: "jane@example.com",
-    journeySlug: "across-iberia",
-    groupSize: "4 golfers",
-    preferredSeason: "Autumn 2026",
-    message: "Interested in the Iberian itinerary.",
-    locale: "en",
-    status: "new",
-    adminNotes: "",
-    createdAt: now,
-    updatedAt: now,
-    ...overrides,
-  };
-}
-
-function createMockInquiryDb(options: {
-  selectRows?: readonly InquiryRow[];
-  insertReturning?: readonly InquiryRow[];
-  updateReturning?: readonly InquiryRow[];
-  deleteReturning?: readonly { id: string }[];
-}): AppDb {
-  const select = vi.fn(() => {
-    const terminal = Promise.resolve(options.selectRows ?? []);
-    const chain = {
-      from: vi.fn(() => chain),
-      where: vi.fn(() => chain),
-      orderBy: vi.fn(() => terminal),
-    };
-    return chain;
-  });
-
-  const insert = vi.fn(() => {
-    const chain = {
-      values: vi.fn(() => chain),
-      returning: vi.fn(() => Promise.resolve(options.insertReturning ?? [])),
-    };
-    return chain;
-  });
-
-  const update = vi.fn(() => {
-    const chain = {
-      set: vi.fn(() => chain),
-      where: vi.fn(() => chain),
-      returning: vi.fn(() => Promise.resolve(options.updateReturning ?? [])),
-    };
-    return chain;
-  });
-
-  const del = vi.fn(() => {
-    const chain = {
-      where: vi.fn(() => chain),
-      returning: vi.fn(() => Promise.resolve(options.deleteReturning ?? [])),
-    };
-    return chain;
-  });
-
-  return {
-    select,
-    insert,
-    update,
-    delete: del,
-  } as unknown as AppDb;
-}
+import { StorageUnavailableError } from "./errors.ts";
+import {
+  createInquiry,
+  deleteInquiry,
+  listInquiries,
+  updateInquiry,
+  type CreateInquiryInput,
+} from "./inquiries.ts";
+import { createTestDb } from "./sqlite-d1.mock.ts";
 
 describe("src/server/inquiries", () => {
   describe("repository functions with DB", () => {
+    const input: CreateInquiryInput = {
+      name: "Jane Golfer",
+      email: "jane@example.com",
+      journeySlug: "across-iberia",
+      groupSize: "4 golfers",
+      preferredSeason: "Autumn 2026",
+      message: "Interested in the Iberian itinerary.",
+      locale: "zh-Hant",
+    };
+    let database: ReturnType<typeof createTestDb>;
+    beforeEach(() => {
+      database = createTestDb();
+    });
+    afterEach(() => {
+      database.sqlite.close();
+      vi.restoreAllMocks();
+    });
+
     it("creates, lists, updates, and deletes inquiries", async () => {
-      const row = buildInquiryRow();
-      const dbCreate = createMockInquiryDb({ insertReturning: [row] });
-      const created = await createInquiry(dbCreate, {
-        name: row.name,
-        email: row.email,
-        journeySlug: row.journeySlug,
-        groupSize: row.groupSize,
-        preferredSeason: row.preferredSeason,
-        message: row.message,
-        locale: "en",
-      });
-      expect(created.id).toBe("inq-1");
-      expect(created.createdAt).toBe("2026-06-01T12:00:00.000Z");
+      const { db } = database;
+      const created = await createInquiry(db, input);
+      expect(created).toMatchObject({ ...input, status: "new", adminNotes: "" });
+      expect(await listInquiries(db)).toEqual([created]);
+      expect(await listInquiries(db, "new")).toEqual([created]);
+      expect(await listInquiries(db, "archived")).toEqual([]);
 
-      const dbList = createMockInquiryDb({ selectRows: [row] });
-      expect(await listInquiries(dbList)).toHaveLength(1);
-      expect(await listInquiries(dbList, "new")).toHaveLength(1);
+      const changes = { status: "contacted", adminNotes: "Followed up" } as const;
+      expect(await updateInquiry(db, created.id, changes)).toMatchObject({ ...input, ...changes });
+      expect(await updateInquiry(db, "missing", { status: "archived" })).toBeUndefined();
 
-      const updatedRow = buildInquiryRow({ status: "contacted", adminNotes: "Followed up" });
-      const dbUpdate = createMockInquiryDb({ updateReturning: [updatedRow] });
-      const updated = await updateInquiry(dbUpdate, "inq-1", {
-        status: "contacted",
-        adminNotes: "Followed up",
-      });
-      expect(updated?.status).toBe("contacted");
-      expect(updated?.adminNotes).toBe("Followed up");
+      expect(await deleteInquiry(db, created.id)).toBe(true);
+      expect(await deleteInquiry(db, created.id)).toBe(false);
+    });
 
-      const dbMissingUpdate = createMockInquiryDb({ updateReturning: [] });
-      expect(
-        await updateInquiry(dbMissingUpdate, "missing", { status: "archived" }),
-      ).toBeUndefined();
+    it("falls back to the default locale and reports an unreadable row without its contents", async () => {
+      const { db, sqlite } = database;
+      const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const { id } = await createInquiry(db, input);
 
-      const dbDelete = createMockInquiryDb({ deleteReturning: [{ id: "inq-1" }] });
-      expect(await deleteInquiry(dbDelete, "inq-1")).toBe(true);
+      sqlite.exec("UPDATE inquiries SET locale = 'fr'");
+      expect((await listInquiries(db))[0]?.locale).toBe("en");
 
-      const dbDeleteMissing = createMockInquiryDb({ deleteReturning: [] });
-      expect(await deleteInquiry(dbDeleteMissing, "missing")).toBe(false);
+      sqlite.exec("UPDATE inquiries SET status = 'lost'");
+      await expect(listInquiries(db)).rejects.toBeInstanceOf(StorageUnavailableError);
+      expect(log.mock.calls).toEqual([
+        ["Stored row could not be read.", { table: "inquiries", id }],
+      ]);
     });
   });
 

@@ -42,11 +42,16 @@ Pin ORM and Kit to the same exact `1.0.0-rc.N`, starting from rc.6. The Better A
 
 ### Derive record schemas from tables
 
-Use `drizzle-orm/effect-schema` for select and insert schemas. Override JSON columns with the existing domain schemas, because `$type<T>()` performs no runtime check. Decode rows in the repository functions. A row that fails returns a typed storage error and logs its table and id only.
+Use `drizzle-orm/effect-schema` for select schemas. Override JSON columns with the existing domain schemas, because `$type<T>()` performs no runtime check. No insert schemas are needed: the payload schemas validate input, and the repositories decode the rows that writes return.
+
+Select JSON columns as text and parse them in the record schema. Drizzle's own parser would fail the whole query on one malformed value, without naming the row.
+
+Decode rows in the repository functions. A row that fails produces a `StorageUnavailableError` and logs its table and id only. Admin requests return 503. Public pages must stay available, so they use the built-in journey with the same slug and status or the default image, and leave out a journey without a built-in copy.
 
 ## Risks / Trade-offs
 
 - [Staging or production bookkeeping differs from the files] → Read `drizzle_migrations` on both stages before deployment and compare names and hashes. Stop on any mismatch.
+- [Kit v1 leaves `NOT NULL` out of text primary keys in snapshots and new SQL, while the live tables have it] → The baseline still finds no changes. Add it by hand to new tables, and review any generated rebuild.
 - [Release candidates can change] → Exact pins and Renovate's version filter. Each update repeats the no-change test.
 - [Older rows may fail stricter decoding] → Test with all historical seeds and an exported staging copy before enabling it.
 - [Redeploying an older commit after a new migration fails, because its files lack that migration] → Fix forward, or roll back only the Worker version.

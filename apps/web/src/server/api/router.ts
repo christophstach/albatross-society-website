@@ -1,4 +1,5 @@
 import type { StartMiddleware } from "@solidjs/vite-plugin";
+import { domainErrorToResponse, StorageUnavailableError } from "../errors.ts";
 import { handleWrite, WRITE_POLICIES, type WriteRoute } from "./admission.ts";
 import * as adminInquiryById from "./routes/admin/inquiries/[id].ts";
 import * as adminInquiries from "./routes/admin/inquiries/index.ts";
@@ -126,6 +127,18 @@ function matchRoute(
   return undefined;
 }
 
+/** A stored row that cannot be read answers 503 instead of failing as an unhandled exception. */
+async function respond(run: () => Response | Promise<Response>): Promise<Response> {
+  try {
+    return await run();
+  } catch (error) {
+    if (!(error instanceof StorageUnavailableError)) throw error;
+    const response = domainErrorToResponse(error);
+    response.headers.set("Cache-Control", "no-store");
+    return response;
+  }
+}
+
 export const apiRouterMiddleware: StartMiddleware = async (event, next) => {
   const url = new URL(event.request.url);
   const matched = matchRoute(url.pathname);
@@ -146,7 +159,7 @@ export const apiRouterMiddleware: StartMiddleware = async (event, next) => {
   if (method === "POST" || method === "PUT" || method === "PATCH" || method === "DELETE") {
     const route = matched.handlers[method];
     return route
-      ? handleWrite(apiEvent, route)
+      ? respond(() => handleWrite(apiEvent, route))
       : Response.json({ error: "Method not allowed" }, { status: 405 });
   }
 
@@ -160,7 +173,7 @@ export const apiRouterMiddleware: StartMiddleware = async (event, next) => {
     return Response.json({ error: "Method not allowed" }, { status: 405 });
   }
 
-  const response = await handler(apiEvent);
+  const response = await respond(() => handler(apiEvent));
   if (method === "HEAD" && !matched.handlers.HEAD) {
     return new Response(null, { status: response.status, headers: response.headers });
   }

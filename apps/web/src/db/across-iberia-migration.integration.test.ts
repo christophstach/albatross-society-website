@@ -1,18 +1,17 @@
-import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { ACROSS_IBERIA_JOURNEY } from "../content/journeys/across-iberia.ts";
+import { migrationIndex, migrations } from "./migrations.mock.ts";
 
-const migration = (name: string) => readFileSync(`drizzle/${name}`, "utf8");
-const upgrade = "0006_refresh_across_iberia_copy.sql";
+const upgrade = migrationIndex("0006");
+
+function migrate(db: DatabaseSync, from: number, to: number): void {
+  for (const { sql } of migrations.slice(from, to)) db.exec(sql);
+}
 
 function setupDbBeforeUpgrade(): DatabaseSync {
   const db = new DatabaseSync(":memory:");
-  for (const file of readdirSync("drizzle").toSorted()) {
-    if (file.endsWith(".sql") && file < upgrade) {
-      db.exec(migration(file));
-    }
-  }
+  migrate(db, 0, upgrade);
   return db;
 }
 
@@ -20,7 +19,7 @@ describe("0006_refresh_across_iberia_copy migration", () => {
   it("succeeds cleanly on an empty database", () => {
     const db = setupDbBeforeUpgrade();
     try {
-      db.exec(migration(upgrade));
+      migrate(db, upgrade, upgrade + 1);
       expect(db.prepare("SELECT * FROM journeys").all()).toEqual([]);
     } finally {
       db.close();
@@ -54,7 +53,7 @@ describe("0006_refresh_across_iberia_copy migration", () => {
         )`,
       ).run(legacySummary, coverImage);
 
-      db.exec(migration(upgrade));
+      migrate(db, upgrade, upgrade + 1);
 
       const row = db.prepare("SELECT * FROM journeys WHERE slug = 'across-iberia'").get() as Record<
         string,
@@ -100,7 +99,7 @@ describe("0006_refresh_across_iberia_copy migration", () => {
         )`,
       ).run(customSummary);
 
-      db.exec(migration(upgrade));
+      migrate(db, upgrade, upgrade + 1);
 
       const row = db
         .prepare("SELECT summary, updated_at FROM journeys WHERE slug = 'across-iberia'")
@@ -118,7 +117,7 @@ describe("0007_rename_featured_journey_eyebrow migration", () => {
   it("renames the Flagship Route eyebrow to Featured Journey", () => {
     const db = setupDbBeforeUpgrade();
     try {
-      db.exec(migration(upgrade));
+      migrate(db, upgrade, upgrade + 1);
       db.prepare(
         `INSERT INTO journeys (
           id, slug, status, featured, sort_order,
@@ -133,7 +132,7 @@ describe("0007_rename_featured_journey_eyebrow migration", () => {
         )`,
       ).run();
 
-      db.exec(migration("0007_rename_featured_journey_eyebrow.sql"));
+      migrate(db, upgrade + 1, upgrade + 2);
 
       const row = db
         .prepare("SELECT eyebrow FROM journeys WHERE slug = 'across-iberia'")

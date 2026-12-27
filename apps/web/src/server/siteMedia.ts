@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { createSelectSchema } from "drizzle-orm/effect-schema";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -15,9 +16,15 @@ import {
   type SiteMediaSlotId,
 } from "../content/media.ts";
 import type { AppDb } from "../db/client.ts";
-import { siteMedia, type SiteMediaRow } from "../db/schema.ts";
-import { NotFoundError, ValidationError, validationErrorFromSchema } from "./errors.ts";
+import { siteMedia } from "../db/schema.ts";
+import {
+  NotFoundError,
+  StorageUnavailableError,
+  ValidationError,
+  validationErrorFromSchema,
+} from "./errors.ts";
 import { isValidMediaKey } from "./media.ts";
+import { recordColumns, recordDecoder, repositoryEffect, StoredDateSchema } from "./records.ts";
 
 export interface SiteMediaInput {
   readonly imageUrl: string;
@@ -117,12 +124,19 @@ export function validateSiteMediaInput(raw: unknown): SiteMediaValidationResult<
   return { ok: true, data: normalizeSiteMediaInput(result.success) };
 }
 
-function toIsoString(value: Date | number | string): string {
-  if (value instanceof Date) {
-    return value.toISOString();
-  }
-  return new Date(value).toISOString();
-}
+export const SiteMediaRecordSchema = createSelectSchema(siteMedia, {
+  alt: Schema.NullOr(Schema.fromJsonString(Schema.NullOr(LocalizedTextSchema))),
+  updatedAt: StoredDateSchema,
+});
+
+type SiteMediaRow = typeof SiteMediaRecordSchema.Type;
+type StoredSlots = ReadonlyMap<
+  SiteMediaSlotId,
+  Result.Result<SiteMediaRow, StorageUnavailableError>
+>;
+
+const siteMediaColumns = recordColumns(siteMedia);
+const decodeSiteMediaRow = recordDecoder(siteMedia, "slot", SiteMediaRecordSchema);
 
 function rowToMediaImage(row: Pick<SiteMediaRow, "imageUrl" | "imageKey" | "alt">): MediaImage {
   return {
@@ -132,20 +146,17 @@ function rowToMediaImage(row: Pick<SiteMediaRow, "imageUrl" | "imageKey" | "alt"
   };
 }
 
-async function fetchStoredRows(db?: AppDb): Promise<Map<SiteMediaSlotId, SiteMediaRow>> {
-  const map = new Map<SiteMediaSlotId, SiteMediaRow>();
-
+async function fetchStoredRows(db?: AppDb): Promise<StoredSlots> {
   if (!db) {
-    for (const [slot, record] of inMemorySiteMediaStore.entries()) {
-      map.set(slot, record);
-    }
-    return map;
+    return new Map(
+      [...inMemorySiteMediaStore].map(([slot, record]) => [slot, Result.succeed(record)]),
+    );
   }
 
-  const rows = await db.select().from(siteMedia);
-  for (const row of rows) {
-    if (isSiteMediaSlotId(row.slot)) {
-      map.set(row.slot, row);
+  const map = new Map<SiteMediaSlotId, Result.Result<SiteMediaRow, StorageUnavailableError>>();
+  for (const row of await db.select(siteMediaColumns).from(siteMedia)) {
+    if (typeof row.slot === "string" && isSiteMediaSlotId(row.slot)) {
+      map.set(row.slot, decodeSiteMediaRow(row));
     }
   }
   return map;
@@ -155,8 +166,8 @@ export async function listSiteMedia(db?: AppDb): Promise<readonly SiteMediaSlotE
   const overrides = await fetchStoredRows(db);
 
   return SITE_MEDIA_SLOTS.map((definition) => {
-    const override = overrides.get(definition.slot);
-    if (!override) {
+    const stored = overrides.get(definition.slot);
+    if (!stored) {
       return {
         slot: definition.slot,
         group: definition.group,
@@ -168,6 +179,7 @@ export async function listSiteMedia(db?: AppDb): Promise<readonly SiteMediaSlotE
       };
     }
 
+    const override = Result.getOrThrow(stored);
     return {
       slot: definition.slot,
       group: definition.group,
@@ -176,7 +188,7 @@ export async function listSiteMedia(db?: AppDb): Promise<readonly SiteMediaSlotE
       image: rowToMediaImage(override),
       defaultImage: definition.defaultImage,
       isCustomized: true,
-      updatedAt: toIsoString(override.updatedAt),
+      updatedAt: override.updatedAt.toISOString(),
     };
   });
 }
@@ -188,7 +200,8 @@ export async function getSiteMediaMap(
   const result: Record<SiteMediaSlotId, MediaImage> = { ...DEFAULT_SITE_MEDIA };
 
   for (const [slot, row] of overrides.entries()) {
-    result[slot] = rowToMediaImage(row);
+    // An unreadable row must not take public pages down. Keep the default image.
+    if (Result.isSuccess(row)) result[slot] = rowToMediaImage(row.success);
   }
 
   return result;
@@ -248,15 +261,17 @@ export async function upsertSiteMediaSlot(
         updatedAt: now,
       },
     })
-    .returning();
+    .returning(siteMediaColumns);
 
-  const row = saved ?? {
-    slot,
-    imageUrl: input.imageUrl,
-    imageKey,
-    alt,
-    updatedAt: now,
-  };
+  const row = saved
+    ? Result.getOrThrow(decodeSiteMediaRow(saved))
+    : {
+        slot,
+        imageUrl: input.imageUrl,
+        imageKey,
+        alt,
+        updatedAt: now,
+      };
 
   return {
     slot: definition.slot,
@@ -266,7 +281,7 @@ export async function upsertSiteMediaSlot(
     image: rowToMediaImage(row),
     defaultImage: definition.defaultImage,
     isCustomized: true,
-    updatedAt: toIsoString(row.updatedAt),
+    updatedAt: row.updatedAt.toISOString(),
   };
 }
 
@@ -297,13 +312,18 @@ export async function resetSiteMediaSlot(
 }
 
 export interface SiteMediaRepositoryShape {
-  readonly list: () => Effect.Effect<readonly SiteMediaSlotEntry[]>;
-  readonly getMap: () => Effect.Effect<Readonly<Record<SiteMediaSlotId, MediaImage>>>;
+  readonly list: () => Effect.Effect<readonly SiteMediaSlotEntry[], StorageUnavailableError>;
+  readonly getMap: () => Effect.Effect<
+    Readonly<Record<SiteMediaSlotId, MediaImage>>,
+    StorageUnavailableError
+  >;
   readonly upsert: (
     slot: SiteMediaSlotId,
     input: SiteMediaInput,
-  ) => Effect.Effect<SiteMediaSlotEntry, NotFoundError>;
-  readonly reset: (slot: SiteMediaSlotId) => Effect.Effect<SiteMediaSlotEntry, NotFoundError>;
+  ) => Effect.Effect<SiteMediaSlotEntry, NotFoundError | StorageUnavailableError>;
+  readonly reset: (
+    slot: SiteMediaSlotId,
+  ) => Effect.Effect<SiteMediaSlotEntry, NotFoundError | StorageUnavailableError>;
 }
 
 export class SiteMediaRepository extends Context.Service<
@@ -313,22 +333,28 @@ export class SiteMediaRepository extends Context.Service<
 
 export const SiteMediaRepositoryLive = (db?: AppDb): Layer.Layer<SiteMediaRepository> =>
   Layer.succeed(SiteMediaRepository, {
-    list: () => Effect.promise(() => listSiteMedia(db)),
-    getMap: () => Effect.promise(() => getSiteMediaMap(db)),
+    list: () => repositoryEffect(() => listSiteMedia(db)),
+    getMap: () => repositoryEffect(() => getSiteMediaMap(db)),
     upsert: (slot, input) =>
       Effect.tryPromise({
         try: () => upsertSiteMediaSlot(db, slot, input),
         catch: (error) =>
-          new NotFoundError({
-            message: error instanceof Error ? error.message : `Unknown site media slot: ${slot}`,
-          }),
+          error instanceof StorageUnavailableError
+            ? error
+            : new NotFoundError({
+                message:
+                  error instanceof Error ? error.message : `Unknown site media slot: ${slot}`,
+              }),
       }),
     reset: (slot) =>
       Effect.tryPromise({
         try: () => resetSiteMediaSlot(db, slot),
         catch: (error) =>
-          new NotFoundError({
-            message: error instanceof Error ? error.message : `Unknown site media slot: ${slot}`,
-          }),
+          error instanceof StorageUnavailableError
+            ? error
+            : new NotFoundError({
+                message:
+                  error instanceof Error ? error.message : `Unknown site media slot: ${slot}`,
+              }),
       }),
   });

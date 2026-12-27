@@ -1,4 +1,5 @@
 import { and, asc, eq, ne } from "drizzle-orm";
+import { createSelectSchema } from "drizzle-orm/effect-schema";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -18,10 +19,16 @@ import {
 import type { JourneyMapCoordinateLabel, MediaImage } from "../content/journeys/types.ts";
 import { isSafeImageUrl } from "../content/media.ts";
 import type { AppDb } from "../db/client.ts";
-import { journeys, type JourneyRow } from "../db/schema.ts";
+import { journeys } from "../db/schema.ts";
 import { ensureSeededJourneys } from "../db/seed.ts";
-import { NotFoundError, ValidationError, validationErrorFromSchema } from "./errors.ts";
+import {
+  NotFoundError,
+  StorageUnavailableError,
+  ValidationError,
+  validationErrorFromSchema,
+} from "./errors.ts";
 import { isValidMediaKey } from "./media.ts";
+import { recordColumns, recordDecoder, repositoryEffect, StoredDateSchema } from "./records.ts";
 
 export interface JourneyRecord extends Journey {
   readonly id: string;
@@ -185,6 +192,36 @@ export const JourneyPayloadSchema = Schema.Struct({
   ),
 );
 
+const StoredText = Schema.fromJsonString(LocalizedTextSchema);
+
+export const JourneyRecordSchema = createSelectSchema(journeys, {
+  region: StoredText,
+  duration: StoredText,
+  season: StoredText,
+  groupSize: StoredText,
+  eyebrow: StoredText,
+  title: StoredText,
+  subtitle: StoredText,
+  summary: StoredText,
+  mapEyebrow: StoredText,
+  mapHeading: StoredText,
+  mapIntro: StoredText,
+  metaTitle: StoredText,
+  metaDescription: StoredText,
+  touristTypes: Schema.fromJsonString(Schema.Array(TrimmedString)),
+  stops: Schema.fromJsonString(Schema.Array(JourneyStopPayloadSchema)),
+  inclusions: Schema.fromJsonString(Schema.Array(JourneyInclusionPayloadSchema)),
+  map: Schema.fromJsonString(JourneyMapPayloadSchema),
+  coverImage: Schema.NullOr(Schema.fromJsonString(Schema.NullOr(MediaImagePayloadSchema))),
+  createdAt: StoredDateSchema,
+  updatedAt: StoredDateSchema,
+});
+
+type JourneyRow = typeof JourneyRecordSchema.Type;
+
+const journeyColumns = recordColumns(journeys);
+const decodeJourneyRow = recordDecoder(journeys, "id", JourneyRecordSchema);
+
 function normalizeMediaImage(
   raw: Schema.Schema.Type<typeof MediaImagePayloadSchema> | null | undefined,
 ): MediaImage | undefined {
@@ -207,9 +244,9 @@ function normalizeMediaImage(
   };
 }
 
-function normalizeJourneyInput(
-  decoded: Schema.Schema.Type<typeof JourneyPayloadSchema>,
-): JourneyInput {
+function normalizeJourney(
+  decoded: Omit<Schema.Schema.Type<typeof JourneyPayloadSchema>, "sortOrder">,
+): Journey {
   const stops: readonly JourneyStop[] = decoded.stops.map((stop) => {
     const image = normalizeMediaImage(stop.image);
     return {
@@ -267,7 +304,6 @@ function normalizeJourneyInput(
     slug: decoded.slug,
     status: decoded.status,
     featured: decoded.featured,
-    sortOrder: decoded.sortOrder,
     region: decoded.region,
     duration: decoded.duration,
     season: decoded.season,
@@ -289,6 +325,12 @@ function normalizeJourneyInput(
   };
 }
 
+function normalizeJourneyInput(
+  decoded: Schema.Schema.Type<typeof JourneyPayloadSchema>,
+): JourneyInput {
+  return { ...normalizeJourney(decoded), sortOrder: decoded.sortOrder };
+}
+
 export function decodeJourneyInputEffect(
   raw: unknown,
 ): Effect.Effect<JourneyInput, ValidationError> {
@@ -306,47 +348,25 @@ export function validateJourneyInput(raw: unknown): ValidationResult<JourneyInpu
   return { ok: true, data: normalizeJourneyInput(result.success) };
 }
 
-function toIsoString(value: Date | number | string): string {
-  if (value instanceof Date) {
-    return value.toISOString();
-  }
-  return new Date(value).toISOString();
-}
-
-function rowToJourney(row: JourneyRow): Journey {
-  return {
-    slug: row.slug,
-    status: row.status,
-    featured: row.featured,
-    region: row.region,
-    duration: row.duration,
-    season: row.season,
-    groupSize: row.groupSize,
-    eyebrow: row.eyebrow,
-    title: row.title,
-    subtitle: row.subtitle,
-    summary: row.summary,
-    mapEyebrow: row.mapEyebrow,
-    mapHeading: row.mapHeading,
-    mapIntro: row.mapIntro,
-    metaTitle: row.metaTitle,
-    metaDescription: row.metaDescription,
-    touristTypes: row.touristTypes,
-    stops: row.stops,
-    inclusions: row.inclusions,
-    map: row.map,
-    ...(row.coverImage ? { coverImage: row.coverImage } : {}),
-  };
-}
-
 function rowToJourneyRecord(row: JourneyRow): JourneyRecord {
   return {
-    ...rowToJourney(row),
+    ...normalizeJourney(row),
     id: row.id,
     sortOrder: row.sortOrder,
-    createdAt: toIsoString(row.createdAt),
-    updatedAt: toIsoString(row.updatedAt),
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
   };
+}
+
+function readJourneyRecord(row: Record<string, unknown>): JourneyRecord {
+  return rowToJourneyRecord(Result.getOrThrow(decodeJourneyRow(row)));
+}
+
+/** An unreadable row must not take public pages down. Use the built-in copy or leave it out. */
+function readPublicJourney(row: Record<string, unknown>): Journey | undefined {
+  const decoded = decodeJourneyRow(row);
+  if (Result.isSuccess(decoded)) return normalizeJourney(decoded.success);
+  return JOURNEYS.find((journey) => journey.slug === row.slug && journey.status === row.status);
 }
 
 export async function listPublicJourneys(db?: AppDb): Promise<readonly Journey[]> {
@@ -356,12 +376,12 @@ export async function listPublicJourneys(db?: AppDb): Promise<readonly Journey[]
 
   await ensureSeededJourneys(db);
   const rows = await db
-    .select()
+    .select(journeyColumns)
     .from(journeys)
     .where(ne(journeys.status, "draft"))
     .orderBy(asc(journeys.sortOrder), asc(journeys.createdAt));
 
-  return rows.map(rowToJourney);
+  return rows.map(readPublicJourney).filter((journey) => journey !== undefined);
 }
 
 export async function getPublicJourneyBySlug(
@@ -374,12 +394,12 @@ export async function getPublicJourneyBySlug(
 
   await ensureSeededJourneys(db);
   const [row] = await db
-    .select()
+    .select(journeyColumns)
     .from(journeys)
     .where(and(eq(journeys.slug, slug), ne(journeys.status, "draft")))
     .limit(1);
 
-  return row ? rowToJourney(row) : undefined;
+  return row ? readPublicJourney(row) : undefined;
 }
 
 export async function listPublishedJourneySlugsFromDb(db?: AppDb): Promise<readonly string[]> {
@@ -400,11 +420,11 @@ export async function listPublishedJourneySlugsFromDb(db?: AppDb): Promise<reado
 export async function listAllJourneys(db: AppDb): Promise<readonly JourneyRecord[]> {
   await ensureSeededJourneys(db);
   const rows = await db
-    .select()
+    .select(journeyColumns)
     .from(journeys)
     .orderBy(asc(journeys.sortOrder), asc(journeys.createdAt));
 
-  return rows.map(rowToJourneyRecord);
+  return rows.map(readJourneyRecord);
 }
 
 export async function getJourneyRecordBySlug(
@@ -412,8 +432,12 @@ export async function getJourneyRecordBySlug(
   slug: string,
 ): Promise<JourneyRecord | undefined> {
   await ensureSeededJourneys(db);
-  const [row] = await db.select().from(journeys).where(eq(journeys.slug, slug)).limit(1);
-  return row ? rowToJourneyRecord(row) : undefined;
+  const [row] = await db
+    .select(journeyColumns)
+    .from(journeys)
+    .where(eq(journeys.slug, slug))
+    .limit(1);
+  return row ? readJourneyRecord(row) : undefined;
 }
 
 export async function createJourney(db: AppDb, input: JourneyInput): Promise<JourneyRecord> {
@@ -449,10 +473,10 @@ export async function createJourney(db: AppDb, input: JourneyInput): Promise<Jou
       createdAt: now,
       updatedAt: now,
     })
-    .returning();
+    .returning(journeyColumns);
 
   if (inserted) {
-    return rowToJourneyRecord(inserted);
+    return readJourneyRecord(inserted);
   }
 
   const timestamp = now.toISOString();
@@ -499,9 +523,9 @@ export async function updateJourney(
       updatedAt: now,
     })
     .where(eq(journeys.slug, slug))
-    .returning();
+    .returning(journeyColumns);
 
-  return updated ? rowToJourneyRecord(updated) : undefined;
+  return updated ? readJourneyRecord(updated) : undefined;
 }
 
 export async function deleteJourney(db: AppDb, slug: string): Promise<boolean> {
@@ -514,15 +538,17 @@ export async function deleteJourney(db: AppDb, slug: string): Promise<boolean> {
 }
 
 export interface JourneyRepositoryShape {
-  readonly listPublic: () => Effect.Effect<readonly Journey[]>;
-  readonly listAll: () => Effect.Effect<readonly JourneyRecord[]>;
-  readonly getBySlug: (slug: string) => Effect.Effect<JourneyRecord, NotFoundError>;
-  readonly create: (input: JourneyInput) => Effect.Effect<JourneyRecord>;
+  readonly listPublic: () => Effect.Effect<readonly Journey[], StorageUnavailableError>;
+  readonly listAll: () => Effect.Effect<readonly JourneyRecord[], StorageUnavailableError>;
+  readonly getBySlug: (
+    slug: string,
+  ) => Effect.Effect<JourneyRecord, NotFoundError | StorageUnavailableError>;
+  readonly create: (input: JourneyInput) => Effect.Effect<JourneyRecord, StorageUnavailableError>;
   readonly update: (
     slug: string,
     input: JourneyInput,
-  ) => Effect.Effect<JourneyRecord, NotFoundError>;
-  readonly remove: (slug: string) => Effect.Effect<void, NotFoundError>;
+  ) => Effect.Effect<JourneyRecord, NotFoundError | StorageUnavailableError>;
+  readonly remove: (slug: string) => Effect.Effect<void, NotFoundError | StorageUnavailableError>;
 }
 
 export class JourneyRepository extends Context.Service<JourneyRepository, JourneyRepositoryShape>()(
@@ -531,19 +557,19 @@ export class JourneyRepository extends Context.Service<JourneyRepository, Journe
 
 export const JourneyRepositoryLive = (db: AppDb): Layer.Layer<JourneyRepository> =>
   Layer.succeed(JourneyRepository, {
-    listPublic: () => Effect.promise(() => listPublicJourneys(db)),
-    listAll: () => Effect.promise(() => listAllJourneys(db)),
+    listPublic: () => repositoryEffect(() => listPublicJourneys(db)),
+    listAll: () => repositoryEffect(() => listAllJourneys(db)),
     getBySlug: (slug) =>
-      Effect.promise(() => getJourneyRecordBySlug(db, slug)).pipe(
+      repositoryEffect(() => getJourneyRecordBySlug(db, slug)).pipe(
         Effect.flatMap((record) =>
           record
             ? Effect.succeed(record)
             : Effect.fail(new NotFoundError({ message: `Journey "${slug}" not found.` })),
         ),
       ),
-    create: (input) => Effect.promise(() => createJourney(db, input)),
+    create: (input) => repositoryEffect(() => createJourney(db, input)),
     update: (slug, input) =>
-      Effect.promise(() => updateJourney(db, slug, input)).pipe(
+      repositoryEffect(() => updateJourney(db, slug, input)).pipe(
         Effect.flatMap((record) =>
           record
             ? Effect.succeed(record)
@@ -551,7 +577,7 @@ export const JourneyRepositoryLive = (db: AppDb): Layer.Layer<JourneyRepository>
         ),
       ),
     remove: (slug) =>
-      Effect.promise(() => deleteJourney(db, slug)).pipe(
+      repositoryEffect(() => deleteJourney(db, slug)).pipe(
         Effect.flatMap((deleted) =>
           deleted
             ? Effect.void

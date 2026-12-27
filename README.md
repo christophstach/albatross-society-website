@@ -45,7 +45,7 @@ pnpm check
 ```text
 .
 ├── apps/web/               # SolidJS 2 + TanStack Router web app, admin workspace, and API
-│   ├── drizzle/            # Committed D1 SQL migrations
+│   ├── drizzle/            # Committed D1 migrations, one folder each
 │   ├── public/             # Static assets, _headers, robots.txt, manifest, favicons, OG images
 │   ├── src/
 │   │   ├── Document.tsx    # Root HTML shell (SSR lang, Fontsource preloads, nonce script)
@@ -80,6 +80,7 @@ pnpm check
 | `pnpm infra:dev`        | Run Alchemy infrastructure in dev mode (`workerd`)                          |
 | `pnpm deploy`           | Deploy the Worker and Cloudflare resources via Alchemy                      |
 | `pnpm destroy`          | Destroy Alchemy-managed Cloudflare resources                                |
+| `pnpm db:generate`      | Generate a D1 migration from schema changes                                 |
 | `pnpm check`            | Run `format:check`, `lint`, `lint:design`, `typecheck`, `test`, and `build` |
 | `pnpm format`           | Format files with `oxfmt`                                                   |
 | `pnpm format:check`     | Check formatting with `oxfmt --check`                                       |
@@ -134,6 +135,31 @@ Set all four deployment secrets separately as **environment secrets** in both `s
 
 Deployments run directly via `alchemy deploy --stage <stage> --yes --no-input` against the remote `Cloudflare.state()` store. Both `staging` (`staging.albatross-society.com`) and `production` (`albatross-society.com`) keep isolated Alchemy state, D1 databases, R2 buckets, and Worker secrets. Never run `alchemy destroy` on `production` or `staging`.
 
+## Database migrations
+
+The tables are defined in `apps/web/src/db/schema.ts` and `apps/web/src/db/auth.ts`. Each migration is a folder in `apps/web/drizzle/` named `<timestamp>_<name>`, with the SQL in `migration.sql` and the resulting schema in `snapshot.json`. The first seven have no snapshot because they predate Drizzle Kit v1. `history.sha256` lists the eight files that were moved into folders.
+
+To change the schema, edit the table definitions, then generate and review the SQL:
+
+```bash
+pnpm db:generate --name <name>
+```
+
+Commit the whole folder. Without schema changes, the command writes nothing. Drizzle Kit v1 leaves `NOT NULL` out of text primary keys, so add it to the SQL of a new table before the first deployment. Stop and get approval before deploying SQL that drops, renames or rebuilds a table or column.
+
+Alchemy applies pending folders in name order when it deploys or when `pnpm dev` starts. It records each name and content hash in the `drizzle_migrations` table. Never edit or delete an applied `migration.sql`, because the next deployment would stop. This command checks the moved files:
+
+```bash
+(cd apps/web/drizzle && sha256sum -c history.sha256)
+```
+
+### Recovery
+
+- If a migration fails on staging, do not deploy production. Fix the SQL if the migration was not recorded. Otherwise add a new migration.
+- To undo application code, roll back only the Worker version in the Cloudflare dashboard. Redeploying an older commit fails once a newer migration is applied, because that commit lacks its folder.
+- Before a production migration, record a D1 Time Travel restore point. Restoring it discards everything written since, including inquiries, so get approval first.
+- If a stored row does not match its schema, the Worker logs `Stored row could not be read.` with the table and id. Public pages use built-in content or leave the row out, and admin requests for it return 503.
+
 ## Administrator authentication
 
 Better Auth stores users, accounts, sessions and verification data in the existing D1 database. Alchemy applies SQL migrations from `apps/web/drizzle/`, generates a random `BETTER_AUTH_SECRET` once per stage and preserves it in state. Keep that state private and persistent. Alchemy binds the generated value as a Worker secret. Production uses `SITE_URL` as `BETTER_AUTH_URL`.
@@ -154,7 +180,7 @@ For local sign-in, set `ADMIN_EMAILS`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SEC
 
 ### Migration and verification
 
-1. Configure the GitHub secrets and enabled admins. Deploy staging. Migration `0005_google_only_auth.sql` clears all prior users, accounts, sessions, verification records and rate limits in the target database. Journeys, media and inquiries remain intact.
+1. Configure the GitHub secrets and enabled admins. Deploy staging. Migration `0005_google_only_auth` clears all prior users, accounts, sessions, verification records and rate limits in the target database. Journeys, media and inquiries remain intact.
 2. Verify that anonymous visits to `/admin` redirect to sign-in and `/api/auth/me` returns 401. Test sign-in with both approved admins, reload the dashboard, inspect journeys, media and inquiries, then sign out. Verify that the session stops working and an unlisted account cannot register. Check cancellation and retry.
 3. Before deploying production, confirm the production redirect URI and D1 backup, then select `production` in **Deploy**.
 4. Repeat the checks in production, verify public pages and monitor Worker errors. If rollback is necessary, coordinate recovery of the previous database schema and matching Worker. Reconcile later business data before restoring a backup. Preserve Alchemy state.

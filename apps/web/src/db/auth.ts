@@ -5,14 +5,18 @@ const timestamps = () => ({
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });
 
-export const user = sqliteTable("auth_user", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  emailVerified: integer("email_verified", { mode: "boolean" }).notNull().default(false),
-  image: text("image"),
-  ...timestamps(),
-});
+export const user = sqliteTable(
+  "auth_user",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    emailVerified: integer("email_verified", { mode: "boolean" }).notNull().default(false),
+    image: text("image"),
+    ...timestamps(),
+  },
+  (t) => [uniqueIndex("auth_user_email_unique").on(t.email)],
+);
 
 const userId = () =>
   text("user_id")
@@ -23,14 +27,17 @@ export const session = sqliteTable(
   "auth_session",
   {
     id: text("id").primaryKey(),
-    token: text("token").notNull().unique(),
+    token: text("token").notNull(),
     expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
     userId: userId(),
     ...timestamps(),
   },
-  (t) => [index("auth_session_user").on(t.userId)],
+  (t) => [
+    uniqueIndex("auth_session_token_unique").on(t.token),
+    index("auth_session_user").on(t.userId),
+  ],
 );
 
 export const account = sqliteTable(
@@ -72,9 +79,12 @@ export const rateLimit = sqliteTable(
   "auth_rate_limit",
   {
     id: text("id").primaryKey(),
-    key: text("key").notNull().unique(),
+    key: text("key").notNull(),
     count: integer("count").notNull(),
     lastRequest: integer("last_request").notNull(),
   },
-  (t) => [index("auth_rate_limit_expiry").on(t.lastRequest)],
+  (t) => [
+    uniqueIndex("auth_rate_limit_key_unique").on(t.key),
+    index("auth_rate_limit_expiry").on(t.lastRequest),
+  ],
 );

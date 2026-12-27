@@ -23,3 +23,16 @@ None.
 ## Impact
 
 Affects apps/web/drizzle, drizzle.config.ts, database adapters, manifests, lockfile and Alchemy migration discovery. Obtain major dependency and migration plan approval first. No table rebuild or historical SQL edit is authorized.
+
+## Approval
+
+On 2026-12-27 the user approved:
+
+- the major upgrade to a pinned Drizzle v1 release candidate
+- moving the eight migration files unchanged into folders
+- read-only access to the staging and production migration lists
+- a later push that deploys staging
+
+Production deployment needs separate approval.
+
+On 2026-12-27 the user compared `drizzle_migrations` on staging and production with the eight expected names and hashes and confirmed that they match.

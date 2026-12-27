@@ -1,16 +1,12 @@
-import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-
-const migrations = new URL("../../drizzle/", import.meta.url);
+import { createDb } from "../db/client.ts";
+import { migrations } from "../db/migrations.mock.ts";
+import { extractD1Binding } from "./env.ts";
 
 /** Runs the actual Drizzle queries against the migrated SQLite schema, through D1's statement API. */
 export function createSqliteD1() {
   const db = new DatabaseSync(":memory:");
-  for (const name of readdirSync(migrations)
-    .filter((file) => file.endsWith(".sql"))
-    .toSorted()) {
-    db.exec(readFileSync(new URL(name, migrations), "utf8"));
-  }
+  for (const { sql } of migrations) db.exec(sql);
 
   const DB = {
     async batch(statements: { run: () => Promise<unknown> }[]) {
@@ -44,4 +40,12 @@ export function createSqliteD1() {
     },
   };
   return { db, DB };
+}
+
+/** The same database through the application's Drizzle client. */
+export function createTestDb() {
+  const { db: sqlite, DB } = createSqliteD1();
+  const binding = extractD1Binding({ DB });
+  if (!binding) throw new Error("The test database is not a D1 binding.");
+  return { sqlite, DB, db: createDb(binding) };
 }

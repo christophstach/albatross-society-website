@@ -1,18 +1,15 @@
-import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { getTableColumns } from "drizzle-orm";
+import { getColumns } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { account } from "./auth.ts";
+import { migrationIndex, migrations } from "./migrations.mock.ts";
 
-const migration = (name: string) => readFileSync(`drizzle/${name}`, "utf8");
-const upgrade = "0005_google_only_auth.sql";
+const upgrade = migrationIndex("0005");
 
 it.each(["empty", "populated"])("migrates a %s database to Google sign-in", (state) => {
   const db = new DatabaseSync(":memory:");
   try {
-    for (const file of readdirSync("drizzle").toSorted()) {
-      if (file.endsWith(".sql") && file < upgrade) db.exec(migration(file));
-    }
+    for (const { sql } of migrations.slice(0, upgrade)) db.exec(sql);
     const content = ["journeys", "inquiries", "site_media"];
     if (state === "populated") {
       db.exec(`
@@ -33,7 +30,7 @@ it.each(["empty", "populated"])("migrates a %s database to Google sign-in", (sta
     }
     const rows = (table: string) => db.prepare(`SELECT * FROM ${table}`).all();
     const before = content.map(rows);
-    db.exec(migration(upgrade));
+    for (const { sql } of migrations.slice(upgrade, upgrade + 1)) db.exec(sql);
     for (const table of [
       "auth_user",
       "auth_account",
@@ -50,7 +47,7 @@ it.each(["empty", "populated"])("migrates a %s database to Google sign-in", (sta
         .prepare("PRAGMA table_info(auth_account)")
         .all()
         .map(({ name }) => name),
-    ).toEqual(Object.values(getTableColumns(account)).map(({ name }) => name));
+    ).toEqual(Object.values(getColumns(account)).map(({ name }) => name));
   } finally {
     db.close();
   }

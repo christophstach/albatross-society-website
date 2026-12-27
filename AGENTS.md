@@ -68,6 +68,7 @@
 - Access Cloudflare Worker bindings via `cloudflare:workers` (using `apps/web/src/server/env.ts` helpers so Vitest tests can inject mock bindings cleanly).
 - Use `effect` v4 `Schema` for all external input validation, typed `Context.Service`/`Layer` services, and `Data.TaggedError` domain errors.
 - Use `Cloudflare.state()` for remote stages (`State.localState()` in `alchemy dev`), and single-level staging subdomains (`staging.<domain>`) for Free Universal SSL.
+- Generate each D1 migration with `pnpm db:generate --name <name>` and commit its whole folder. Never edit an applied `migration.sql`. Keep `drizzle-orm` and `drizzle-kit` pinned to the same exact version.
 - Never commit secrets or `.env` files to Git, and never expose private secrets via `VITE_*` environment variables.
 
 ### Token-Based CSS & Fonts

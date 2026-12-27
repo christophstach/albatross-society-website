@@ -1,185 +1,109 @@
 import type { APIEvent } from "./api/types.ts";
-import { describe, expect, it, vi } from "vitest";
+import * as Effect from "effect/Effect";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACROSS_IBERIA_JOURNEY } from "../content/journeys/index.ts";
-import type { AppDb } from "../db/client.ts";
-import type { JourneyRow } from "../db/schema.ts";
+import { apiRouterMiddleware } from "./api/router.ts";
 import { GET } from "./api/routes/journeys.ts";
+import { StorageUnavailableError } from "./errors.ts";
 import {
   createJourney,
   deleteJourney,
   getJourneyRecordBySlug,
   getPublicJourneyBySlug,
+  JourneyRepository,
+  JourneyRepositoryLive,
   listAllJourneys,
   listPublicJourneys,
   listPublishedJourneySlugsFromDb,
   updateJourney,
-  validateJourneyInput,
   type JourneyInput,
 } from "./journeys.ts";
+import { createTestDb } from "./sqlite-d1.mock.ts";
 
-function buildValidJourneyInput(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-  return {
-    ...ACROSS_IBERIA_JOURNEY,
-    sortOrder: 0,
-    ...overrides,
-  };
-}
-
-function buildJourneyRow(overrides: Partial<JourneyRow> = {}): JourneyRow {
-  const now = new Date("2026-06-01T12:00:00.000Z");
-  return {
-    id: "journey-1",
-    slug: ACROSS_IBERIA_JOURNEY.slug,
-    status: ACROSS_IBERIA_JOURNEY.status,
-    featured: ACROSS_IBERIA_JOURNEY.featured,
-    sortOrder: 0,
-    region: ACROSS_IBERIA_JOURNEY.region,
-    duration: ACROSS_IBERIA_JOURNEY.duration,
-    season: ACROSS_IBERIA_JOURNEY.season,
-    groupSize: ACROSS_IBERIA_JOURNEY.groupSize,
-    eyebrow: ACROSS_IBERIA_JOURNEY.eyebrow,
-    title: ACROSS_IBERIA_JOURNEY.title,
-    subtitle: ACROSS_IBERIA_JOURNEY.subtitle,
-    summary: ACROSS_IBERIA_JOURNEY.summary,
-    mapEyebrow: ACROSS_IBERIA_JOURNEY.mapEyebrow,
-    mapHeading: ACROSS_IBERIA_JOURNEY.mapHeading,
-    mapIntro: ACROSS_IBERIA_JOURNEY.mapIntro,
-    metaTitle: ACROSS_IBERIA_JOURNEY.metaTitle,
-    metaDescription: ACROSS_IBERIA_JOURNEY.metaDescription,
-    touristTypes: ACROSS_IBERIA_JOURNEY.touristTypes,
-    stops: ACROSS_IBERIA_JOURNEY.stops,
-    inclusions: ACROSS_IBERIA_JOURNEY.inclusions,
-    map: ACROSS_IBERIA_JOURNEY.map,
-    coverImage: null,
-    createdAt: now,
-    updatedAt: now,
-    ...overrides,
-  };
-}
-
-function createMockJourneyDb(options: {
-  seedExisting?: readonly { id: string }[];
-  selectRows?: readonly unknown[];
-  insertReturning?: readonly JourneyRow[];
-  updateReturning?: readonly JourneyRow[];
-  deleteReturning?: readonly { id: string }[];
-}): AppDb {
-  let selectCallCount = 0;
-
-  const select = vi.fn(() => {
-    selectCallCount += 1;
-    const isSeedCheck = selectCallCount === 1 && options.seedExisting !== undefined;
-    const rows = isSeedCheck ? options.seedExisting : (options.selectRows ?? []);
-
-    const terminal = Promise.resolve(rows);
-    const chain = {
-      from: vi.fn(() => chain),
-      where: vi.fn(() => chain),
-      orderBy: vi.fn(() => terminal),
-      limit: vi.fn(() => terminal),
-    };
-    return chain;
-  });
-
-  const insert = vi.fn(() => {
-    const chain = {
-      values: vi.fn(() => chain),
-      onConflictDoNothing: vi.fn(() => Promise.resolve()),
-      returning: vi.fn(() => Promise.resolve(options.insertReturning ?? [])),
-    };
-    return chain;
-  });
-
-  const update = vi.fn(() => {
-    const chain = {
-      set: vi.fn(() => chain),
-      where: vi.fn(() => chain),
-      returning: vi.fn(() => Promise.resolve(options.updateReturning ?? [])),
-    };
-    return chain;
-  });
-
-  const del = vi.fn(() => {
-    const chain = {
-      where: vi.fn(() => chain),
-      returning: vi.fn(() => Promise.resolve(options.deleteReturning ?? [])),
-    };
-    return chain;
-  });
-
-  return {
-    select,
-    insert,
-    update,
-    delete: del,
-  } as unknown as AppDb;
-}
+const input: JourneyInput = { ...ACROSS_IBERIA_JOURNEY, slug: "douro-valley", sortOrder: 1 };
 
 describe("src/server/journeys", () => {
   describe("repository functions with DB", () => {
-    it("queries public journeys, by slug, slugs, and all journeys from DB", async () => {
-      const row = buildJourneyRow();
-      const dbPublic = createMockJourneyDb({
-        seedExisting: [{ id: row.id }],
-        selectRows: [row],
-      });
-      const publicResult = await listPublicJourneys(dbPublic);
-      expect(publicResult).toHaveLength(1);
-      expect(publicResult[0]?.slug).toBe("across-iberia");
-
-      const dbBySlug = createMockJourneyDb({
-        seedExisting: [{ id: row.id }],
-        selectRows: [row],
-      });
-      const bySlug = await getPublicJourneyBySlug("across-iberia", dbBySlug);
-      expect(bySlug?.slug).toBe("across-iberia");
-
-      const dbSlugs = createMockJourneyDb({
-        seedExisting: [{ id: row.id }],
-        selectRows: [{ slug: "across-iberia" }],
-      });
-      const slugs = await listPublishedJourneySlugsFromDb(dbSlugs);
-      expect(slugs).toEqual(["across-iberia"]);
-
-      const dbAll = createMockJourneyDb({
-        seedExisting: [{ id: row.id }],
-        selectRows: [row],
-      });
-      const all = await listAllJourneys(dbAll);
-      expect(all[0]?.id).toBe("journey-1");
-      expect(all[0]?.createdAt).toBe("2026-06-01T12:00:00.000Z");
-
-      const dbRecord = createMockJourneyDb({
-        seedExisting: [{ id: row.id }],
-        selectRows: [row],
-      });
-      const record = await getJourneyRecordBySlug(dbRecord, "across-iberia");
-      expect(record?.sortOrder).toBe(0);
+    let database: ReturnType<typeof createTestDb>;
+    beforeEach(() => {
+      database = createTestDb();
+    });
+    afterEach(() => {
+      database.sqlite.close();
+      vi.restoreAllMocks();
     });
 
-    it("creates, updates, and deletes journeys in DB", async () => {
-      const validated = validateJourneyInput(buildValidJourneyInput());
-      expect(validated.ok).toBe(true);
-      const input = (validated as { ok: true; data: JourneyInput }).data;
+    it("seeds an empty database and reads the same journey through every query", async () => {
+      const { db } = database;
 
-      const createdRow = buildJourneyRow({ id: "created-id" });
-      const dbCreate = createMockJourneyDb({ insertReturning: [createdRow] });
-      const created = await createJourney(dbCreate, input);
-      expect(created.id).toBe("created-id");
+      expect(await listPublicJourneys(db)).toEqual([ACROSS_IBERIA_JOURNEY]);
+      expect(await getPublicJourneyBySlug("across-iberia", db)).toEqual(ACROSS_IBERIA_JOURNEY);
+      expect(await listPublishedJourneySlugsFromDb(db)).toEqual(["across-iberia"]);
+      expect(await listAllJourneys(db)).toEqual([
+        {
+          ...ACROSS_IBERIA_JOURNEY,
+          id: "across-iberia",
+          sortOrder: 0,
+          createdAt: expect.stringMatching(/Z$/),
+          updatedAt: expect.stringMatching(/Z$/),
+        },
+      ]);
+    });
 
-      const updatedRow = buildJourneyRow({ id: "created-id", sortOrder: 2 });
-      const dbUpdate = createMockJourneyDb({ updateReturning: [updatedRow] });
-      const updated = await updateJourney(dbUpdate, "across-iberia", { ...input, sortOrder: 2 });
-      expect(updated?.sortOrder).toBe(2);
+    it("creates, updates, and deletes journeys", async () => {
+      const { db } = database;
+      const coverImage = { url: "/api/media/douro.webp", key: "douro.webp" };
 
-      const dbMissingUpdate = createMockJourneyDb({ updateReturning: [] });
-      expect(await updateJourney(dbMissingUpdate, "missing", input)).toBeUndefined();
+      const created = await createJourney(db, { ...input, coverImage });
+      expect(created).toMatchObject({ ...input, coverImage });
+      expect(await getJourneyRecordBySlug(db, input.slug)).toEqual(created);
 
-      const dbDelete = createMockJourneyDb({ deleteReturning: [{ id: "created-id" }] });
-      expect(await deleteJourney(dbDelete, "across-iberia")).toBe(true);
+      const updated = await updateJourney(db, input.slug, { ...input, sortOrder: 2 });
+      expect(updated).toMatchObject({ id: created.id, sortOrder: 2 });
+      expect(updated).not.toHaveProperty("coverImage");
+      expect(await updateJourney(db, "missing", input)).toBeUndefined();
 
-      const dbDeleteMissing = createMockJourneyDb({ deleteReturning: [] });
-      expect(await deleteJourney(dbDeleteMissing, "missing")).toBe(false);
+      expect(await deleteJourney(db, input.slug)).toBe(true);
+      expect(await deleteJourney(db, input.slug)).toBe(false);
+    });
+
+    it("keeps public pages available when stored rows cannot be read", async () => {
+      const { db, sqlite, DB } = database;
+      const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      await listPublicJourneys(db);
+      const { id } = await createJourney(db, input);
+      await createJourney(db, { ...input, slug: "sintra-coast", sortOrder: 2 });
+      sqlite.exec(`UPDATE journeys SET title = '{"en":"private' WHERE slug <> 'sintra-coast'`);
+
+      const journeys = await listPublicJourneys(db);
+      // The built-in copy replaces its own row. A row without one is left out.
+      expect(journeys.map(({ slug }) => slug)).toEqual(["across-iberia", "sintra-coast"]);
+      expect(journeys[0]).toEqual(ACROSS_IBERIA_JOURNEY);
+      expect(await getPublicJourneyBySlug(input.slug, db)).toBeUndefined();
+
+      await expect(listAllJourneys(db)).rejects.toBeInstanceOf(StorageUnavailableError);
+      await expect(getJourneyRecordBySlug(db, input.slug)).rejects.toBeInstanceOf(
+        StorageUnavailableError,
+      );
+      const failure = await JourneyRepository.pipe(
+        Effect.flatMap((repository) => repository.getBySlug(input.slug)),
+        Effect.provide(JourneyRepositoryLive(db)),
+        Effect.flip,
+        Effect.runPromise,
+      );
+      expect(failure).toBeInstanceOf(StorageUnavailableError);
+
+      expect(log).toHaveBeenCalledWith("Stored row could not be read.", { table: "journeys", id });
+      expect(JSON.stringify(log.mock.calls)).not.toContain("private");
+
+      const request = Object.assign(new Request("https://example.com/api/journeys"), {
+        runtime: { cloudflare: { env: { DB } } },
+      });
+      const response = await apiRouterMiddleware(
+        { request, locals: {}, response: { headers: new Headers() } },
+        async () => new Response("page"),
+      );
+      expect(response.status).toBe(200);
     });
   });
 

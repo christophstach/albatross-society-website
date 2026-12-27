@@ -1,80 +1,67 @@
 import type { APIEvent } from "./api/types.ts";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_SITE_MEDIA } from "../content/media.ts";
-import type { AppDb } from "../db/client.ts";
-import type { SiteMediaRow } from "../db/schema.ts";
 import { GET as getPublicSiteMedia } from "./api/routes/site-media.ts";
+import { StorageUnavailableError } from "./errors.ts";
 import {
+  getSiteMediaMap,
   listSiteMedia,
   resetInMemorySiteMediaStore,
   resetSiteMediaSlot,
   upsertSiteMediaSlot,
 } from "./siteMedia.ts";
-
-function createMockSiteMediaDb(options: {
-  selectRows?: readonly SiteMediaRow[];
-  upsertReturning?: readonly SiteMediaRow[];
-}): AppDb {
-  const select = vi.fn(() => ({
-    from: vi.fn(() => Promise.resolve(options.selectRows ?? [])),
-  }));
-
-  const insert = vi.fn(() => {
-    const chain = {
-      values: vi.fn(() => chain),
-      onConflictDoUpdate: vi.fn(() => chain),
-      returning: vi.fn(() => Promise.resolve(options.upsertReturning ?? [])),
-    };
-    return chain;
-  });
-
-  const del = vi.fn(() => ({
-    where: vi.fn(() => Promise.resolve()),
-  }));
-
-  return {
-    select,
-    insert,
-    delete: del,
-  } as unknown as AppDb;
-}
+import { createTestDb } from "./sqlite-d1.mock.ts";
 
 describe("src/server/siteMedia", () => {
   beforeEach(() => {
     resetInMemorySiteMediaStore();
   });
 
-  describe("in-memory fallback and DB operations", () => {
-    it("reads, upserts, and resets slots using AppDb", async () => {
-      const now = new Date("2026-06-01T12:00:00.000Z");
-      const row: SiteMediaRow = {
-        slot: "about.editorial",
-        imageUrl: "/api/media/about-123.webp",
-        imageKey: "about-123.webp",
-        alt: null,
-        updatedAt: now,
-      };
-      const db = createMockSiteMediaDb({
-        selectRows: [row],
-        upsertReturning: [row],
+  describe("repository functions with DB", () => {
+    const slot = "about.editorial";
+    const input = {
+      imageUrl: "/api/media/about-123.webp",
+      imageKey: "about-123.webp",
+      alt: { en: "Courtyard", "zh-Hans": "庭院", "zh-Hant": "庭院" },
+    };
+    const image = { url: input.imageUrl, key: input.imageKey, alt: input.alt };
+    let database: ReturnType<typeof createTestDb>;
+    beforeEach(() => {
+      database = createTestDb();
+    });
+    afterEach(() => {
+      database.sqlite.close();
+      vi.restoreAllMocks();
+    });
+
+    it("upserts, reads, and resets slots", async () => {
+      const { db } = database;
+      const saved = await upsertSiteMediaSlot(db, slot, input);
+      expect(saved).toMatchObject({ isCustomized: true, image });
+      expect((await listSiteMedia(db)).find((entry) => entry.slot === slot)).toEqual(saved);
+      expect((await getSiteMediaMap(db))[slot]).toEqual(image);
+
+      const plain = await upsertSiteMediaSlot(db, slot, { imageUrl: input.imageUrl });
+      expect(plain.image).toEqual({ url: input.imageUrl });
+
+      const reset = await resetSiteMediaSlot(db, slot);
+      expect(reset).toMatchObject({ isCustomized: false, image: DEFAULT_SITE_MEDIA[slot] });
+      expect((await getSiteMediaMap(db))[slot]).toEqual(DEFAULT_SITE_MEDIA[slot]);
+    });
+
+    it("shows the default image publicly and fails for admins when a row cannot be read", async () => {
+      const { db, sqlite } = database;
+      const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      await upsertSiteMediaSlot(db, slot, input);
+      sqlite.exec(`UPDATE site_media SET alt = '{"en":"private"}'`);
+
+      expect((await getSiteMediaMap(db))[slot]).toEqual(DEFAULT_SITE_MEDIA[slot]);
+      await expect(listSiteMedia(db)).rejects.toBeInstanceOf(StorageUnavailableError);
+      expect(log).toHaveBeenCalledWith("Stored row could not be read.", {
+        table: "site_media",
+        id: slot,
       });
-
-      const slots = await listSiteMedia(db);
-      const aboutSlot = slots.find((entry) => entry.slot === "about.editorial");
-      expect(aboutSlot?.isCustomized).toBe(true);
-      expect(aboutSlot?.image.url).toBe("/api/media/about-123.webp");
-      expect(aboutSlot?.updatedAt).toBe("2026-06-01T12:00:00.000Z");
-
-      const upserted = await upsertSiteMediaSlot(db, "about.editorial", {
-        imageUrl: "/api/media/about-123.webp",
-        imageKey: "about-123.webp",
-        alt: null,
-      });
-      expect(upserted.isCustomized).toBe(true);
-
-      const reset = await resetSiteMediaSlot(db, "about.editorial");
-      expect(reset.isCustomized).toBe(false);
-      expect(reset.image).toEqual(DEFAULT_SITE_MEDIA["about.editorial"]);
+      expect(JSON.stringify(log.mock.calls)).not.toContain("private");
     });
   });
 
