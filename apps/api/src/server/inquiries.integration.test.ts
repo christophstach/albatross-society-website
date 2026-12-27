@@ -1,3 +1,4 @@
+import { observe } from "@albatross/observability";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { handleApi } from "./api/router.ts";
 import { StorageUnavailableError } from "./errors.ts";
@@ -10,6 +11,7 @@ import {
 } from "./inquiries.ts";
 import { RATE_LIMITS } from "./rate-limits.ts";
 import { createTestDb } from "./sqlite-d1.mock.ts";
+import { readRecords, unreadableRow } from "./log.mock.ts";
 
 describe("src/server/inquiries", () => {
   describe("repository functions with DB", () => {
@@ -59,9 +61,7 @@ describe("src/server/inquiries", () => {
       expect(await listInquiries(db)).toMatchObject([
         { id, notification: { state: "uncertain", attempts: 0, lastError: "UNREADABLE_JOB" } },
       ]);
-      expect(log.mock.calls).toEqual([
-        ["Stored row could not be read.", { table: "inquiry_notifications", id }],
-      ]);
+      expect(readRecords(log.mock.calls)).toEqual([unreadableRow("inquiry_notifications", id)]);
     });
 
     it("falls back to the default locale and reports an unreadable row without its contents", async () => {
@@ -74,9 +74,7 @@ describe("src/server/inquiries", () => {
 
       sqlite.exec("UPDATE inquiries SET status = 'lost'");
       await expect(listInquiries(db)).rejects.toBeInstanceOf(StorageUnavailableError);
-      expect(log.mock.calls).toEqual([
-        ["Stored row could not be read.", { table: "inquiries", id }],
-      ]);
+      expect(readRecords(log.mock.calls)).toEqual([unreadableRow("inquiries", id)]);
     });
   });
 
@@ -133,17 +131,19 @@ describe("src/server/inquiries", () => {
       const send = vi.fn<() => Promise<unknown>>();
       const waitUntil = vi.fn<(task: Promise<unknown>) => void>();
       const submit = () =>
-        handleApi(
-          inquiryRequest(
-            JSON.stringify({
-              name: "Jane Golfer",
-              email: "jane@example.com",
-              website: "",
-              elapsedMs: 3000,
-            }),
+        observe({ kind: "request", service: "api", stage: "dev", operation: "createInquiry" }, () =>
+          handleApi(
+            inquiryRequest(
+              JSON.stringify({
+                name: "Jane Golfer",
+                email: "jane@example.com",
+                website: "",
+                elapsedMs: 3000,
+              }),
+            ),
+            { ...admitted, DB: database.DB, INQUIRY_EMAIL: { send } },
+            waitUntil,
           ),
-          { ...admitted, DB: database.DB, INQUIRY_EMAIL: { send } },
-          waitUntil,
         );
       const count = (table: string) =>
         database.sqlite.prepare(`SELECT * FROM ${table}`).all().length;
@@ -197,7 +197,10 @@ describe("src/server/inquiries", () => {
           const response = await submit();
           expect(response.status).toBe(500);
           expect(await response.text()).toBe("");
-          expect(JSON.stringify(log.mock.calls)).not.toContain("jane@");
+          expect(readRecords(log.mock.calls)).toMatchObject([
+            { operation: "createInquiry", status: 500, errorCode: "ERR_SQLITE_ERROR" },
+          ]);
+          expect(JSON.stringify(log.mock.calls)).not.toMatch(/jane@|Jane/);
           expect([count("inquiries"), count("inquiry_notifications")]).toEqual([0, 0]);
           expect(send).not.toHaveBeenCalled();
           expect(waitUntil).not.toHaveBeenCalled();

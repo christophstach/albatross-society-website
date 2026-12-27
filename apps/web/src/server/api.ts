@@ -1,4 +1,5 @@
 import { isPublicJourneysResponse } from "@albatross/contracts/guards";
+import { noteFailure, setTraceHeaders } from "@albatross/observability";
 import type { StartMiddleware, StartRequestEvent } from "@solidjs/vite-plugin";
 import type { Journey } from "../content/journeys/index.ts";
 import { extractApiBinding, extractRuntimeEnv } from "./env.ts";
@@ -6,27 +7,24 @@ import { extractApiBinding, extractRuntimeEnv } from "./env.ts";
 /** Pages wait at most this long for the API before they use their fallback. */
 const PAGE_TIMEOUT_MS = 5000;
 
-function logUnavailable(error: unknown): void {
-  // oxlint-disable-next-line no-console -- Workers Logs reads this format until every Worker logs through Effect.
-  console.error("The private API did not answer.", {
-    error: error instanceof Error ? error.name : typeof error,
-  });
-}
+const UNAVAILABLE = "API_UNAVAILABLE";
 
-/** Sends a request to the private API. Returns undefined when it cannot answer. */
+/** Sends a new request to the private API. Returns undefined when it cannot answer. */
 async function callApi(event: StartRequestEvent, request: Request): Promise<Response | undefined> {
   const api = extractApiBinding(extractRuntimeEnv(event));
   if (!api) return undefined;
+  setTraceHeaders(request.headers);
   try {
     return await api.fetch(request);
   } catch (error) {
-    logUnavailable(error);
+    noteFailure(error, UNAVAILABLE);
     return undefined;
   }
 }
 
 /**
- * Passes on the visitor's request unchanged, with its address, body, cookies and client address.
+ * Passes on the visitor's request with its address, body, cookies and client address. Only the
+ * trace headers are replaced, because visitors could forge them.
  * Redirects belong to the browser, so they are not followed here.
  */
 export async function forwardToApi(event: StartRequestEvent): Promise<Response | undefined> {
@@ -49,7 +47,7 @@ export async function readFromApi(
     const body: unknown = await response.json();
     return { status: response.status, body };
   } catch (error) {
-    logUnavailable(error);
+    noteFailure(error, UNAVAILABLE);
     return undefined;
   }
 }

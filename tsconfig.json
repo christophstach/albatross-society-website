@@ -3,6 +3,7 @@
   "files": [],
   "references": [
     { "path": "./packages/contracts" },
+    { "path": "./packages/observability" },
     { "path": "./packages/ui" },
     { "path": "./apps/api" },
     { "path": "./apps/web" },

@@ -1,23 +1,43 @@
+import {
+  describeError,
+  inSpan,
+  scopeContext,
+  writeRecord,
+  type RecordFields,
+} from "@albatross/observability";
 import { and, asc, eq, lt, lte, sql } from "drizzle-orm";
 import { Effect, Result } from "effect";
 import { createDb, type AppDb } from "../db/client.ts";
 import { inquiryNotifications } from "../db/schema.ts";
 import { extractD1Binding, type RuntimeEnvInput } from "./env.ts";
 import { decodeNotificationRow, findInquiry, notificationColumns } from "./inquiries.ts";
+import { StorageUnavailableError } from "./errors.ts";
 import { sendInquiryEmail } from "./inquiry-email.ts";
 import { nextTransition, staleClaimCutoff, type SendResult } from "./notification-policy.ts";
 
 const BATCH_SIZE = 20;
 
-/** The only values about a job that may be logged. */
-interface JobLog {
-  readonly job: string;
-  readonly attempt?: number;
-  readonly state?: string;
-  readonly code?: string;
+/** What is recorded about one attempt. */
+type JobLog = Pick<RecordFields, "jobId" | "attempt" | "jobState" | "errorCode">;
+
+const DELIVERY = "deliverNotification";
+
+function recordAttempt(job: JobLog): void {
+  const { jobState } = job;
+  const isProblem = jobState === "failed" || jobState === "uncertain";
+  writeRecord(
+    jobState === "sent" ? "Info" : isProblem ? "Error" : "Warn",
+    jobState === "sent"
+      ? "notificationSent"
+      : isProblem
+        ? "notificationProblem"
+        : "notificationDelayed",
+    { operation: DELIVERY, ...job },
+  );
 }
 
-const logProblem = (message: string, details: JobLog) => Effect.logError(message, details);
+const tryDatabase = <A>(run: () => Promise<A>) =>
+  Effect.tryPromise({ try: run, catch: (error) => error });
 
 /** One statement, so only one of several competing processors gets the attempt number. */
 export async function claimNotification(
@@ -59,8 +79,13 @@ export async function storeResult(
       ),
     )
     .returning({ inquiryId: inquiryNotifications.inquiryId });
-  return stored.length > 0 && (transition.state === "failed" || transition.state === "uncertain")
-    ? { job: inquiryId, attempt, state: transition.state, code: transition.lastError }
+  return stored.length > 0
+    ? {
+        jobId: inquiryId,
+        attempt,
+        jobState: transition.state,
+        errorCode: transition.lastError ?? undefined,
+      }
     : undefined;
 }
 
@@ -73,27 +98,54 @@ export function deliverNotification(
   env: RuntimeEnvInput,
   inquiryId: string,
 ): Promise<void> {
-  return Effect.runPromise(
-    Effect.gen(function* () {
-      const attempt = yield* Effect.tryPromise(() => claimNotification(db, inquiryId, new Date()));
-      if (attempt === undefined) return;
+  let attempt: number | undefined;
+  const job = { jobId: inquiryId };
+  return Effect.gen(function* () {
+    const claimed = yield* inSpan(
+      "Notifications.claim",
+      tryDatabase(() => claimNotification(db, inquiryId, new Date())),
+      job,
+    );
+    if (claimed === undefined) return;
+    attempt = claimed;
+    const current = { ...job, attempt: claimed };
 
-      const loaded = yield* Effect.result(Effect.tryPromise(() => findInquiry(db, inquiryId)));
-      // Deleting an inquiry deletes its job.
-      if (Result.isSuccess(loaded) && !loaded.success) return;
-      const result: SendResult =
-        Result.isSuccess(loaded) && loaded.success
-          ? yield* sendInquiryEmail(env, loaded.success)
-          : { type: "retryable", code: "INQUIRY_UNREADABLE" };
+    const loaded = yield* Effect.result(
+      inSpan(
+        "InquiryRepository.find",
+        tryDatabase(() => findInquiry(db, inquiryId)),
+        current,
+      ),
+    );
+    // Deleting an inquiry deletes its job.
+    if (Result.isSuccess(loaded) && !loaded.success) return;
+    const result: SendResult =
+      Result.isSuccess(loaded) && loaded.success
+        ? yield* inSpan("Notifications.send", sendInquiryEmail(env, loaded.success), current)
+        : { type: "retryable", code: "INQUIRY_UNREADABLE" };
 
-      const problem = yield* Effect.tryPromise(() =>
-        storeResult(db, inquiryId, attempt, result, new Date()),
-      );
-      if (problem) yield* logProblem("Inquiry notification needs attention.", problem);
-    }).pipe(
-      // The cause stays out of the log because it may contain inquiry values.
-      Effect.catch(() => logProblem("Inquiry notification was not processed.", { job: inquiryId })),
+    const stored = yield* inSpan(
+      "Notifications.storeResult",
+      tryDatabase(() => storeResult(db, inquiryId, claimed, result, new Date())),
+      current,
+    );
+    if (stored) recordAttempt(stored);
+  }).pipe(
+    Effect.catch((error) =>
+      Effect.sync(() => {
+        const { errorTag, errorCode = "JOB_NOT_PROCESSED" } = describeError(error);
+        writeRecord("Error", "notificationNotProcessed", {
+          operation: DELIVERY,
+          ...job,
+          attempt,
+          errorTag,
+          errorCode,
+        });
+      }),
     ),
+    (delivery) => inSpan("Notifications.deliver", delivery, job),
+    Effect.provideContext(scopeContext()),
+    Effect.runPromise,
   );
 }
 
@@ -109,21 +161,21 @@ async function expireStaleClaims(db: AppDb, now: Date): Promise<readonly JobLog[
       ),
     )
     .returning({
-      job: inquiryNotifications.inquiryId,
+      jobId: inquiryNotifications.inquiryId,
       attempt: inquiryNotifications.attempts,
     });
-  return expired.map(({ job, attempt }) => ({
-    job,
+  return expired.map(({ jobId, attempt }) => ({
+    jobId,
     attempt,
-    state: "uncertain",
-    code: "INTERRUPTED",
+    jobState: "uncertain",
+    errorCode: "INTERRUPTED",
   }));
 }
 
 /** Runs every five minutes. A rejection marks the scheduled run as failed in Cloudflare. */
 export async function processDueNotifications(env: RuntimeEnvInput): Promise<void> {
   const d1 = extractD1Binding(env);
-  if (!d1) throw new Error("Database unavailable");
+  if (!d1) throw new StorageUnavailableError({ message: "Database unavailable" });
   const db = createDb(d1);
   const now = new Date();
 
@@ -137,15 +189,13 @@ export async function processDueNotifications(env: RuntimeEnvInput): Promise<voi
     .orderBy(asc(inquiryNotifications.nextAttemptAt))
     .limit(BATCH_SIZE);
 
-  await Effect.runPromise(
-    Effect.gen(function* () {
-      yield* Effect.forEach(expired, (job) =>
-        logProblem("Inquiry notification needs attention.", job),
-      );
-      // One at a time, to stay below the provider's rate limit.
-      yield* Effect.forEach(due, ({ inquiryId }) =>
-        Effect.promise(() => deliverNotification(db, env, inquiryId)),
-      );
-    }),
+  for (const job of expired) recordAttempt(job);
+  // One at a time, to stay below the provider's rate limit.
+  await Effect.forEach(due, ({ inquiryId }) =>
+    Effect.promise(() => deliverNotification(db, env, inquiryId)),
+  ).pipe(
+    (deliveries) => inSpan("Notifications.processDue", deliveries),
+    Effect.provideContext(scopeContext()),
+    Effect.runPromise,
   );
 }

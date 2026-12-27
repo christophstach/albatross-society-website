@@ -1,4 +1,5 @@
 import { InvalidInput, NotFound, ServiceUnavailable } from "@albatross/contracts/api";
+import type { SpanName } from "@albatross/observability";
 import * as Effect from "effect/Effect";
 import { HttpApiSchema } from "effect/http-api";
 import { repositoryEffect } from "../records.ts";
@@ -12,9 +13,14 @@ export const notStored = <A>(body: A) =>
 export const forOneMinute = <A>(body: A) =>
   HttpApiSchema.withHeaders({ body, headers: { "cache-control": "public, max-age=60" } as const });
 
-/** Runs a repository function. Stored data that cannot be read answers 503. */
-export const stored = <A>(run: () => Promise<A>): Effect.Effect<A, ServiceUnavailable> =>
-  repositoryEffect(run).pipe(Effect.mapError(({ message }) => new ServiceUnavailable({ message })));
+/** Runs a repository method. Stored data that cannot be read answers 503. */
+export const stored = <A>(
+  name: SpanName,
+  run: () => Promise<A>,
+): Effect.Effect<A, ServiceUnavailable> =>
+  repositoryEffect(name, run).pipe(
+    Effect.mapError(({ message }) => new ServiceUnavailable({ message })),
+  );
 
 export const invalid = (message: string) => Effect.fail(new InvalidInput({ message }));
 

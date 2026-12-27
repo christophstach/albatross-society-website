@@ -12,6 +12,7 @@ import {
 } from "./siteMedia.ts";
 import { readJson } from "./response.mock.ts";
 import { createTestDb } from "./sqlite-d1.mock.ts";
+import { readRecords, unreadableRow } from "./log.mock.ts";
 
 describe("src/server/siteMedia", () => {
   beforeEach(() => {
@@ -58,10 +59,7 @@ describe("src/server/siteMedia", () => {
 
       expect((await getSiteMediaMap(db))[slot]).toEqual(DEFAULT_SITE_MEDIA[slot]);
       await expect(listSiteMedia(db)).rejects.toBeInstanceOf(StorageUnavailableError);
-      expect(log).toHaveBeenCalledWith("Stored row could not be read.", {
-        table: "site_media",
-        id: slot,
-      });
+      expect(readRecords(log.mock.calls)).toContainEqual(unreadableRow("site_media", slot));
       expect(JSON.stringify(log.mock.calls)).not.toContain("private");
     });
   });

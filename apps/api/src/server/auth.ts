@@ -1,4 +1,5 @@
 import type { AdminUser } from "@albatross/contracts/schemas";
+import { noteFailure } from "@albatross/observability";
 import { inquiryQuery } from "@albatross/web/inquiry-link";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth/minimal";
@@ -6,6 +7,7 @@ import { eq } from "drizzle-orm";
 import * as schema from "../db/auth.ts";
 import { createDb, type AppDb } from "../db/client.ts";
 import { approvedAdminEmails } from "./approved-admins.ts";
+import { authLogger } from "./auth-logger.ts";
 import { extractD1Binding, getAuthConfig, type RuntimeEnvInput } from "./env.ts";
 
 export type { AdminUser };
@@ -56,6 +58,7 @@ function authContext(event: AuthEvent) {
   const auth = betterAuth({
     baseURL: betterAuthUrl,
     secret: betterAuthSecret,
+    logger: authLogger,
     database: drizzleAdapter(db, { provider: "sqlite", schema, transaction: false }),
     socialProviders: {
       google: {
@@ -143,7 +146,8 @@ export async function requireAdmin(
       db: ctx.db,
       user: { id: user.id, email: user.email, name: user.name, avatarUrl: user.image ?? null },
     };
-  } catch {
+  } catch (error) {
+    noteFailure(error);
     return failure(503, "Session unavailable");
   }
 }

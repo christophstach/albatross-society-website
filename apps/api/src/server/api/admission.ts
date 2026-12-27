@@ -1,3 +1,4 @@
+import { noteFailure } from "@albatross/observability";
 import { extractRateLimitBinding, getAuthConfig, type RuntimeEnvInput } from "../env.ts";
 import { MAX_MEDIA_FILE_SIZE } from "../media.ts";
 import { RATE_LIMIT_PERIOD_SECONDS, RATE_LIMITS, type QuotaGroup } from "../rate-limits.ts";
@@ -98,7 +99,8 @@ export async function admitWrite(
         "Retry-After": String(RATE_LIMIT_PERIOD_SECONDS),
       });
     }
-  } catch {
+  } catch (error) {
+    noteFailure(error, "RATE_LIMITER_FAILED");
     return reject(503, "Request protection unavailable.");
   }
 

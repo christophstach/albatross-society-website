@@ -57,6 +57,18 @@ export const MediaBucket = Cloudflare.R2.Bucket(
 const compatibility = { date: "2026-11-24", flags: ["nodejs_compat"] };
 
 /**
+ * Both Workers write their own records. Cloudflare's invocation logs and traces stay off, because
+ * they add addresses, locations, browsers and file names of visitors, and the address of the Google
+ * callback holds an authorization code.
+ */
+const observability = {
+  enabled: true,
+  redactQueryString: true,
+  logs: { enabled: true, headSamplingRate: 1, invocationLogs: false },
+  traces: { enabled: false },
+};
+
+/**
  * The private API. It alone can reach stored data, mail and sign-in secrets. It has no public
  * address, because `workersDev` turns off both its workers.dev URL and its preview URLs.
  */
@@ -78,6 +90,7 @@ export const Api = Cloudflare.Worker(
       crons: ["*/5 * * * *"],
       workersDev: false,
       compatibility,
+      observability,
       env: {
         DB: Database,
         INQUIRY_EMAIL: Cloudflare.Email.SendEmail("INQUIRY_EMAIL", {
@@ -112,11 +125,17 @@ export const Website = Cloudflare.Website.Vite(
       rootDir: "../apps/web",
       main: "src/worker.ts",
       memo: {
-        include: ["**/*", "../../packages/contracts/src/**", "../../packages/ui/src/**"],
+        include: [
+          "**/*",
+          "../../packages/contracts/src/**",
+          "../../packages/observability/src/**",
+          "../../packages/ui/src/**",
+        ],
         lockfile: true,
       },
       ...(stage === "staging" ? { workersDev: !customDomain } : {}),
       compatibility,
+      observability,
       assets: {
         runWorkerFirst: [
           "/robots.txt",

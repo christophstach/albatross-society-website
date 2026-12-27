@@ -5,6 +5,7 @@ import {
 } from "@albatross/contracts/schemas";
 import { eq } from "drizzle-orm";
 import { createSelectSchema } from "drizzle-orm/effect-schema";
+import { inSpan } from "@albatross/observability";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -299,28 +300,34 @@ export class SiteMediaRepository extends Context.Service<
 
 export const SiteMediaRepositoryLive = (db?: AppDb): Layer.Layer<SiteMediaRepository> =>
   Layer.succeed(SiteMediaRepository, {
-    list: () => repositoryEffect(() => listSiteMedia(db)),
-    getMap: () => repositoryEffect(() => getSiteMediaMap(db)),
+    list: () => repositoryEffect("SiteMediaRepository.list", () => listSiteMedia(db)),
+    getMap: () => repositoryEffect("SiteMediaRepository.getMap", () => getSiteMediaMap(db)),
     upsert: (slot, input) =>
-      Effect.tryPromise({
-        try: () => upsertSiteMediaSlot(db, slot, input),
-        catch: (error) =>
-          error instanceof StorageUnavailableError
-            ? error
-            : new NotFoundError({
-                message:
-                  error instanceof Error ? error.message : `Unknown site media slot: ${slot}`,
-              }),
-      }),
+      inSpan(
+        "SiteMediaRepository.upsert",
+        Effect.tryPromise({
+          try: () => upsertSiteMediaSlot(db, slot, input),
+          catch: (error) =>
+            error instanceof StorageUnavailableError
+              ? error
+              : new NotFoundError({
+                  message:
+                    error instanceof Error ? error.message : `Unknown site media slot: ${slot}`,
+                }),
+        }),
+      ),
     reset: (slot) =>
-      Effect.tryPromise({
-        try: () => resetSiteMediaSlot(db, slot),
-        catch: (error) =>
-          error instanceof StorageUnavailableError
-            ? error
-            : new NotFoundError({
-                message:
-                  error instanceof Error ? error.message : `Unknown site media slot: ${slot}`,
-              }),
-      }),
+      inSpan(
+        "SiteMediaRepository.reset",
+        Effect.tryPromise({
+          try: () => resetSiteMediaSlot(db, slot),
+          catch: (error) =>
+            error instanceof StorageUnavailableError
+              ? error
+              : new NotFoundError({
+                  message:
+                    error instanceof Error ? error.message : `Unknown site media slot: ${slot}`,
+                }),
+        }),
+      ),
   });

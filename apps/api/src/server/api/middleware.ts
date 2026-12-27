@@ -1,3 +1,4 @@
+import { inSpan } from "@albatross/observability";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
@@ -50,7 +51,10 @@ const invalidStatusFilter = () =>
 export const AdminSessionLive = Layer.succeed(AdminSession, (next) =>
   Effect.gen(function* () {
     const current = yield* ApiRequest;
-    const session = yield* Effect.promise(() => requireAdmin(current));
+    const session = yield* inSpan(
+      "Auth.requireAdmin",
+      Effect.promise(() => requireAdmin(current)),
+    );
     if (!session.ok) return HttpServerResponse.raw(session.response);
     return yield* next.pipe(
       Effect.provideService(CurrentAdmin, { user: session.user, db: session.db }),

@@ -66,6 +66,7 @@ pnpm check
 │   ├── vite.config.ts      # Vite 8 + TanStack Router plugin + Solid Start
 │   └── vitest.config.ts    # Vitest 5: unit and integration test groups
 ├── packages/contracts/     # Source-only API contract shared by the browser and both Workers
+├── packages/observability/ # Source-only log records and traces for both Workers, never for browsers
 ├── packages/ui/            # Source-only design tokens, @layer CSS cascade, and UI primitives
 ├── infra/
 │   └── alchemy.run.ts      # Alchemy v2 both Workers, D1, R2, Images and Email
@@ -167,7 +168,7 @@ Alchemy applies pending folders in name order when it deploys or when `pnpm dev`
 - If a migration fails on staging, do not deploy production. Fix the SQL if the migration was not recorded. Otherwise add a new migration.
 - To undo application code, roll back only the Worker versions in the Cloudflare dashboard. Check whether the website and the API must go back together. Redeploying an older commit fails once a newer migration is applied, because that commit lacks its folder.
 - Before a production migration, record a D1 Time Travel restore point. Restoring it discards everything written since, including inquiries, so get approval first.
-- If a stored row does not match its schema, the API Worker logs `Stored row could not be read.` with the table and id. Public pages use built-in content or leave the row out, and admin requests for it return 503.
+- If a stored row does not match its schema, the API Worker logs `Stored row could not be read.` with `table` and `recordId`. Public pages use built-in content or leave the row out, and admin requests for it return 503.
 
 ## Administrator authentication
 
@@ -214,9 +215,28 @@ The admin inquiry list marks these two outcomes:
 - **Notification unconfirmed:** Search the mailbox for the traveler's name. Whether or not the email arrived, handle the inquiry from the list and update its status.
 - **Notification failed:** No email was sent. Handle the inquiry from the list and fix the cause shown by the code.
 
-Both are also logged with only the job ID, attempt, state and code. The job ID is the inquiry ID. There is no resend button. Inquiries from before this feature have no job and are never sent again. The code `UNREADABLE_JOB` means the job row itself is damaged.
+Every attempt is also logged with only the job ID, attempt, state and code. The job ID is the inquiry ID. There is no resend button. Inquiries from before this feature have no job and are never sent again. The code `UNREADABLE_JOB` means the job row itself is damaged.
 
 `pnpm dev` simulates mail and writes each message to `infra/.alchemy/local/email/`. It also runs the schedule. To run it at once, open `http://localhost:8787/cdn-cgi/local/scheduled`.
+
+## Finding a failed request or job
+
+Both Workers write one JSON record per request, scheduled run and notification attempt. In the Cloudflare dashboard, open **Workers & Pages → the Worker → Observability**. To search both Workers at once, use the account-wide **Observability** page. Records are kept for at most seven days.
+
+| Question                                 | Filter                                                       |
+| ---------------------------------------- | ------------------------------------------------------------ |
+| What failed?                             | `level = error`                                              |
+| What failed in one operation?            | `operation = createInquiry` and `level = error`              |
+| What happened during one request or job? | `traceId = <value from any of its records>`, in both Workers |
+| What happened to one notification?       | `jobId = <inquiry ID>`                                       |
+| Did the schedule run?                    | `operation = processDueNotifications`                        |
+| Why did a sign-in fail?                  | `operation = googleCallback` and `level = error`             |
+
+Start with the failed record, copy its `traceId` and search for it without any other filter. A record with `service = website` and one with `service = api` then show the same request. `errorCode = API_UNAVAILABLE` means that the website got no usable answer from the API, so an API record can be missing. A page can answer 200 and still have `level = error`, because it used its built-in content.
+
+Records contain only these fields: `level`, `message`, `service`, `stage`, `operation`, `method`, `route`, `status`, `traceId`, `jobId`, `attempt`, `jobState`, `errorTag`, `errorCode`, `table` and `recordId`. They never contain addresses, input, error messages or people. `A library wrote to the log. Its text was withheld.` stands for output of a dependency. To see such text, reproduce the problem with `pnpm dev`.
+
+Write records only with `writeRecord` or `noteFailure` from `@albatross/observability`. Before adding a field to `packages/observability/src/fields.ts`, make sure that it can't hold anything a visitor typed. Cloudflare's invocation logs and traces are off in `infra/alchemy.run.ts`, because they record visitors' browsers, locations and addresses. Don't turn them on in the dashboard.
 
 ## Write protection
 

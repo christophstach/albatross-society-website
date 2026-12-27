@@ -1,3 +1,4 @@
+import { inSpan, writeRecord, type SpanName } from "@albatross/observability";
 import { getColumns, getTableName, sql, type SQL } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import * as Effect from "effect/Effect";
@@ -29,19 +30,26 @@ export function recordDecoder<S extends Schema.ConstraintDecoder<unknown>>(
   const decode = Schema.decodeUnknownResult(schema);
   return (row) =>
     Result.mapError(decode(row), () => {
-      // oxlint-disable-next-line no-console -- Workers Logs reads this format until every Worker logs through Effect.
-      console.error("Stored row could not be read.", { table: getTableName(table), id: row[key] });
+      const id = row[key];
+      writeRecord("Error", "unreadableRow", {
+        table: getTableName(table),
+        recordId: typeof id === "string" ? id : undefined,
+      });
       return new StorageUnavailableError({ message: "Stored data could not be read." });
     });
 }
 
-/** Keeps storage errors typed. Any other rejection stays a defect. */
+/** Runs a method in a span. Storage errors stay typed. Any other rejection stays a defect. */
 export function repositoryEffect<A>(
+  name: SpanName,
   run: () => Promise<A>,
 ): Effect.Effect<A, StorageUnavailableError> {
-  return Effect.tryPromise({ try: run, catch: (error) => error }).pipe(
-    Effect.catch((error) =>
-      error instanceof StorageUnavailableError ? Effect.fail(error) : Effect.die(error),
+  return inSpan(
+    name,
+    Effect.tryPromise({ try: run, catch: (error) => error }).pipe(
+      Effect.catch((error) =>
+        error instanceof StorageUnavailableError ? Effect.fail(error) : Effect.die(error),
+      ),
     ),
   );
 }

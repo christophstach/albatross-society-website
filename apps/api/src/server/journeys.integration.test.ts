@@ -19,6 +19,7 @@ import {
 } from "./journeys.ts";
 import { readJson } from "./response.mock.ts";
 import { createTestDb } from "./sqlite-d1.mock.ts";
+import { readRecords, unreadableRow } from "./log.mock.ts";
 
 const input: JourneyInput = { ...ACROSS_IBERIA_JOURNEY, slug: "douro-valley", sortOrder: 1 };
 
@@ -94,7 +95,7 @@ describe("src/server/journeys", () => {
       );
       expect(failure).toBeInstanceOf(StorageUnavailableError);
 
-      expect(log).toHaveBeenCalledWith("Stored row could not be read.", { table: "journeys", id });
+      expect(readRecords(log.mock.calls)).toContainEqual(unreadableRow("journeys", id));
       expect(JSON.stringify(log.mock.calls)).not.toContain("private");
 
       const response = await handleApi(new Request("https://example.com/api/journeys"), { DB });

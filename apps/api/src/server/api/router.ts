@@ -1,9 +1,11 @@
 import { OPERATIONS } from "@albatross/contracts/operations";
+import { noteFailure, scopeContext } from "@albatross/observability";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import {
+  HttpMiddleware,
   HttpRouter,
   HttpServer,
   HttpServerError,
@@ -39,16 +41,6 @@ function withoutCaching(url: string, response: HttpServerResponse.HttpServerResp
     : response;
 }
 
-/** Database errors can contain submitted values, so only their type and cause are logged. */
-function logFailure(error: unknown): void {
-  const { name, cause } = error instanceof Error ? error : { name: typeof error, cause: undefined };
-  // oxlint-disable-next-line no-console -- Workers Logs reads this format until every Worker logs through Effect.
-  console.error("API request failed.", {
-    error: name,
-    cause: cause instanceof Error ? cause.message : undefined,
-  });
-}
-
 const isUnrouted = (error: unknown) =>
   error instanceof HttpServerError.HttpServerError && error.reason._tag === "RouteNotFound";
 
@@ -63,7 +55,7 @@ const Outermost = HttpRouter.middleware(
           if (Cause.hasInterruptsOnly(cause)) return Effect.failCause(cause);
           const error = Cause.squash(cause);
           if (isUnrouted(error)) return Effect.succeed(unrouted(url));
-          logFailure(error);
+          noteFailure(error);
           return Effect.succeed(HttpServerResponse.empty({ status: 500 }));
         }),
       );
@@ -119,7 +111,11 @@ export async function handleApi(
   const routed = url === request.url ? request : new Request(url, { method: request.method });
   const response = await handler(
     routed,
-    Context.make(IncomingRequest, { request, env, waitUntil }),
+    scopeContext().pipe(
+      Context.add(IncomingRequest, { request, env, waitUntil }),
+      // Effect's own request span holds the whole address and every header.
+      Context.add(HttpMiddleware.TracerDisabledWhen, () => true),
+    ),
   );
   // The runtime sets the length of JSON. Images keep the one they were stored with.
   if (response.headers.get("content-type") === "application/json") {

@@ -25,3 +25,15 @@ it("cannot install a private package", () => {
   const packages = Object.keys({ ...packageJson.dependencies, ...packageJson.devDependencies });
   expect(packages.filter((name) => /api|auth|drizzle/.test(name))).toEqual([]);
 });
+
+it("keeps logging out of browser code", () => {
+  const importers = Object.entries(sources)
+    .filter(([, code]) => code.includes('"@albatross/observability"'))
+    .map(([file]) => file);
+  expect(importers.toSorted()).toEqual(["../worker.ts", "./api.ts", "./observe.ts"]);
+  // Only the server middleware and other server modules may import those.
+  const viaServer = Object.entries(sources)
+    .filter(([file, code]) => !file.startsWith("./") && /from "[^"]*server\//.test(code))
+    .map(([file]) => file);
+  expect(viaServer.toSorted()).toEqual(["../middleware.ts", "../worker.ts"]);
+});

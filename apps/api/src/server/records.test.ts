@@ -5,6 +5,7 @@ import { inquiries, journeys, siteMedia } from "../db/schema.ts";
 import { StorageUnavailableError } from "./errors.ts";
 import { InquiryRecordSchema } from "./inquiries.ts";
 import { JourneyRecordSchema } from "./journeys.ts";
+import { readRecords, unreadableRow } from "./log.mock.ts";
 import { recordDecoder } from "./records.ts";
 import { SiteMediaRecordSchema } from "./siteMedia.ts";
 
@@ -54,7 +55,7 @@ const decodeInquiry = recordDecoder(inquiries, "id", InquiryRecordSchema);
 const decodeSiteMedia = recordDecoder(siteMedia, "slot", SiteMediaRecordSchema);
 
 describe("stored rows", () => {
-  const log = vi.fn<(message: string, details: unknown) => void>();
+  const log = vi.fn<(line: string) => void>();
   beforeEach(() => {
     log.mockReset();
     vi.spyOn(console, "error").mockImplementation(log);
@@ -101,17 +102,15 @@ describe("stored rows", () => {
 
     expect(Result.isFailure(result) && result.failure).toBeInstanceOf(StorageUnavailableError);
     expect(JSON.stringify(result)).not.toContain("private");
-    expect(log.mock.calls).toEqual([
-      ["Stored row could not be read.", { table: "journeys", id: "journey-1" }],
-    ]);
+    expect(readRecords(log.mock.calls)).toEqual([unreadableRow("journeys", "journey-1")]);
   });
 
   it("rejects malformed inquiries and site media", () => {
     expect(Result.isFailure(decodeInquiry({ ...inquiryRow, status: "lost" }))).toBe(true);
     expect(Result.isFailure(decodeSiteMedia({ ...siteMediaRow, alt: "{}" }))).toBe(true);
-    expect(log.mock.calls.map(([, details]) => details)).toEqual([
-      { table: "inquiries", id: "inq-1" },
-      { table: "site_media", id: "home.hero" },
+    expect(readRecords(log.mock.calls)).toEqual([
+      unreadableRow("inquiries", "inq-1"),
+      unreadableRow("site_media", "home.hero"),
     ]);
   });
 });

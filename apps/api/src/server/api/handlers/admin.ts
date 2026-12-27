@@ -42,7 +42,7 @@ const slotOf = (value: string) => {
 
 const refuseUsedSlug = (db: AppDb, slug: string) =>
   Effect.gen(function* () {
-    if (yield* stored(() => getJourneyRecordBySlug(db, slug))) {
+    if (yield* stored("JourneyRepository.getBySlug", () => getJourneyRecordBySlug(db, slug))) {
       return yield* Effect.fail(
         new Conflict({ message: `A journey with slug "${slug}" already exists.` }),
       );
@@ -56,7 +56,9 @@ export const AdminHandlers = HttpApiBuilder.group(ServerApi, "admin", (handlers)
     .handle("listInquiries", ({ query }) =>
       Effect.gen(function* () {
         const { db } = yield* CurrentAdmin;
-        const inquiries = yield* stored(() => listInquiries(db, query.status || undefined));
+        const inquiries = yield* stored("InquiryRepository.list", () =>
+          listInquiries(db, query.status || undefined),
+        );
         return notStored({ inquiries });
       }),
     )
@@ -65,7 +67,9 @@ export const AdminHandlers = HttpApiBuilder.group(ServerApi, "admin", (handlers)
         const { db } = yield* CurrentAdmin;
         const id = yield* required(params.id, "Inquiry id is required.");
         const input = yield* readInput(validateUpdateInquiryInput);
-        const updated = yield* stored(() => updateInquiry(db, id, input));
+        const updated = yield* stored("InquiryRepository.update", () =>
+          updateInquiry(db, id, input),
+        );
         return notStored({ inquiry: yield* found(updated, "Inquiry not found.") });
       }),
     )
@@ -73,7 +77,7 @@ export const AdminHandlers = HttpApiBuilder.group(ServerApi, "admin", (handlers)
       Effect.gen(function* () {
         const { db } = yield* CurrentAdmin;
         const id = yield* required(params.id, "Inquiry id is required.");
-        const deleted = yield* stored(() => deleteInquiry(db, id));
+        const deleted = yield* stored("InquiryRepository.remove", () => deleteInquiry(db, id));
         yield* found(deleted || undefined, "Inquiry not found.");
         return notStored({ ok: true } as const);
       }),
@@ -81,7 +85,9 @@ export const AdminHandlers = HttpApiBuilder.group(ServerApi, "admin", (handlers)
     .handle("listJourneys", () =>
       Effect.gen(function* () {
         const { db } = yield* CurrentAdmin;
-        return notStored({ journeys: yield* stored(() => listAllJourneys(db)) });
+        return notStored({
+          journeys: yield* stored("JourneyRepository.listAll", () => listAllJourneys(db)),
+        });
       }),
     )
     .handleRaw("createJourney", () =>
@@ -89,14 +95,18 @@ export const AdminHandlers = HttpApiBuilder.group(ServerApi, "admin", (handlers)
         const { db } = yield* CurrentAdmin;
         const input = yield* readInput(validateJourneyInput);
         yield* refuseUsedSlug(db, input.slug);
-        return notStored({ journey: yield* stored(() => createJourney(db, input)) });
+        return notStored({
+          journey: yield* stored("JourneyRepository.create", () => createJourney(db, input)),
+        });
       }),
     )
     .handle("getJourney", ({ params }) =>
       Effect.gen(function* () {
         const { db } = yield* CurrentAdmin;
         const slug = yield* required(params.slug, "Journey slug is required.");
-        const journey = yield* stored(() => getJourneyRecordBySlug(db, slug));
+        const journey = yield* stored("JourneyRepository.getBySlug", () =>
+          getJourneyRecordBySlug(db, slug),
+        );
         return notStored({ journey: yield* found(journey, "Journey not found.") });
       }),
     )
@@ -106,7 +116,9 @@ export const AdminHandlers = HttpApiBuilder.group(ServerApi, "admin", (handlers)
         const slug = yield* required(params.slug, "Journey slug is required.");
         const input = yield* readInput(validateJourneyInput);
         if (input.slug !== slug) yield* refuseUsedSlug(db, input.slug);
-        const updated = yield* stored(() => updateJourney(db, slug, input));
+        const updated = yield* stored("JourneyRepository.update", () =>
+          updateJourney(db, slug, input),
+        );
         return notStored({ journey: yield* found(updated, "Journey not found.") });
       }),
     )
@@ -114,7 +126,7 @@ export const AdminHandlers = HttpApiBuilder.group(ServerApi, "admin", (handlers)
       Effect.gen(function* () {
         const { db } = yield* CurrentAdmin;
         const slug = yield* required(params.slug, "Journey slug is required.");
-        const deleted = yield* stored(() => deleteJourney(db, slug));
+        const deleted = yield* stored("JourneyRepository.remove", () => deleteJourney(db, slug));
         yield* found(deleted || undefined, "Journey not found.");
         return notStored({ ok: true } as const);
       }),
@@ -122,7 +134,7 @@ export const AdminHandlers = HttpApiBuilder.group(ServerApi, "admin", (handlers)
     .handle("listMedia", () =>
       Effect.gen(function* () {
         const bucket = yield* mediaBucket;
-        return notStored({ assets: yield* stored(() => listMedia(bucket)) });
+        return notStored({ assets: yield* stored("Media.list", () => listMedia(bucket)) });
       }),
     )
     .handleRaw("uploadMedia", () =>
@@ -136,7 +148,7 @@ export const AdminHandlers = HttpApiBuilder.group(ServerApi, "admin", (handlers)
           return yield* invalid('Missing "file" field in form data.');
         }
         const bucket = yield* mediaBucket;
-        const result = yield* stored(() => uploadMedia(bucket, file));
+        const result = yield* stored("Media.upload", () => uploadMedia(bucket, file));
         return result.ok
           ? notStored({ asset: result.asset })
           : HttpServerResponse.jsonUnsafe({ error: result.error }, { status: result.status });
@@ -147,7 +159,7 @@ export const AdminHandlers = HttpApiBuilder.group(ServerApi, "admin", (handlers)
         const key = params.key.trim();
         if (!isValidMediaKey(key)) return yield* invalid("Invalid media key.");
         const bucket = yield* mediaBucket;
-        const deleted = yield* stored(() => deleteMedia(bucket, key));
+        const deleted = yield* stored("Media.remove", () => deleteMedia(bucket, key));
         yield* found(deleted || undefined, "Media object not found.");
         return notStored({ deleted: true, key } as const);
       }),
@@ -155,7 +167,9 @@ export const AdminHandlers = HttpApiBuilder.group(ServerApi, "admin", (handlers)
     .handle("listSiteMedia", () =>
       Effect.gen(function* () {
         const { db } = yield* CurrentAdmin;
-        return notStored({ slots: yield* stored(() => listSiteMedia(db)) });
+        return notStored({
+          slots: yield* stored("SiteMediaRepository.list", () => listSiteMedia(db)),
+        });
       }),
     )
     .handleRaw("updateSiteMedia", ({ params }) =>
@@ -163,14 +177,20 @@ export const AdminHandlers = HttpApiBuilder.group(ServerApi, "admin", (handlers)
         const { db } = yield* CurrentAdmin;
         const slot = yield* slotOf(params.slot);
         const input = yield* readInput(validateSiteMediaInput);
-        return notStored({ slot: yield* stored(() => upsertSiteMediaSlot(db, slot, input)) });
+        return notStored({
+          slot: yield* stored("SiteMediaRepository.upsert", () =>
+            upsertSiteMediaSlot(db, slot, input),
+          ),
+        });
       }),
     )
     .handle("resetSiteMedia", ({ params }) =>
       Effect.gen(function* () {
         const { db } = yield* CurrentAdmin;
         const slot = yield* slotOf(params.slot);
-        return notStored({ slot: yield* stored(() => resetSiteMediaSlot(db, slot)) });
+        return notStored({
+          slot: yield* stored("SiteMediaRepository.reset", () => resetSiteMediaSlot(db, slot)),
+        });
       }),
     ),
 );

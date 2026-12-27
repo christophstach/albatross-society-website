@@ -8,7 +8,7 @@ Maintainers have limited context when a request or inquiry notification fails. T
 
 - Enable observability on each Worker and install structured Effect logging.
 - Name service spans and propagate trace context over the private binding.
-- Record sampled Workers traces outside the response path and keep sensitive fields out of every record.
+- Keep Cloudflare's automatic traces and invocation logs off, and keep sensitive fields out of every record.
 
 ## Capabilities
 

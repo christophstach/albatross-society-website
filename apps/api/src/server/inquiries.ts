@@ -248,10 +248,10 @@ export class InquiryRepository extends Context.Service<InquiryRepository, Inquir
 
 export const InquiryRepositoryLive = (db: AppDb): Layer.Layer<InquiryRepository> =>
   Layer.succeed(InquiryRepository, {
-    create: (input) => repositoryEffect(() => createInquiry(db, input)),
-    list: (status) => repositoryEffect(() => listInquiries(db, status)),
+    create: (input) => repositoryEffect("InquiryRepository.create", () => createInquiry(db, input)),
+    list: (status) => repositoryEffect("InquiryRepository.list", () => listInquiries(db, status)),
     update: (id, input) =>
-      repositoryEffect(() => updateInquiry(db, id, input)).pipe(
+      repositoryEffect("InquiryRepository.update", () => updateInquiry(db, id, input)).pipe(
         Effect.flatMap((record) =>
           record
             ? Effect.succeed(record)
@@ -259,7 +259,7 @@ export const InquiryRepositoryLive = (db: AppDb): Layer.Layer<InquiryRepository>
         ),
       ),
     remove: (id) =>
-      repositoryEffect(() => deleteInquiry(db, id)).pipe(
+      repositoryEffect("InquiryRepository.remove", () => deleteInquiry(db, id)).pipe(
         Effect.flatMap((deleted) =>
           deleted ? Effect.void : Effect.fail(new NotFoundError({ message: "Inquiry not found." })),
         ),

@@ -21,6 +21,14 @@ import {
   type MediaBucket,
 } from "./env.ts";
 
+// Alchemy's types name these bindings as globals, which the package no longer declares. Without
+// this, `ApiEnv` has them as `any` and the comparisons below accept everything.
+declare global {
+  type D1Database = import("@cloudflare/workers-types").D1Database;
+  type R2Bucket = import("@cloudflare/workers-types").R2Bucket;
+  type RateLimit = import("@cloudflare/workers-types").RateLimit;
+}
+
 describe("src/server/env", () => {
   it("reads the public website address for mail links", () => {
     expect(getSiteUrl({ SITE_URL: " https://staging.albatross-society.com/ " })).toBe(

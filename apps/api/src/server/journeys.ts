@@ -416,19 +416,20 @@ export class JourneyRepository extends Context.Service<JourneyRepository, Journe
 
 export const JourneyRepositoryLive = (db: AppDb): Layer.Layer<JourneyRepository> =>
   Layer.succeed(JourneyRepository, {
-    listPublic: () => repositoryEffect(() => listPublicJourneys(db)),
-    listAll: () => repositoryEffect(() => listAllJourneys(db)),
+    listPublic: () =>
+      repositoryEffect("JourneyRepository.listPublic", () => listPublicJourneys(db)),
+    listAll: () => repositoryEffect("JourneyRepository.listAll", () => listAllJourneys(db)),
     getBySlug: (slug) =>
-      repositoryEffect(() => getJourneyRecordBySlug(db, slug)).pipe(
+      repositoryEffect("JourneyRepository.getBySlug", () => getJourneyRecordBySlug(db, slug)).pipe(
         Effect.flatMap((record) =>
           record
             ? Effect.succeed(record)
             : Effect.fail(new NotFoundError({ message: `Journey "${slug}" not found.` })),
         ),
       ),
-    create: (input) => repositoryEffect(() => createJourney(db, input)),
+    create: (input) => repositoryEffect("JourneyRepository.create", () => createJourney(db, input)),
     update: (slug, input) =>
-      repositoryEffect(() => updateJourney(db, slug, input)).pipe(
+      repositoryEffect("JourneyRepository.update", () => updateJourney(db, slug, input)).pipe(
         Effect.flatMap((record) =>
           record
             ? Effect.succeed(record)
@@ -436,7 +437,7 @@ export const JourneyRepositoryLive = (db: AppDb): Layer.Layer<JourneyRepository>
         ),
       ),
     remove: (slug) =>
-      repositoryEffect(() => deleteJourney(db, slug)).pipe(
+      repositoryEffect("JourneyRepository.remove", () => deleteJourney(db, slug)).pipe(
         Effect.flatMap((deleted) =>
           deleted
             ? Effect.void

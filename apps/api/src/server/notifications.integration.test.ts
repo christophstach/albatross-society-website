@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createInquiry, deleteInquiry, type CreateInquiryInput } from "./inquiries.ts";
+import { readRecords } from "./log.mock.ts";
 import {
   claimNotification,
   deliverNotification,
@@ -24,8 +25,22 @@ let database: ReturnType<typeof createTestDb>;
 let env: Record<string, unknown>;
 let logs: string[];
 const record = (...values: unknown[]) => {
-  logs.push(values.map((value) => JSON.stringify(value) ?? String(value)).join(" "));
+  logs.push(
+    values.map((value) => (typeof value === "string" ? value : JSON.stringify(value))).join(" "),
+  );
 };
+const records = () => readRecords(logs.map((line) => [line]));
+const attemptRecord = (jobId: string, attempt: number, jobState: string, errorCode?: string) => ({
+  ...({
+    sent: { level: "info", message: "Inquiry notification was sent." },
+    pending: { level: "warn", message: "Inquiry notification will be tried again." },
+  }[jobState] ?? { level: "error", message: "Inquiry notification needs attention." }),
+  operation: "deliverNotification",
+  jobId,
+  attempt,
+  jobState,
+  ...(errorCode ? { errorCode } : {}),
+});
 const send = vi.fn<() => Promise<unknown>>();
 const refuse = (code: string) => async () => {
   throw Object.assign(new Error("refused jane@example.com"), { code });
@@ -127,7 +142,7 @@ describe("delivery", () => {
     expect(jobs()).toMatchObject([
       { state: "sent", attempts: 1, message_id: "message-1", sent_at: start.getTime() },
     ]);
-    expect(logs).toEqual([]);
+    expect(records()).toEqual([attemptRecord(id, 1, "sent")]);
   });
 
   it("retries a temporary refusal and clears the error on success", async () => {
@@ -147,7 +162,10 @@ describe("delivery", () => {
     vi.setSystemTime(minutes(5));
     await processDueNotifications(env);
     expect(jobs()).toMatchObject([{ state: "sent", attempts: 2, last_error: null }]);
-    expect(logs).toEqual([]);
+    expect(records()).toEqual([
+      attemptRecord(id, 1, "pending", "E_DAILY_LIMIT_EXCEEDED"),
+      attemptRecord(id, 2, "sent"),
+    ]);
   });
 
   it("fails after seven temporary refusals", async () => {
@@ -162,9 +180,11 @@ describe("delivery", () => {
     expect(jobs()).toMatchObject([
       { state: "failed", attempts: 7, last_error: "E_INTERNAL_SERVER_ERROR" },
     ]);
-    expect(logs).toHaveLength(1);
-    expect(logs[0]).toContain(id);
-    expect(logs[0]).toContain("E_INTERNAL_SERVER_ERROR");
+    expect(records()).toEqual(
+      [1, 2, 3, 4, 5, 6, 7].map((attempt) =>
+        attemptRecord(id, attempt, attempt < 7 ? "pending" : "failed", "E_INTERNAL_SERVER_ERROR"),
+      ),
+    );
   });
 
   it.each([
@@ -194,9 +214,7 @@ describe("delivery", () => {
     await processDueNotifications(env);
     expect(send).toHaveBeenCalledOnce();
     expect(jobs()).toMatchObject([{ state, attempts: 1, last_error: code }]);
-    expect(logs).toHaveLength(1);
-    expect(logs[0]).toContain(id);
-    expect(logs[0]).toContain(code);
+    expect(records()).toEqual([attemptRecord(id, 1, state, code)]);
   });
 
   it("stops waiting for the provider after ten seconds", async () => {
@@ -232,7 +250,17 @@ describe("delivery", () => {
       return { messageId: "message-1" };
     });
     await expect(deliver(id)).resolves.toBeUndefined();
-    expect(logs).toHaveLength(1);
+    expect(records()).toEqual([
+      {
+        level: "error",
+        message: "Inquiry notification was not processed.",
+        operation: "deliverNotification",
+        jobId: id,
+        attempt: 1,
+        errorTag: "DrizzleQueryError",
+        errorCode: "ERR_SQLITE_ERROR",
+      },
+    ]);
     database.sqlite.exec("ALTER TABLE hidden RENAME TO inquiry_notifications");
     vi.setSystemTime(minutes(10));
     await processDueNotifications(env);
