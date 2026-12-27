@@ -8,7 +8,7 @@
 
 ## 2. API Worker
 
-- [ ] 2.1 Create `apps/api` with TypeScript, test projects and scripts, include it in root commands, and verify an empty Worker passes `pnpm check`
+- [x] 2.1 Create `apps/api` with TypeScript, test projects and scripts, include it in root commands, and verify an empty Worker passes `pnpm check`
 - [ ] 2.2 Move server, database, auth, migration files and their tests without edits, and verify the same test count passes
 - [ ] 2.3 Implement public operations with `HttpApiBuilder`, and verify contract fixtures, media streams, HEAD, 304 and edge caching
 - [ ] 2.4 Implement auth operations, and verify sign-in, callback, session, revocation and logout with cookies intact
